@@ -26,7 +26,7 @@
   **不要改回 CDN**：<script> 跨域加载是不透明响应，Service Worker 存不住，没网时 App 会空白
 - `public/sw.js`：安装时预存 App + vendor；**SHELL 里的文件（App 本身）先用存的**（2026-11-16，以前网络优先 3 秒超时，信号差白屏 3 秒 × 2）；带 `cache:"reload"/"no-store"` 的照旧走网络；其他本站文件网络优先 3 秒；vendor 缓存优先；字体先用缓存。
   新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版
-- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-11-25 线上 fb-app-v43）
+- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-11-25 线上 fb-app-v44）
 
 ## v2 数据结构：每件事只记一次（分支 v2，2026-11-10；上线 = 店主在设置页迁移后 meta/schema.version = 2）
 - `public/v2.js`：`migrate(旧各集合)` → v2；`project(v2)` → App 原来的样子（流水、支出、结账反向指针），**内存里现算，不存**；`createStore(db, getItems, onChange)` = 读写翻译层
@@ -461,6 +461,10 @@
 ## 到货分配口味：加减号 + 字母顺序（feat-rcv-stepper，2026-11-29）
 - Bowen：到货口味分配那里输入数字太麻烦，边上设加减号；口味按字母顺序排好。`receiveForm`：只知道系列那一行的口味按 `enOf` 字母排（不分大小写，停售的照旧最后），每行 `rcvStep()` = − 数字 ＋（`data-rstep`，id `f-alq-<j>-<sku>`，点到 0 变回空）；指定的口味「这次到货」也有 − / ＋。`.al-row` 从 label 改成 div（label 里放按钮，点名字会点到「−」）
 - 测试 `tests/test_rcv_stepper.py` 26/26（旧代码过不了）
+
+## 底部导航贴底（fix-nav-gap，2026-11-29）
+- Bowen：预定页底部导航栏不贴底（截图：导航下面空了约 44pt）。iOS 26 主屏幕 App 的已知 WebKit 问题（键盘收起后 / 页面短不能滚时 fixed 底栏下面留一条空；Safari 26.1 修了一部分，26.2 beta 有人说好了），不是我们的 meta / 布局写错
+- 做法：`.switch::after` 导航底色往下多铺 160px（pointer-events: none）：正常时在屏幕外，有空隙时空隙是导航的颜色。test_today 里查这条（90/90）
 
 ## 已知问题
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超

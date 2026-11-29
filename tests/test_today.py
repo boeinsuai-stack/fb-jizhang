@@ -115,6 +115,8 @@ with sync_playwright() as p:
         go(pg, "inventory")
         nav = pg.evaluate("[...document.querySelectorAll('nav.switch a')].map((a) => a.innerText.replace(/\\s|\\d/g, ''))")
         check("底部导航：库存 · 预定 · 订货 · 财务 · 客户 · 合伙人（设置挪到右上角）", nav == ["库存", "预定", "订货", "财务", "客户", "合伙人"] and pg.is_visible("header #nav-set"), nav)
+        nf = pg.evaluate("(() => { const n = document.querySelector('nav.switch'), a = getComputedStyle(n, '::after'), r = n.getBoundingClientRect(); return { pos: a.position, top: a.top, h: a.height, bg: a.backgroundColor, nbg: getComputedStyle(document.body).getPropertyValue('--surface'), pe: a.pointerEvents, bottom: Math.round(r.bottom), vh: innerHeight }; })()")
+        check("底部导航贴底：底色往下多铺 160px（iOS 26 底下留空时也是导航的颜色），点不到", nf["pos"] == "absolute" and nf["h"] == "160px" and nf["pe"] == "none" and nf["bottom"] == nf["vh"] and nf["bg"] not in ("rgba(0, 0, 0, 0)", "transparent"), nf)
         st = pg.evaluate("document.getElementById('td-strip').textContent")
         check("库存页上面一行：交货 1 单 › · 要找 8 个人 ›", "交货 1 单" in st and "要找 8 个人" in st and pg.locator("#td-strip a[href='#reserve']").count() == 1 and pg.locator("#td-strip a[href='#customers']").count() == 1, st)
         check("那一行在快速下单上面", pg.evaluate("(() => { const a = document.getElementById('td-strip'), b = document.getElementById('qo-sec'); return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })()"))
