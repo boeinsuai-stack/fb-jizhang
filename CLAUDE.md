@@ -466,6 +466,13 @@
 - Bowen：预定页底部导航栏不贴底（截图：导航下面空了约 44pt）。iOS 26 主屏幕 App 的已知 WebKit 问题（键盘收起后 / 页面短不能滚时 fixed 底栏下面留一条空；Safari 26.1 修了一部分，26.2 beta 有人说好了），不是我们的 meta / 布局写错
 - 做法：`.switch::after` 导航底色往下多铺 160px（pointer-events: none）：正常时在屏幕外，有空隙时空隙是导航的颜色。test_today 里查这条（90/90）
 
+## 底部安全区封顶（v45，2026-11-30）
+- iOS 26 的 PWA 把 `env(safe-area-inset-bottom)` 报成约 81pt（正常 34pt）→ 预定页底部导航 143pt 高、下面空一大截（量截图得出，旧代码模拟正好 143）。v44 在导航下面垫底色是错的方向
+- 现在全用 `--sab: min(env(safe-area-inset-bottom), 34px)`（:root 定义，shim 收件弹窗同样封顶）。**不要再直接写 env(safe-area-inset-bottom)**。测试 test_today.py（81/34/0 三种）
+
+## 复制口味里系列改叫法（v45，2026-11-30）
+- `COPY_SER = { One: "IGET ONE" }`：只在复制给客人的文字（plainFlavours、flavourText）里换系列标题；App 里系列名还是 One（价格、合伙人、订货都按系列名记）。测试 test_copy_flavours.py
+
 ## 已知问题
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超
 - 一单的几条写入还不是一个 batch（中途关掉 App 理论上可能只存一半）—— v2 下一单只写一条源头，基本解决

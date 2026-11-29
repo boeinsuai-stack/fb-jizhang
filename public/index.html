@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v44"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v45"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -6,6 +6,11 @@
 <style>
 /* Layout: two ledgers on one data store — #inventory (stock by scent, in/out history) and #finance (income from sales, expenses). Summary strip, actions, then ruled lists. */
 :root {
+  /* 2026-11-30 Bowen：预定页底部导航下面空一大截。量他的截图：导航有 143pt 高（应该约 96pt），底色一直到屏幕底 →
+     不是导航飘起来，是 iOS 26 主屏幕 App 把底部安全区（env(safe-area-inset-bottom)）报成约 80pt（正常 34pt，Apple 论坛有同样的报告：像 Safari 工具栏还在）。
+     所有底部留白都用 --sab：最多 34pt（所有 Face ID iPhone 的横条高度；iPad 20、Home 键 iPhone 0，不受影响） */
+  --sab-raw: env(safe-area-inset-bottom, 0px); --sab: min(var(--sab-raw), 34px);
+
   --pay-cash-bg: #dff0dc; --pay-cash-fg: #1f5f22;
   --pay-payid-bg: #dcebfb; --pay-payid-fg: #174f8c;
   --pay-bank-bg: #e9e5fb; --pay-bank-fg: #4a3a9c;
@@ -48,7 +53,7 @@
 }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
-.wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px calc(92px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 24px; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px calc(92px + var(--sab)); display: grid; gap: 24px; }
 main { display: grid; gap: 24px; }
 
 .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
@@ -58,7 +63,7 @@ main { display: grid; gap: 24px; }
 .eyebrow { margin: 0 0 4px; font-size: .75rem; letter-spacing: .08em; color: var(--muted); }
 h1 { font-family: var(--font-display); font-weight: 700; font-size: 2.4rem; line-height: 1; margin: 0; letter-spacing: .01em; }
 /* 底部导航：手机单手就能换页，滑到哪都在 */
-.switch { position: fixed; left: 0; right: 0; bottom: 0; z-index: 16; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 6px 4px calc(4px + env(safe-area-inset-bottom, 0px)); background: var(--surface); background: color-mix(in srgb, var(--surface) 93%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); border-top: 1px solid var(--line); }
+.switch { position: fixed; left: 0; right: 0; bottom: 0; z-index: 16; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 6px 4px calc(4px + var(--sab)); background: var(--surface); background: color-mix(in srgb, var(--surface) 93%, transparent); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); border-top: 1px solid var(--line); }
 .switch a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 0 2px; text-decoration: none; color: var(--muted); font-size: .68rem; font-weight: 500; letter-spacing: .02em; -webkit-tap-highlight-color: transparent; }
 .switch .ico { position: relative; display: grid; place-items: center; width: 54px; height: 30px; border-radius: 15px; transition: background-color .18s ease; }
 .switch svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -222,7 +227,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .banner { padding: 12px 14px; border-radius: 8px; background: var(--warn-soft); color: var(--warn); font-size: .88rem; }
 
 .sheet { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: flex-end; justify-content: center; z-index: 20;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + var(--sab)); }
 @media (min-width: 640px) { .sheet { align-items: center; } }
 .sheet-card { background: var(--surface); color: var(--fg); border-radius: 14px; width: 100%; max-width: 540px; max-height: 100%; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 18px; box-shadow: 0 12px 40px rgba(0, 0, 0, .25); }
 .sheet { overscroll-behavior: contain; }
@@ -283,7 +288,7 @@ label.chip:has(input:checked) { background: var(--accent-soft); color: var(--acc
 .hint { margin: 0; font-size: .82rem; color: var(--muted); }
 .err { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--bad-soft); color: var(--bad); font-size: .88rem; }
 .sheet-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: .88rem; z-index: 30; max-width: calc(100% - 32px); }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + var(--sab)); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: .88rem; z-index: 30; max-width: calc(100% - 32px); }
 @media (prefers-reduced-motion: no-preference) { .sheet-card { animation: rise .18s ease-out; } @keyframes rise { from { transform: translateY(12px); opacity: .6; } to { transform: none; opacity: 1; } } }
 
 .thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
@@ -388,7 +393,7 @@ label.chip:has(input:checked) { background: var(--accent-soft); color: var(--acc
 .t-n { position: absolute; top: -7px; right: -5px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: .82rem; display: grid; place-items: center; pointer-events: none; }
 .t-minus { position: absolute; bottom: 6px; right: 6px; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-size: 1.15rem; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
 .t-minus:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.cartbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: flex; align-items: center; gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(0, 0, 0, .08); }
+.cartbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: flex; align-items: center; gap: 8px; padding: 10px 16px calc(10px + var(--sab)); background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(0, 0, 0, .08); }
 .cartbar[hidden] { display: none; }
 .summary.compact { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .summary.compact .stat { padding: 10px 12px; }
@@ -419,10 +424,10 @@ label.chip:has(input:checked) { background: var(--accent-soft); color: var(--acc
 .cb-info b { font-family: var(--font-display); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .cb-list { font-size: .76rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cb-pick { color: var(--warn); }
-body.has-cart .wrap { padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px)); }
-body.has-cart .toast { bottom: calc(136px + env(safe-area-inset-bottom, 0px)); }
-.cartbar { bottom: calc(62px + env(safe-area-inset-bottom, 0px)) !important; padding-bottom: 10px !important; }
-.toast { bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important; }
+body.has-cart .wrap { padding-bottom: calc(160px + var(--sab)); }
+body.has-cart .toast { bottom: calc(136px + var(--sab)); }
+.cartbar { bottom: calc(62px + var(--sab)) !important; padding-bottom: 10px !important; }
+.toast { bottom: calc(78px + var(--sab)) !important; }
 .daylist { display: grid; gap: 12px; }
 /* 每周（2026-11-16 Bowen：财务要能看每一周，不只是本周）：一周一行，点一下 = 上面的数字换成那一周 */
 /* 每周（2026-11-17 Bowen：一点开就看到本周总数、往下就是每天每一单，不要多出来的条）：
@@ -5350,6 +5355,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
      带售价、按价钱从低到高（Bowen 2026-11-15）：一个系列都是一个价 → 写在标题右边「【Ali】$60」；同系列有不同价 → 每行后面写价钱。
      系列按最低价排，同价按原来的系列顺序；系列里按价钱、再按名字。没填售价的排最后、不写价。
      名字看不出是什么水果的（FTP、California Sunset…）：香型里填了「里面是什么水果」(fruits) 就写在后面括号里「FTP (Blackberry Dragon Fruit)」 */
+  /* 复制给客人的文字里系列标题换个叫法（2026-11-30 Bowen：One 系列在复制口味里叫 IGET ONE）。App 里系列名不变（系列价格、合伙人价格、订货都按系列名记） */
+  const COPY_SER = { One: "IGET ONE" }, copySer = (sr) => COPY_SER[sr] || sr;
   function plainFlavours() {
     const D = derive(), RV = reservedQty();
     const items = S.items.filter((i) => !isGeneric(i) && (D.st[i.sku] || 0) - (RV[i.sku] || 0) > 0);
@@ -5360,7 +5367,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const list = items.filter((i) => seriesOf(i) === sr).sort((a, b) => key(pr(a)) - key(pr(b)) || enOf(a).localeCompare(enOf(b)));
       const ps = [...new Set(list.map(pr).filter((v) => v != null))], one = ps.length === 1 && list.every((i) => pr(i) != null);
       return { sr, low: list.length ? key(pr(list[0])) : Infinity, rank: order.indexOf(sr),
-        text: "【" + sr + "】" + (one ? $p(ps[0]) : "") + "\n" + list.map((i) => enOf(i) + (i.fruits && String(i.fruits).trim() ? " (" + String(i.fruits).trim() + ")" : "") + (!one && pr(i) != null ? " " + $p(pr(i)) : "")).join("\n"), n: list.length };
+        text: "【" + copySer(sr) + "】" + (one ? $p(ps[0]) : "") + "\n" + list.map((i) => enOf(i) + (i.fruits && String(i.fruits).trim() ? " (" + String(i.fruits).trim() + ")" : "") + (!one && pr(i) != null ? " " + $p(pr(i)) : "")).join("\n"), n: list.length };
     }).filter((b) => b.n).sort((a, b) => a.low - b.low || a.rank - b.rank);
     return { text: blocks.map((b) => b.text).join("\n\n"), n: items.length };
   }
@@ -5381,7 +5388,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const order = SERIES.concat([...new Set(items.map(seriesOf))].filter((x) => !SERIES.includes(x)));
     const lineOf = (i) => emojiFor(i) + " " + enOf(i) + (opt.cn && i.variant ? " " + i.name : "") + (opt.price && i.price_aud != null ? " — $" + i.price_aud : "");
     const blocks = order.map((sr) => [sr, items.filter((i) => seriesOf(i) === sr)]).filter((b) => b[1].length);
-    const body = blocks.map(([sr, rows]) => (opt.series ? "【" + sr + "】\n" : "") + rows.map(lineOf).join("\n")).join("\n\n");
+    const body = blocks.map(([sr, rows]) => (opt.series ? "【" + copySer(sr) + "】\n" : "") + rows.map(lineOf).join("\n")).join("\n\n");
     return "🔥 Flavours available now 🔥\n\n" + body + "\n\n💬 Message me to order";
   }
   function copyListForm() {

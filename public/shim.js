@@ -550,7 +550,7 @@
     const st = document.createElement("style"); st.id = "inbox-css";
     st.textContent = "#inbox-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 14px;border-radius:10px;border:1px solid var(--accent,#2f6b5a);background:var(--accent-soft,#e2efe9);color:var(--fg,#1d2430);font-size:.9rem}" +
       "#inbox-bar.done{border-color:var(--line,#dde1dc);background:var(--surface,#fff)}#inbox-bar b{font-weight:600}#inbox-bar .ib-btns{display:flex;gap:6px}" +
-      "#inbox-dlg{position:fixed;inset:0;z-index:60;background:rgba(20,26,32,.45);display:flex;align-items:flex-end;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}" +
+      "#inbox-dlg{position:fixed;inset:0;z-index:60;background:rgba(20,26,32,.45);display:flex;align-items:flex-end;justify-content:center;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + min(env(safe-area-inset-bottom,0px),34px))}" +
       "@media(min-width:640px){#inbox-dlg{align-items:center}}" +
       "#inbox-dlg .card{background:var(--surface,#fff);color:var(--fg,#1d2430);border-radius:14px;width:100%;max-width:560px;max-height:100%;overflow:auto;padding:18px;display:grid;gap:12px;box-shadow:0 12px 40px rgba(0,0,0,.25)}" +
       "#inbox-dlg h3{margin:0;font-size:1.3rem}#inbox-dlg p{margin:0;font-size:.86rem;color:var(--muted,#66707d)}#inbox-dlg p.err{color:var(--bad,#b23b3b)}" +

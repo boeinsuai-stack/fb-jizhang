@@ -117,6 +117,11 @@ with sync_playwright() as p:
         check("底部导航：库存 · 预定 · 订货 · 财务 · 客户 · 合伙人（设置挪到右上角）", nav == ["库存", "预定", "订货", "财务", "客户", "合伙人"] and pg.is_visible("header #nav-set"), nav)
         nf = pg.evaluate("(() => { const n = document.querySelector('nav.switch'), a = getComputedStyle(n, '::after'), r = n.getBoundingClientRect(); return { pos: a.position, top: a.top, h: a.height, bg: a.backgroundColor, nbg: getComputedStyle(document.body).getPropertyValue('--surface'), pe: a.pointerEvents, bottom: Math.round(r.bottom), vh: innerHeight }; })()")
         check("底部导航贴底：底色往下多铺 160px（iOS 26 底下留空时也是导航的颜色），点不到", nf["pos"] == "absolute" and nf["h"] == "160px" and nf["pe"] == "none" and nf["bottom"] == nf["vh"] and nf["bg"] not in ("rgba(0, 0, 0, 0)", "transparent"), nf)
+        # 2026-11-30：iOS 26 主屏幕 App 有时把底部安全区报成约 81pt（Bowen 截图里导航 143pt 高）→ 底部留白最多按 34pt 算
+        ins = pg.evaluate("""(() => { const R = document.documentElement.style, n = document.querySelector('nav.switch'), H = () => Math.round(n.getBoundingClientRect().height), out = {};
+          R.setProperty('--sab-raw', '81px'); out.big = [H(), getComputedStyle(n).paddingBottom, getComputedStyle(document.querySelector('.wrap')).paddingBottom];
+          R.setProperty('--sab-raw', '34px'); out.ok = [H(), getComputedStyle(n).paddingBottom]; R.setProperty('--sab-raw', '0px'); out.none = [H(), getComputedStyle(n).paddingBottom]; R.removeProperty('--sab-raw'); return out; })()""")
+        check("底部安全区被报成 81pt 时，导航还是 96pt 高（跟正常 iPhone 34pt 一样），没有横条的手机照旧", ins["big"] == ins["ok"] + ["126px"] and ins["ok"][1] == "38px" and ins["none"][1] == "4px", ins)
         st = pg.evaluate("document.getElementById('td-strip').textContent")
         check("库存页上面一行：交货 1 单 › · 要找 8 个人 ›", "交货 1 单" in st and "要找 8 个人" in st and pg.locator("#td-strip a[href='#reserve']").count() == 1 and pg.locator("#td-strip a[href='#customers']").count() == 1, st)
         check("那一行在快速下单上面", pg.evaluate("(() => { const a = document.getElementById('td-strip'), b = document.getElementById('qo-sec'); return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })()"))
