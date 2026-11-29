@@ -101,6 +101,8 @@ jobs:
         run: node tests/parsenew_test.js && python tests/test_paste_flavors.py
       - name: 库存页「能卖」也列零库存的口味
         run: python tests/test_stock_zero.py
+      - name: 订货到货 · 分配口味（加减号、字母顺序）
+        run: python tests/test_rcv_stepper.py
       - name: 弹出页锁住后面的页面、不自动弹日期；订货日期默认今天
         run: python tests/test_sheet.py
       - if: failure()

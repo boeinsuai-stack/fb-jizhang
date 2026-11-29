@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v42"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v43"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -408,6 +408,9 @@ label.chip:has(input:checked) { background: var(--accent-soft); color: var(--acc
 .al-name { min-width: 0; font-size: .9rem; overflow-wrap: anywhere; }
 .al-name small { display: block; color: var(--muted); font-size: .74rem; }
 .al-row input { text-align: center; font-weight: 600; }
+/* 到货数量 − 数字 ＋ */
+.rcv-step { display: grid; grid-template-columns: 44px 52px 44px; gap: 6px; align-items: center; } .rcv-step .qbtn { width: 44px; height: 44px; } .rcv-step input { text-align: center; font-weight: 600; padding: 4px; min-width: 0; }
+.al-row.rcv-al { grid-template-columns: minmax(0, 1fr) auto; cursor: default; } .fixed-line.rcv-line { grid-template-columns: minmax(0, 1fr) 40px auto; }
 .pser b.over { color: var(--bad); }
 .cb-info { flex: 1; min-width: 0; display: grid; }
 .cb-info b { font-family: var(--font-display); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
@@ -3700,6 +3703,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
     try { needDb(); const ms = S.moves.filter((m) => m.ret_po && (m.ret_id || m.id) === rk); await Promise.all(ms.map((m) => db.doc("movements/" + m.id).delete())); toast("撤销了这次退回，货算回你这里。"); }
     catch (e) { toast(e.userMsg || errText(e)); }
   }
+  /* 到货数量：− 数字 ＋（2026-11-29 Bowen：输入数字太麻烦，边上要加减号） */
+  const rcvStep = (id, name, input) => '<div class="rcv-step"><button type="button" class="qbtn" data-rstep="-1" data-for="' + esc(id) + '" aria-label="' + esc(name) + ' 少一根">−</button>' + input +
+    '<button type="button" class="qbtn plus" data-rstep="1" data-for="' + esc(id) + '" aria-label="' + esc(name) + ' 多一根">＋</button></div>';
   function receiveForm(pid) {
     const po = S.purchases.find((p) => p.id === pid); if (!po) return;
     const recv = poRecv(pid), lines = po.lines || [];
@@ -3708,16 +3714,18 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const html =
       '<div class="field"><label for="f-date">到货日期</label><input id="f-date" type="date" value="' + today() + '"></div>' +
       (fl.length ? '<div class="fixed-line rcv-head"><span>指定的口味</span><span>已到/订</span><span>这次到货</span></div>' +
-        fl.map((l, k) => '<div class="fixed-line"><span>' + esc(nm(l.sku, l.name)) + "</span><span>" + (recv[l.sku] || 0) + "/" + l.qty + '</span><input id="f-rq-' + k + '" type="number" min="0" step="1" inputmode="numeric" value="' + left(l) + '" data-left="' + left(l) + '" aria-label="' + esc(nm(l.sku, l.name)) + ' 这次到货"></div>').join("") +
+        fl.map((l, k) => '<div class="fixed-line rcv-line"><span>' + esc(nm(l.sku, l.name)) + "</span><span>" + (recv[l.sku] || 0) + "/" + l.qty + "</span>" +
+          rcvStep("f-rq-" + k, nm(l.sku, l.name), '<input id="f-rq-' + k + '" type="number" min="0" step="1" inputmode="numeric" value="' + left(l) + '" data-left="' + left(l) + '" aria-label="' + esc(nm(l.sku, l.name)) + ' 这次到货">') + "</div>").join("") +
         '<div class="actions"><button type="button" class="btn ghost small" id="f-all">全部到齐</button><button type="button" class="btn ghost small" id="f-none">全部清零</button></div>' : "") +
       sl.map((l, j) => {
-        const items = S.items.filter((i) => !isGeneric(i) && seriesOf(i) === l.series).sort((a, b) => ((a.status === "停售") - (b.status === "停售")) || bySku(a, b));
+        /* 2026-11-29 Bowen：口味按英文字母顺序排（停售的照旧排最后）；每个口味边上 − / ＋，不用打数字 */
+        const items = S.items.filter((i) => !isGeneric(i) && seriesOf(i) === l.series).sort((a, b) => ((a.status === "停售") - (b.status === "停售")) || enOf(a).localeCompare(enOf(b), "en", { sensitivity: "base" }) || bySku(a, b));
         return '<fieldset class="pser"><legend>' + esc(l.series) + " · 分配口味</legend>" +
           '<p class="hint">订了 ' + l.qty + " 根，还没到 <b>" + left(l) + '</b> 根 · 这次分配 <b id="f-sa-' + j + '">0</b> 根</p>' +
           '<input type="search" class="al-filter" data-j="' + j + '" placeholder="筛选口味" aria-label="筛选 ' + esc(l.series) + ' 口味">' +
           '<div class="alloc" id="f-al-' + j + '">' + items.map((i) =>
-            '<label class="al-row" data-text="' + esc([i.variant, i.name, i.sku].join(" ").toLowerCase()) + '"><span class="al-name">' + esc(enOf(i)) + (i.variant ? "<small>" + esc(i.name) + (i.status === "停售" ? " · 停售" : "") + "</small>" : "") + "</span>" +
-            '<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" class="al-q" data-j="' + j + '" data-sku="' + esc(i.sku) + '" aria-label="' + esc(enOf(i)) + ' 到货根数"></label>').join("") + "</div></fieldset>";
+            '<div class="al-row rcv-al" data-text="' + esc([i.variant, i.name, i.sku].join(" ").toLowerCase()) + '"><span class="al-name">' + esc(enOf(i)) + (i.variant ? "<small>" + esc(i.name) + (i.status === "停售" ? " · 停售" : "") + "</small>" : "") + "</span>" +
+            rcvStep("f-alq-" + j + "-" + i.sku, enOf(i), '<input id="f-alq-' + j + "-" + esc(i.sku) + '" type="number" min="0" step="1" inputmode="numeric" placeholder="0" class="al-q" data-j="' + j + '" data-sku="' + esc(i.sku) + '" aria-label="' + esc(enOf(i)) + ' 到货根数">') + "</div>").join("") + "</div></fieldset>";
       }).join("") +
       '<p class="total">这次到货 <b id="f-units">0</b> 根</p>' +
       '<p class="hint">到货会加进库存，成本按订货单的单根成本算（付款订货时已经记过，不会重复）。停售的口味到货后会自动改成在售。</p>';
@@ -3750,6 +3758,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
         $("f-all").addEventListener("click", () => { fl.forEach((l, k) => { $("f-rq-" + k).value = $("f-rq-" + k).dataset.left; }); upd(); });
         $("f-none").addEventListener("click", () => { fl.forEach((l, k) => { $("f-rq-" + k).value = 0; }); upd(); });
       }
+      sheetOn("click", (e) => { const b = e.target.closest("[data-rstep]"); if (!b) return; const x = document.getElementById(b.dataset.for); if (!x) return;
+        x.value = Math.max(0, (Number(x.value) || 0) + Number(b.dataset.rstep)) || (x.classList.contains("al-q") ? "" : 0); upd(); });
       sheetOn("input", (e) => {
         if (e.target.classList.contains("al-filter")) { const q = e.target.value.trim().toLowerCase(); $("f-al-" + e.target.dataset.j).querySelectorAll(".al-row").forEach((r) => { r.hidden = !!q && !r.dataset.text.includes(q) && !r.querySelector("input").value; }); return; }
         upd();
