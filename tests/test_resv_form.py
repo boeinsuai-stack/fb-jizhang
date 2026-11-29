@@ -84,12 +84,12 @@ with sync_playwright() as p:
         check("付款方式收起来，只有一行「付款方式（结算时再选…）」", not pg.is_visible("#f-paychips") and pg.is_visible("#f-payshow"))
         check("「按整单总价」是加一行旁边的小开关", pg.is_visible(".addrow #f-lumpon") and not pg.is_visible("#f-lump"))
         pg.check(".addrow #f-lumpon"); check("打开 → 出现总价框", pg.is_visible("#f-lump")); pg.uncheck(".addrow #f-lumpon")
-        pg.fill("#f-mtime", "16:30"); save(pg)
+        pg.click("#f-mtime"); pg.fill("#f-mtime", "16:30"); save(pg)
         a = order_of(pg, "Amy")
         check("约好了 16:30：存了几点，没有联系时间", a.get("meet_date") == DD(5) and a.get("meet_time") == "16:30" and not a.get("call_win"), {k: a.get(k) for k in ("meet_date", "meet_time", "call_win")})
 
-        open_resv(pg, "Cat"); pg.fill("#f-cfrom", "16:00"); pg.fill("#f-cto", "18:00")
-        pg.click('#f-mmode [data-mm="set"]'); pg.fill("#f-mtime", "10:00"); pg.click('#f-mmode [data-mm="none"]'); save(pg)
+        open_resv(pg, "Cat"); pg.click("#f-cfrom"); pg.fill("#f-cfrom", "16:00"); pg.click("#f-cto"); pg.fill("#f-cto", "18:00")
+        pg.click('#f-mmode [data-mm="set"]'); pg.click("#f-mtime"); pg.fill("#f-mtime", "10:00"); pg.click('#f-mmode [data-mm="none"]'); save(pg)
         c = order_of(pg, "Cat")
         check("还没定 + 他说 16–18 点：没存几点（中途填过的 10:00 不算），存了联系时间", not c.get("meet_time") and c.get("call_win") == "16:00-18:00", {k: c.get(k) for k in ("meet_time", "call_win")})
 

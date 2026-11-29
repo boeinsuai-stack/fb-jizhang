@@ -822,7 +822,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
 .cx-amt { margin-left: auto; color: var(--muted); font-size: .82rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cx-tag { flex: none; font-size: .74rem; padding: 2px 8px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
 .t-arr { background: var(--accent-soft); color: var(--accent); } .t-due { background: var(--warn-soft); color: var(--warn); } .t-buy { background: var(--pay-payid-bg); color: var(--pay-payid-fg); } .t-mine { background: var(--line); color: var(--muted); }
-.cx-why { font-size: .92rem; overflow-wrap: anywhere; } .cx-last { font-size: .82rem; color: var(--muted); }
+.cx-why { font-size: .92rem; overflow-wrap: anywhere; } .cx-seen { font-size: .88rem; font-weight: 600; } .cx-last { font-size: .82rem; color: var(--muted); }
 .cx-btns { display: flex; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
 .cx-none { padding: 18px 16px; color: var(--muted); }
 .cx-find .cu-h { margin: 6px 0 8px; } #cq { width: 100%; margin-bottom: 8px; }
@@ -1402,11 +1402,11 @@ details.restock > summary::-webkit-details-marker { display: none; }
     $("f-mdays").addEventListener("click", (e) => { const b = e.target.closest("[data-md]"); if (!b) return;
       $("f-mdays").querySelectorAll("[data-md]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
       const k = b.dataset.md, inp = $("f-mdate");
-      if (k === "pick") { inp.hidden = false; try { inp.showPicker(); } catch (_) { inp.focus(); } return; }
+      if (k === "pick") { inp.hidden = false; allowPick(inp); try { inp.showPicker(); } catch (_) { inp.focus(); } return; }
       inp.hidden = true; inp.value = k === "1" ? ymd(new Date(Date.now() + 864e5)) : today(); });
     $("f-mmode").addEventListener("click", (e) => { const b = e.target.closest("[data-mm]"); if (!b) return;
       $("f-mmode").querySelectorAll("[data-mm]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      const set = b.dataset.mm === "set"; $("f-mset").hidden = !set; $("f-mnone").hidden = set; if (set) $("f-mtime").focus(); });
+      const set = b.dataset.mm === "set"; $("f-mset").hidden = !set; $("f-mnone").hidden = set; });
     box.addEventListener("click", (e) => {
       if (box.__was !== undefined) { was = box.__was; box.__was = undefined; }
       if (e.target.closest("#f-pladd")) { const n = $("f-plnew"); n.hidden = false; n.focus(); box.querySelectorAll('input[name="f-plr"]').forEach((r) => { r.checked = false; }); was = null; return; }
@@ -1451,6 +1451,20 @@ details.restock > summary::-webkit-details-marker { display: none; }
   let sheetLockY = null;
   function lockPage() { if (sheetLockY != null) return; sheetLockY = window.scrollY; const b = document.body.style; b.position = "fixed"; b.top = -sheetLockY + "px"; b.left = "0"; b.right = "0"; b.width = "100%"; }
   function unlockPage() { if (sheetLockY == null) return; const y = sheetLockY, b = document.body.style; sheetLockY = null; b.position = b.top = b.left = b.right = b.width = ""; window.scrollTo(0, y); }
+  /* 日期 / 时间框只在手指直接点到它时才弹滚轮（2026-11-30 Bowen：有的地方一点进去就自己弹出选时间，还填上一个时间，只能再擦掉）。
+     iPhone 上日期/时间框一聚焦就弹滚轮，空的时间框还会自动填上现在几点。以前会这样聚焦到它的：点「约好了」自动跳到「几点见」、
+     键盘上的「下一项」箭头（写完客人名字往下跳就进了「从几点」）、点到框旁边的文字标签。现在这些都放掉、空框保持空；
+     点「选日期」「改」这种明说要选日期的按钮照旧弹（allowPick） */
+  const isPick = (el) => !!el && el.tagName === "INPUT" && /^(date|time|datetime-local|month)$/.test(el.type);
+  let pickOk = null, pickAt = 0;
+  const allowPick = (el) => { pickOk = el; pickAt = Date.now(); };
+  document.addEventListener("pointerdown", (e) => { const t = e.target && e.target.closest ? e.target.closest("input") : null; if (isPick(t)) allowPick(t); }, true);
+  document.addEventListener("focusin", (e) => {
+    const t = e.target; if (!isPick(t) || (pickOk === t && Date.now() - pickAt < 3000)) return;
+    // 在 focusin 里直接 blur 不生效（焦点还在换）：这一步走完马上放掉；点标签那种（还在处理点击）下一拍再放一次
+    const was = t.value; queueMicrotask(() => t.blur());
+    setTimeout(() => { if (document.activeElement === t) t.blur(); if (!was && t.value) { t.value = ""; t.dispatchEvent(new Event("input", { bubbles: true })); t.dispatchEvent(new Event("change", { bubbles: true })); } }, 0);
+  }, true);
   function openSheet(title, html, onSubmit, onMount, opts) {
     $("sheet-title").textContent = title;
     $("sheet-form").innerHTML = html + '<p class="err" id="sheet-err" hidden></p><div class="sheet-actions"><button type="button" class="btn ghost" data-close="1">取消</button><button type="submit" class="btn primary" id="sheet-save">保存</button></div>';
@@ -3675,7 +3689,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       $("f-serp").addEventListener("input", (e) => { const sr = e.target.dataset.srq; if (sr == null) return; const q = Number(e.target.value); if (!Number.isInteger(q) || q < 1) return;
         $("f-lines").querySelectorAll(".po-grp").forEach((g) => { if (g.dataset.sr === sr) g.querySelectorAll(".line").forEach((r) => { $("f-qty-" + r.dataset.line).value = q; }); }); flavSync(); });
       const dTxt = () => { const v = $("f-date").value || today(); $("f-date-txt").textContent = v === today() ? "今天" : fmtD(v); };
-      $("f-date-edit").addEventListener("click", () => { $("f-date").hidden = false; $("f-date-edit").hidden = true; $("f-date").focus(); });
+      $("f-date-edit").addEventListener("click", () => { $("f-date").hidden = false; $("f-date-edit").hidden = true; allowPick($("f-date")); $("f-date").focus(); });
       $("f-date").addEventListener("change", dTxt); dTxt();
       flavSync();
       if (preset) { pTab = preset.series || pTab; for (const [sku, q] of preset.lines) addSku(sku, q, true); }
@@ -5929,20 +5943,33 @@ details.restock > summary::-webkit-details-marker { display: none; }
       : (once && favs[0] ? "Hope you're enjoying the " + enName(favs[0].sku) + ". " : "Just checking in, need a top-up? ") + (have.length ? "I've got " + list + " in stock at the moment." : "I've got plenty of flavours in stock at the moment.")) +
       (pl ? " Happy to meet at " + pl + " again." : "");
   }
+  /* 上次联系（2026-11-30 Bowen：要先看到上次跟他联系是哪天，才能在 Facebook 聊天列表里按时间找到他）：
+     联系记录（发了信息 / 他说…）、他来问的那天、他买 / 预定的那天，取最近的。发了信息 3 天没回写「发了信息没回」 */
+  function lastSeen(x) {
+    const c = x.c, ev = [], td = today();
+    for (const t of (x.touches || []).concat(c && x.src !== "a" ? c.p.touches || [] : [])) if (t && t.date) ev.push([t.date, t.what || "联系过", 2]);
+    if (x.contacted_at) ev.push([String(x.contacted_at).slice(0, 10), TD_SENT, 2]);
+    if (x.since) ev.push([x.since, x.src === "f" ? "来问的" : "买了", 1]);
+    if (c) for (const o of c.orders || []) if (o.date) ev.push([o.date, isReserved(o) ? "记了预定" : "买了", 1]);
+    const e = ev.filter((v) => /^\d{4}-\d\d-\d\d$/.test(v[0])).sort((a, b) => a[0].localeCompare(b[0]) || a[2] - b[2]).pop(); if (!e) return "";
+    const g = dayGap(e[0], td), ago = g <= 0 ? "今天" : g === 1 ? "昨天" : g + " 天前";
+    return "上次联系 " + fmtD(e[0]) + "（" + ago + "）· " + (e[1] === TD_SENT && g >= 3 ? "发了信息没回" : e[1]);
+  }
   function tdRow(x, mode) {
     const c = x.c, k = esc(x.key), pl = c && c.place, call = c ? callTxt(c.call) : "";
     const tag = mode === "find" ? '<span class="cx-tag ' + CX_KIND[x.kind][1] + '">' + esc(x.dueTxt || CX_KIND[x.kind][0]) + "</span>"
       : mode === "later" ? (x.noStock ? '<span class="cx-tag t-mine">等到货</span>' : '<span class="cx-tag t-due">' + esc(fuWhenLbl(x.date)[0]) + "</span>") : "";
     const right = mode === "wait" ? fmtD(x.sentOn) + " 发的" : mode === "find" ? "一单 " + money(x.v) : "";
     const why = x.wants && x.wants.length ? "想要 " + wantsHtml(x.wants) + (x.note ? " · " + esc(x.note) : "") : esc(x.why || "");
-    const last = [mode === "find" ? (x.last ? "上次联系：" + x.last : "") : mode === "later" ? lastTouch(x.touches) : "", call && mode !== "wait" ? "一般" + call + "联系" : "", c && c.p.note && mode === "find" ? c.p.note : ""].filter(Boolean).join(" · ");
+    const seen = lastSeen(x), last = [call && mode !== "wait" ? "一般" + call + "联系" : "", c && c.p.note && mode === "find" ? c.p.note : ""].filter(Boolean).join(" · ");
     const b = (attr, txt, cls) => '<button class="btn small' + (cls ? " " + cls : "") + '" type="button" ' + attr + '="' + (attr === "data-au-resv" || attr === "data-fu-resv" ? esc(x.id) : k) + '">' + txt + "</button>";
-    const btns = mode === "find" ? b("data-td-copy", "复制消息", "primary") + b("data-td-sent", "发了") + b("data-td-later", "过几天") + b("data-td-off", "不跟了", "ghost")
+    /* 「复制消息」去掉了（2026-11-30 Bowen：那些话不是我写的，不会复制去发） */
+    const btns = mode === "find" ? b("data-td-sent", "发了", "primary") + b("data-td-later", "过几天") + b("data-td-off", "不跟了", "ghost")
       : mode === "wait" ? b(x.src === "a" ? "data-au-resv" : "data-fu-resv", "他要了 · 记预定", "primary") + b("data-td-later", "过几天") + b("data-td-unsent", "没发", "ghost")
       : b("data-td-date", "改日子") + b("data-td-off", "不跟了", "ghost");
     return '<div class="cx-row" data-cx-row="' + k + '"><div class="cx-top">' + tag + '<button class="cx-who" type="button" data-td-who="' + k + '">' + esc(x.customer || "（没写名字）") + "</button>" +
       (pl ? '<span class="tag-pl">' + esc(pl) + "</span>" : "") + (right ? '<span class="cx-amt">' + right + "</span>" : "") + "</div>" +
-      (why ? '<div class="cx-why">' + why + "</div>" : "") + (last ? '<div class="cx-last">' + esc(last) + "</div>" : "") +
+      (seen ? '<div class="cx-seen">' + esc(seen) + "</div>" : "") + (why ? '<div class="cx-why">' + why + "</div>" : "") + (last ? '<div class="cx-last">' + esc(last) + "</div>" : "") +
       '<div class="cx-btns">' + btns + "</div></div>";
   }
   let cxTab = (() => { try { return sessionStorage.getItem("mk-cx") || "find"; } catch (_) { return "find"; } })();

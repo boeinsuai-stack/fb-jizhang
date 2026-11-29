@@ -89,7 +89,7 @@ with sync_playwright() as p:
         names = fu_names(pg)
         check("有预定的 Fay、记跟进以后又买了的 Gus、只买过一次的 Cat / Hal 不列", not ({"Fay", "Gus", "Cat", "Hal"} & set(names + fold_names(pg))))
         tab(pg, "find"); bt = row(pg, "Ben").first.locator(".cx-btns button").all_inner_texts()
-        check("按钮直接摆出来：复制消息 / 发了 / 过几天 / 不跟了", bt == ["复制消息", "发了", "过几天", "不跟了"], bt)
+        check("按钮直接摆出来：发了 / 过几天 / 不跟了", bt == ["发了", "过几天", "不跟了"], bt)
         bt2 = row(pg, "Amy").first.locator(".cx-btns button").all_inner_texts()
         check("手动记的也是这四个", bt2 == bt, bt2)
 
@@ -129,7 +129,7 @@ with sync_playwright() as p:
 
         # 客户资料：一般在哪见面、几点方便联系
         pg.fill("#cq", "Ben"); pg.wait_for_timeout(250); pg.click('#c-list [data-cu]'); pg.wait_for_timeout(200); pg.click('#sheet [data-cu-edit]'); pg.wait_for_selector("#f-cpl")
-        pg.check('input[name="f-cplr"][value="Coles 停车场"]'); pg.fill("#f-cfrom", "16:00"); pg.fill("#f-cto", "18:00"); save(pg)
+        pg.check('input[name="f-cplr"][value="Coles 停车场"]'); pg.click("#f-cfrom"); pg.fill("#f-cfrom", "16:00"); pg.click("#f-cto"); pg.fill("#f-cto", "18:00"); save(pg)
         bp = cust(pg, "Ben")
         check("Ben 打上地点、联系时间", bp.get("place") == "Coles 停车场" and bp.get("call") == "16:00-18:00", bp)
         pg.click('#c-list [data-cu]'); pg.wait_for_timeout(200)
@@ -156,7 +156,7 @@ with sync_playwright() as p:
 
         # 新客人 + 新地点：进地点库、客人打上标签
         def newpl():
-            pg.click("#f-pladd"); pg.fill("#f-plnew", "Murdoch 站"); pg.click('#f-mmode [data-mm="set"]'); pg.fill("#f-mtime", "15:30")
+            pg.click("#f-pladd"); pg.fill("#f-plnew", "Murdoch 站"); pg.click('#f-mmode [data-mm="set"]'); pg.click("#f-mtime"); pg.fill("#f-mtime", "15:30")
         resv(pg, "Ivy", newpl); save(pg)
         check("新地点进地点库（还没写地址）", [x["name"] for x in S(pg, "places")] == ["Coles 停车场", "Murdoch 站"], S(pg, "places"))
         check("新客人 Ivy 自动打上「Murdoch 站」", cust(pg, "Ivy").get("place") == "Murdoch 站", cust(pg, "Ivy"))

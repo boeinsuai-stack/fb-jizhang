@@ -1,6 +1,6 @@
 """客户页重做（2026-11-24 Bowen：客户板块混乱几乎没帮助）+ 记卖出拿掉「更多」+ 不追的钱算进收入
 - 导航：库存 · 预定 · 订货 · 财务 · 客户 · 合伙人；设置挪到标题右上角；预定单独一页
-- 客户页三个标签：要找 / 等回复 / 约好以后，一次看一个，按钮直接摆出来（复制消息 · 发了 · 过几天 · 不跟了）
+- 客户页三个标签：要找 / 等回复 / 约好以后，一次看一个，按钮直接摆出来（发了 · 过几天 · 不跟了；2026-11-30 去掉了「复制消息」，每行第一行写上次联系哪天）
   要找只有三种：到货了、约好今天（没定日子的手动跟进 = 你记的）、该补货（买过 2 天以上的老客到节奏，最多 5 个，按平时一单多少钱排）
   只买过一次的新客不再列；想要的口味没到货的在「约好以后 · 等到货」，到货那天回到要找
 - 下面「找客人」：没打字列最近 8 个，打字搜；点一下弹出他的资料（买过什么、记一单 / 记预定 / 编辑资料）
@@ -136,27 +136,20 @@ with sync_playwright() as p:
         check("标签：到货了 / 约好 X月X日 / 你记的 / 该补货", tags(pg) == ["到货了", "约好 " + MD(2), "你记的"] + ["该补货"] * 5, tags(pg))
         check("标签上的数字：要找 8", pg.inner_text("#cx-n-find") == "8")
         t = row(pg, "Rae").inner_text()
-        check("Rae：为什么找他 + 一单多少；四个按钮直接摆出来", "买过 2 次 · 上次 7 天前" in t and "一单 $100" in t and all(row(pg, "Rae").locator(f"[{a}]").is_visible() for a in ("data-td-copy", "data-td-sent", "data-td-later", "data-td-off")), t)
+        check("Rae：为什么找他 + 一单多少；三个按钮直接摆出来（没有「复制消息」）", "买过 2 次 · 上次 7 天前" in t and "一单 $100" in t and all(row(pg, "Rae").locator(f"[{a}]").is_visible() for a in ("data-td-sent", "data-td-later", "data-td-off")) and pg.locator("#fu-list [data-td-copy]").count() == 0, t)
+        # 2026-11-30：每一行名字下面第一行写上次联系是哪天（好在 Facebook 聊天列表里按时间找到他）
+        seen = row(pg, "Rae").locator(".cx-seen").inner_text()
+        check("Rae 第一行：上次联系 X月X日（7 天前）· 买了", seen == "上次联系 " + MD(7) + "（7 天前）· 买了", seen)
+        check("要找的每一行都有「上次联系」", pg.locator("#fu-list .cx-row").count() == pg.locator("#fu-list .cx-row .cx-seen").count() > 0)
         check("Dee 写自己的节奏", "平时 5 天左右买一次 · 上次 5 天前" in row(pg, "Dee").inner_text(), row(pg, "Dee").inner_text())
         check("Kim 想要的写现在有几根", "现在有" in row(pg, "Kim").inner_text(), row(pg, "Kim").inner_text())
         tab(pg, "wait"); w = names(pg)
         check("等回复：Hal，写哪天发的；按钮 他要了 · 记预定 / 过几天 / 没发", w == ["Hal"] and MD(1) + " 发的" in row(pg, "Hal").inner_text() and row(pg, "Hal").locator("[data-au-resv]").is_visible() and row(pg, "Hal").locator("[data-td-unsent]").is_visible(), (w, row(pg, "Hal").inner_text()))
         tab(pg, "later"); l = names(pg)
         check("约好以后：Lou（约好的日子）、Nia（等到货）", l == ["Lou", "Nia"] and tags(pg)[1] == "等到货", (l, tags(pg)))
-        check("Lou 写上次联系的日子和说法", "上次联系 " + MD(2) + "：他说下周" in row(pg, "Lou").inner_text(), row(pg, "Lou").inner_text())
+        check("Lou 写上次联系的日子和说法", "上次联系 " + MD(2) + "（2 天前）· 他说下周" in row(pg, "Lou").inner_text(), row(pg, "Lou").inner_text())
         allnames = l + w; tab(pg, "find"); allnames += names(pg)
         check("不列：只买过一次的（Amy、Gus、Wes…）、Ben、Cal、Eli（有预定）、Fay（不用提醒）、Jon（问过两次）、Mo（还没到）、Vic（第 6 个老客）", not set(allnames) & {"Amy", "Gus", "Wes", "Pat", "Quinn", "Ivy", "Ben", "Cal", "Eli", "Fay", "Jon", "Mo", "Vic"}, allnames)
-
-        # 3. 复制消息
-        row(pg, "Rae").locator("[data-td-copy]").click(); pg.wait_for_timeout(300)
-        m = clip(pg)
-        check("Rae 的消息：英文、常买的口味有货、见面地点", m.startswith("Hi Rae!") and "Bar Pro Banana Buzz" in m and "IGA" in m, m)
-        row(pg, "王芳").locator("[data-td-copy]").click(); pg.wait_for_timeout(300)
-        m = clip(pg)
-        check("名字是中文就写中文：王芳 你好！… 粉柠檬", m.startswith("王芳 你好！") and "粉柠檬" in m, m)
-        row(pg, "Kim").locator("[data-td-copy]").click(); pg.wait_for_timeout(300)
-        m = clip(pg)
-        check("Kim 想要的葡萄冰到货了：消息里说到货了", "Grape Ice" in m and "back in stock" in m, m)
 
         # 4. 发了 → 等回复；没发撤销
         row(pg, "Rae").locator("[data-td-sent]").click(); pg.wait_for_timeout(600)
