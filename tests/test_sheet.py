@@ -41,6 +41,7 @@ with sync_playwright() as p:
     br = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--no-sandbox"])
     ctx = br.new_context(viewport={"width": 390, "height": 700}, service_workers="block", timezone_id="Australia/Perth", locale="zh-CN", has_touch=True)
     ctx.add_init_script("window.__SEED=" + json.dumps(V1, ensure_ascii=False) + ";")
+    ctx.add_init_script("try { sessionStorage.setItem('fb-inv-mode', 'stock'); } catch (e) {}")  # 2026-12-01：库存页分成下单 / 库存，这里测的是库存那边
     pg = ctx.new_page(); pg.on("pageerror", lambda e: print("   页面报错：", e))
     pg.route("**/firebase-app-compat.js", lambda r: r.fulfill(body=MOCK, content_type="text/javascript"))
     pg.route("**/firebase-auth-compat.js", lambda r: r.fulfill(body="", content_type="text/javascript"))
@@ -88,7 +89,7 @@ with sync_playwright() as p:
     QUIET = """(() => { const a = document.activeElement, open = [...document.querySelectorAll('#sheet .pick-list')].filter((u) => !u.hidden).length;
       return (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) ? '光标在 ' + a.id : '') + (open ? ' 口味下拉弹出 ' + open : ''); })()"""
     for btn, name in (("#cb-go", "下单"), ("#cb-resv", "预定")):
-        pg.evaluate("location.hash = '#inventory'"); pg.wait_for_timeout(300)
+        pg.evaluate("location.hash = '#inventory'"); pg.wait_for_timeout(300); pg.click('#inv-seg [data-im="order"]'); pg.wait_for_timeout(150)
         if not pg.is_visible(btn): pg.click('#qo-tiles [data-add="XF-01"]')
         pg.click(btn); pg.wait_for_selector("#f-skuq-0", timeout=4000); pg.wait_for_timeout(300)
         check("快速下单点「" + name + "」：口味已经带进来，下拉不弹、光标不进输入框", pg.evaluate(QUIET) == "" and pg.input_value("#f-sku-0") == "XF-01", pg.evaluate(QUIET))

@@ -50,12 +50,13 @@ with sync_playwright() as p:
         seed = V2 if mode == "新结构" else dict(V1, meta={"backfill": {"done": True}})
         ctx = br.new_context(viewport={"width": 390, "height": 844}, service_workers="block", timezone_id="Australia/Perth", locale="zh-CN")
         ctx.add_init_script("window.__SEED = " + json.dumps(seed, ensure_ascii=False) + ";")
+        ctx.add_init_script("try { sessionStorage.setItem('fb-inv-mode', 'stock'); } catch (e) {}")  # 2026-12-01：库存页分成下单 / 库存，这里测的是库存那边
         pg = ctx.new_page(); pg.on("pageerror", lambda e: (print("   页面报错：", e), results.append(False)))
         pg.route("**/*", lambda r: r.abort() if "127.0.0.1" not in r.request.url else r.fallback())
         pg.route("**/firebase-app-compat.js", lambda r: r.fulfill(body=MOCK, content_type="text/javascript"))
         pg.route("**/firebase-auth-compat.js", lambda r: r.fulfill(body="", content_type="text/javascript"))
         pg.route("**/firebase-firestore-compat.js", lambda r: r.fulfill(body="", content_type="text/javascript"))
-        pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/index.html"); pg.wait_for_selector("#qo-tiles .tile", timeout=15000); pg.wait_for_timeout(600)
+        pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/index.html"); pg.wait_for_selector("#qo-tiles .tile", state="attached", timeout=15000); pg.wait_for_timeout(600)
         print("== " + mode)
         pg.evaluate("document.querySelector('#rk-sec summary').click()"); pg.wait_for_timeout(200)
         rows = pg.evaluate(ROWS); basis = pg.inner_text("#rk-basis").replace("\n", " ")
@@ -74,7 +75,7 @@ with sync_playwright() as p:
         check("只看 Bar Pro：1 单 · 1 根 · 1 款，行里不再写系列", len(rows) == 1 and rows[0].startswith("1 Date") and "Bar Pro" not in rows[0] and "1 单 · 1 根 · 1 款" in pg.inner_text("#rk-basis"), rows)
         pg.click('[data-rk-days="7"]'); pg.wait_for_timeout(150)
         check("7 天里 Bar Pro 没卖：写明这段时间没有卖出", "没有卖出" in pg.inner_text("#rk-list"))
-        pg.reload(); pg.wait_for_selector("#qo-tiles .tile", timeout=15000); pg.wait_for_timeout(500)
+        pg.reload(); pg.wait_for_selector("#qo-tiles .tile", state="attached", timeout=15000); pg.wait_for_timeout(500)
         check("选的天数、系列下次打开还在", pg.get_attribute('[data-rk-days="7"]', "aria-pressed") == "true" and pg.get_attribute('[data-rk-ser="Bar Pro"]', "aria-pressed") == "true")
 
         # 二、客户名字候选

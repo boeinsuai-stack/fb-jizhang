@@ -1,5 +1,6 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v46"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v47"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
+<script>/* 窗口没到屏幕底（iOS 26 主屏幕 App）就不再垫底部安全区，见 :root 那段说明 */(function(){function f(){var d=document.documentElement,sa=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),full=Math.max(screen.width,screen.height),port=innerHeight>=innerWidth;d.classList.toggle("vp-short",!!(sa&&port&&innerHeight<full-8));}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap">
@@ -10,6 +11,10 @@
      不是导航飘起来，是 iOS 26 主屏幕 App 把底部安全区（env(safe-area-inset-bottom)）报成约 80pt（正常 34pt，Apple 论坛有同样的报告：像 Safari 工具栏还在）。
      所有底部留白都用 --sab：最多 34pt（所有 Face ID iPhone 的横条高度；iPad 20、Home 键 iPhone 0，不受影响） */
   --sab-raw: env(safe-area-inset-bottom, 0px); --sab: min(var(--sab-raw), 34px);
+  /* 2026-12-01 Bowen：v45 以后预定页底下还是空。上面「报成 80pt」猜错了：143pt = 导航 62 + 我们垫的安全区 34 + 屏幕最底下 47pt。
+     iOS 26 主屏幕 App 的网页窗口不到屏幕底（window.innerHeight 比屏幕矮一截，下面那截系统自己管、涂成最底下那个元素的颜色），
+     安全区却照样报 34 → 等于垫了两遍（网上有人量过：innerHeight 894、屏幕 956，env 还是 34）。
+     所以：主屏幕 App 竖屏时，窗口比屏幕矮 → html 加 vp-short → --sab 当 0（判断在 <head> 最后那段小脚本里，开着时窗口变了也重算） */
 
   --pay-cash-bg: #dff0dc; --pay-cash-fg: #1f5f22;
   --pay-payid-bg: #dcebfb; --pay-payid-fg: #174f8c;
@@ -53,6 +58,7 @@
 }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+html.vp-short { --sab: 0px; padding-bottom: 0; }
 .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px calc(92px + var(--sab)); display: grid; gap: 24px; }
 main { display: grid; gap: 24px; }
 
@@ -201,7 +207,17 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .chip.track { justify-self: start; margin-top: 4px; } .chip.track:has(input:checked) { background: var(--accent); color: var(--surface); border-color: var(--accent); }
 .tag-ho.ho-d { background: var(--accent); color: var(--surface); }
 .tag-ho.ho-p { background: var(--surface); color: var(--fg); border-color: var(--fg); }
-.tag-by { font-size: .72rem; line-height: 1.3; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-weight: 500; white-space: nowrap; }
+.cf-text { overflow: hidden; resize: none; }
+.sheet-actions.stick { position: sticky; bottom: -18px; z-index: 2; background: var(--surface); margin: 0 -18px -18px; padding: 10px 18px 18px; box-shadow: 0 -8px 12px -8px rgba(0, 0, 0, .12); } /* 贴到弹出页最底（盖住卡片下边距） */ .cf summary { cursor: pointer; color: var(--muted); font-size: .9rem; padding: 6px 0; } .cf[open] { display: grid; gap: 10px; }
+.cf-al { display: grid; grid-template-columns: 7em 1fr; align-items: center; gap: 8px; margin-top: 6px; } .cf-al span { color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+#inv-view.m-order .inv-stock, #inv-view.m-stock #qo-sec { display: none !important; }
+.inv-seg { margin: 0; } .inv-seg .chip { min-width: 5em; justify-content: center; }
+html { touch-action: manipulation; } /* 连着点口味不会把页面放大（双击放大），两指缩放照旧 */
+/* 整盒（2026-12-01 Bowen：有的客人一个口味要一整盒，要点十下）：选了的口味下面一排 [整盒] … [−]，整盒 = 10 根，已经 10 根以上再点 = 再加一盒 */
+.t-box { position: absolute; left: 6px; bottom: 6px; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-size: .8rem; font-weight: 600; line-height: 1; cursor: pointer; }
+.by-dot { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; margin-right: 6px; vertical-align: 3px;
+  font-size: .66rem; font-weight: 600; line-height: 1; color: var(--muted); background: var(--hover); border: 1px solid transparent; }
+.by-dot.ed { background: transparent; border: 1px dashed var(--muted); }
 .tag-ho.ho-u { background: transparent; color: var(--muted); border: 1px dashed var(--muted); font-weight: 500; }
 .rv-note { font-size: .82rem; color: var(--fg); background: var(--hover); border-radius: 6px; padding: 2px 6px; margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; justify-self: start; }
 .rv > summary .l-amt::after { content: ""; display: inline-block; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); margin-left: 10px; vertical-align: middle; transition: transform .15s; }
@@ -389,8 +405,8 @@ label.chip:has(input:checked) { background: var(--accent-soft); color: var(--acc
 .who { color: var(--accent); font-weight: 500; }
 .tile.out .t-main { background: var(--bg); border-style: dashed; }
 .tile.off .t-en { color: var(--muted); }
-.tile.on .t-main { border: 2px solid var(--accent); border-style: solid; background: var(--accent-soft); padding: 9px 9px 7px; }
-.tile.on .t-meta { padding-right: 34px; }
+.tile.on .t-main { border: 2px solid var(--accent); border-style: solid; background: var(--accent-soft); padding: 9px 9px 45px; } /* 下面留一排给 [整盒] … [−] */
+.tile.on .t-meta { padding-right: 0; }
 .t-n { position: absolute; top: -7px; right: -5px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: .82rem; display: grid; place-items: center; pointer-events: none; }
 .t-minus { position: absolute; bottom: 6px; right: 6px; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-size: 1.15rem; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
 .t-minus:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -873,25 +889,26 @@ details.restock > summary::-webkit-details-marker { display: none; }
   <div class="banner" id="banner" hidden></div>
   <div class="health" id="health" hidden><span id="health-text"></span><button class="btn small" id="health-open" type="button">查看</button></div>
 
-  <main id="inv-view">
+  <main id="inv-view" class="m-order">
     <div class="td-strip" id="td-strip" hidden></div>
+    <!-- 2026-12-01 Bowen：库存页都拿来快速下单，真要看库存还剩多少根要往下翻很久 → 上面一个开关：下单 / 库存（打开 App 默认下单） -->
+    <div class="chips seg inv-seg" id="inv-seg" role="group" aria-label="下单还是看库存"><button class="chip" type="button" data-im="order" aria-pressed="true">下单</button><button class="chip" type="button" data-im="stock" aria-pressed="false">库存</button></div>
     <section class="qo" id="qo-sec" aria-label="快速下单">
       <div class="qo-top">
         <h2 id="qo-h">快速下单 · 点口味加一根</h2>
         <div class="chips" id="qo-tabs" role="group" aria-label="快速下单筛选">
-          <button class="chip" type="button" data-qt="live" aria-pressed="true">常用<span id="qo-live-n"></span></button>
-          <button class="chip" type="button" data-qt="Bar Pro" aria-pressed="false">Bar Pro</button>
+          <button class="chip" type="button" data-qt="Bar Pro" aria-pressed="true">Bar Pro</button>
           <button class="chip" type="button" data-qt="Ali" aria-pressed="false">Ali</button>
         </div>
       </div>
       <input id="qo-q" type="search" placeholder="搜口味（英文、中文都行）" aria-label="搜口味">
       <div class="tiles" id="qo-tiles"><div class="empty">正在读取…</div></div>
     </section>
-    <section class="stockbox" aria-label="库存一览">
+    <section class="stockbox inv-stock" aria-label="库存一览">
       <div class="sb-bar"><button class="sb-head" id="sb-toggle" type="button" aria-expanded="true" aria-controls="sb-cols"><span class="sb-title">能卖 <b id="sb-total">–</b> 根</span><span class="sb-sers" id="sb-sers"></span><span class="sb-chev" id="sb-chev">收起</span></button></div>
       <div class="sb-cols" id="sb-cols"></div>
     </section>
-    <div class="actions">
+    <div class="actions inv-stock">
       <button class="btn" id="inv-in" type="button">进货</button>
       <button class="btn ghost" id="inv-sale" type="button" hidden>手动记一笔卖出</button>
       <button class="btn ghost" id="inv-new" type="button">新增香型</button>
@@ -899,13 +916,13 @@ details.restock > summary::-webkit-details-marker { display: none; }
       <button class="btn ghost" id="inv-xfer" type="button">合伙人往来</button>
       <button class="btn ghost" id="inv-resv" type="button" hidden>预定</button>
     </div>
-    <details class="restock" id="rs-sec" hidden>
+    <details class="restock inv-stock" id="rs-sec" hidden>
       <summary><span class="rs-sum" id="rs-sum">补货</span><span class="sb-chev">展开</span></summary>
       <div class="chips" id="rs-ser" role="group" aria-label="系列"></div>
       <div class="rs-head"><p class="hint" id="rs-basis"></p><button class="btn small primary" id="rs-plan" type="button">做补货单</button></div>
       <div class="rs-list" id="rs-list"></div>
     </details>
-    <details class="restock" id="rk-sec" hidden>
+    <details class="restock inv-stock" id="rk-sec" hidden>
       <summary><span class="rs-sum" id="rk-sum">口味排行</span><span class="sb-chev">展开</span></summary>
       <div class="chips" id="rk-days" role="group" aria-label="看多少天"></div>
       <div class="chips" id="rk-ser" role="group" aria-label="系列"></div>
@@ -913,19 +930,19 @@ details.restock > summary::-webkit-details-marker { display: none; }
       <div class="rs-list" id="rk-list"></div>
       <div id="rk-more-wrap" hidden><button class="linkbtn" id="rk-more" type="button"></button></div>
     </details>
-    <div class="chips seg" id="inv-tabs" role="group" aria-label="切换下方内容">
+    <div class="chips seg inv-stock" id="inv-tabs" role="group" aria-label="切换下方内容">
       <button class="chip" type="button" data-it="log" aria-pressed="true">出入库流水</button>
       <button class="chip" type="button" data-it="items" aria-pressed="false">管理香型</button>
       <button class="chip" type="button" data-it="audit" aria-pressed="false" id="it-audit">操作记录</button>
     </div>
-    <section id="inv-audit-sec" hidden>
+    <section id="inv-audit-sec" class="inv-stock" hidden>
       <p class="hint" style="margin:0 0 10px">谁在什么时候新增、修改、撤销了哪一笔。最近 200 条。</p>
       <ul class="moves" id="log-list"><li><span class="mv-text">正在读取…</span></li></ul>
     </section>
-    <section id="inv-log-sec">
+    <section id="inv-log-sec" class="inv-stock">
       <ul class="moves" id="moves"><li><span class="mv-text">还没有记录。</span></li></ul>
     </section>
-    <section id="inv-items-sec" hidden>
+    <section id="inv-items-sec" class="inv-stock" hidden>
       <p class="hint" style="margin:0 0 10px">进货、盘点、改价、上下架都在这里。</p>
       <div class="toolbar">
         <input id="q" type="search" placeholder="搜索英文名、中文名或编号" aria-label="搜索香型">
@@ -1228,7 +1245,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   const FOLDER_ID = "";
   const FOLDER_URL = "https://drive.google.com/drive/folders/" + FOLDER_ID;
 
-  const S = { items: [], moves: [], orders: [], expenses: [], purchases: [], settles: [], transfers: [], customers: [], followups: [], places: [], pprice: [], sync: null, loaded: 0 };
+  const S = { items: [], moves: [], orders: [], expenses: [], purchases: [], settles: [], transfers: [], customers: [], followups: [], places: [], pprice: [], copyfmt: null, sync: null, loaded: 0 };
   const STANDALONE = false;
   let db = null, rawDb = null, mcp = null, mcpChecked = false, assets = null, meId = null;
   let movesN = 10;
@@ -1474,9 +1491,10 @@ details.restock > summary::-webkit-details-marker { display: none; }
     sheetSubmit = onSubmit;
     lockPage(); $("sheet").hidden = false; $("sheet").querySelector(".sheet-card").scrollTop = 0;
     if (onMount) onMount();
-    // 不自动聚焦日期框、下拉框（iPhone 上一聚焦就弹出滚轮）；opts.focus === false 整页都不聚焦（免得一打开就弹键盘）
-    // 也不聚焦口味搜索框（.pick-q）：一聚焦就弹出口味下拉
-    const first = opts && opts.focus === false ? null : $("sheet-form").querySelector('input:not([type="date"]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not(.pick-q), textarea');
+    /* 打开弹出页一律不自动聚焦（2026-12-01 Bowen：点「登记到货」一打开就弹出数字键盘）。以前默认聚焦第一个输入框，
+       iPhone 上一聚焦就弹键盘 / 滚轮，挡住半页；那时只跳过了日期框、下拉框。点遍所有弹出页查过：到货、进货、系列价格、记代送费、
+       合伙人往来、记要找的人 这几个打开就弹键盘。现在都要自己点要填的框；opts.focus === true 才聚焦（目前没有页面用） */
+    const first = opts && opts.focus === true ? $("sheet-form").querySelector('input:not([type="date"]):not([type="time"]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not(.pick-q), textarea') : null;
     if (first) first.focus();
   }
   /* 合伙人输入框：下面放常用合伙人按钮，点一下就填上（iPhone 浏览器不太显示下拉候选，还会把它当成「姓名」去填你自己的名字） */
@@ -4218,9 +4236,13 @@ details.restock > summary::-webkit-details-marker { display: none; }
   /* 明细只列还没抵掉的根数（抵掉的在「抵掉的」那一块） */
   const lnRem = (ls, rem) => lnArr((ls || []).map((l) => (rem && rem.has(l) ? Object.assign({}, l, { qty: rem.get(l) }) : l))).filter((l) => l.q > 0);
   const offLn = (ls) => ls.map((l) => nm(l.sku, l.name) + " ×" + l.q).join("、");
-  function ledgerFrom(gs, xs, ps, pend) {
+  /* 上次结账还差（2026-12-01 Bowen：结账时钱可能这次没给够，剩下的下次再结）：结账单上 left = 这次还差多少（正 = 我还欠他，负 = 他还欠我），
+     以后哪次结账把它带上就记 carry_in {名字: 金额}。还差 = 所有 left − 所有 carry_in。旧结账单没有这两个字段（以前「实际金额」不一样都是抹零），不受影响 */
+  const carryOf = (w) => { let v = 0; for (const s of S.settles || []) { if (s.partner === w) v += Number(s.left) || 0; v -= Number((s.carry_in || {})[w]) || 0; } return r2(v); };
+  function ledgerFrom(gs, xs, ps, pend, cw) {
     const by = {};
-    const W = (w) => by[w] || (by[w] = { inn: [], out: [], po: [], pend: [], tin: 0, tout: 0, tpo: 0, tpend: 0, unk: false, gs: [], ts: [] });
+    const W = (w) => by[w] || (by[w] = { inn: [], out: [], po: [], pend: [], tin: 0, tout: 0, tpo: 0, tpend: 0, unk: false, gs: [], ts: [], carry: 0 });
+    for (const w of [].concat(cw || [])) { const c = carryOf(w); if (Math.abs(c) >= 0.005) W(w).carry = c; }
     for (const g of pend || []) { const x = W(gWho(g)); x.pend.push({ date: g.date, at: g.at || "", oid: g.oid, lines: lnArr(g.moves) }); x.tpend += g.cost; }
     for (const g of gs || []) { const x = W(gWho(g)); x.tin += g.cost; if (!g.known) x.unk = true; x.gs.push(g); }
     for (const t of xs || []) { const x = W(xWho(t)); x.ts.push(t); x.tin += xLineVal(t.in); x.tout += xLineVal(t.out); }
@@ -4233,7 +4255,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       for (const g of x.gs) push(x.inn, g, g.moves);
       for (const t of x.ts) { push(x.inn, t, t.in); push(x.out, t, t.out); }
       x.inn.sort(byT); x.out.sort(byT); x.po.sort(byT); x.pend.sort(byT); x.tpend = r2(x.tpend);
-      x.off = off.list; x.ser = off.rows; x.offs = off.offs; x.tin = r2(x.tin - off.inV); x.tout = r2(x.tout - off.outV); delete x.gs; delete x.ts; x.tpo = r2(x.tpo); x.net = r2(x.tin + x.tpo - x.tout); }
+      x.off = off.list; x.ser = off.rows; x.offs = off.offs; x.tin = r2(x.tin - off.inV); x.tout = r2(x.tout - off.outV); delete x.gs; delete x.ts; x.tpo = r2(x.tpo); x.net = r2(x.tin + x.tpo - x.tout + x.carry); }
     return by;
   }
   /* 同一天同一个口味合并成一行 */
@@ -4243,12 +4265,12 @@ details.restock > summary::-webkit-details-marker { display: none; }
       for (const l of e.lines) { if (day.m[l.k]) day.m[l.k].q += l.q; else { day.m[l.k] = { k: l.k, q: l.q }; day.lines.push(day.m[l.k]); } } }
     return days;
   }
-  const ledgerOf = (w) => ledgerFrom(partnerItems(w), openXfers(w), openPOs(w), pendingPicks(w))[w] || null;
+  const ledgerOf = (w) => ledgerFrom(partnerItems(w), openXfers(w), openPOs(w), pendingPicks(w), w)[w] || null;
   const ledgerNet = (w) => { const x = ledgerOf(w); return x ? x.net : 0; };
   const owedTxt = (w, n) => (n > 0 ? "你欠 " + w : n < 0 ? w + " 欠你" : "跟 " + w + " 两清");
   function ledgerSheet(w) {
     const x = ledgerOf(w);
-    if (!x || (!x.inn.length && !x.out.length && !x.po.length && !x.pend.length && !x.offs.length)) { toast("跟" + w + "没有没结的账。"); return; }
+    if (!x || (!x.inn.length && !x.out.length && !x.po.length && !x.pend.length && !x.offs.length && !x.carry)) { toast("跟" + w + "没有没结的账。"); return; }
     const W = esc(w);
     const days = (list) => '<ul class="lg">' + byDay(list).map((d) => '<li class="lg-d">' + esc(fmtD(d.date)) + "</li>" + d.lines.map((l) => '<li class="lg-l"><span>' + esc(l.k) + "</span><b>×" + l.q + "</b></li>").join("")).join("") + "</ul>";
     const sec = (cls, label, sub, amt, inner) => '<section class="lg-sec"><div class="lg-sh"><span class="lg-k ' + cls + '">' + label + "</span><small>" + sub + "</small><b>" + amt + "</b></div>" + inner + "</section>";
@@ -4265,6 +4287,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       (x.po.length ? sec("k-po", x.po.every((q) => q.consign) ? "代销卖出" : x.po.some((q) => q.consign) ? "订货 / 代销" : "订货", "还没付", money(x.tpo), '<ul class="lg">' + x.po.map((q) => '<li class="lg-d"><span>' + esc(fmtD(q.date)) + '</span><span><b>' + money(q.amt) + '</b>' + (q.consign ? "" : ' <button class="linkbtn" type="button" data-lg="po-pay" data-id="' + esc(q.id) + '">结款</button>') + '</span></li>' +
         q.lines.map((l) => '<li class="lg-l"><span>' + esc(l.k) + "</span><b>×" + l.q + "</b></li>").join("")).join("") + "</ul>") : "") +
       '<div class="lg-tot">' + (x.tin ? tr("你欠他 · 拿的货", x.tin, "neg") : "") + (x.tpo ? tr("你欠他 · " + (x.po.every((q) => q.consign) ? "代销卖出" : x.po.some((q) => q.consign) ? "订货 / 代销" : "订货"), x.tpo, "neg") : "") + (x.tout ? tr("他欠你 · 拿的货", x.tout, "pos") : "") +
+        (x.carry ? tr((x.carry > 0 ? "你欠他" : "他欠你") + " · 上次结账还差", Math.abs(x.carry), x.carry > 0 ? "neg" : "pos") : "") +
         '<span class="g">' + esc(owedTxt(w, x.net)) + '</span><b class="g">' + money(Math.abs(x.net)) + "</b></div>" +
       (x.inn.length || x.out.length ? '<p class="lg-mx">明细 · 按日期（只记货）</p>' : "") +
       (x.inn.length ? sec("k-in", "调入", "从" + W + "拿的货", "", days(x.inn)) : "") +
@@ -4279,7 +4302,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     openSheet(w + " · 对账单", html, async () => { setTimeout(() => partnerSettleForm(w), 0); return ""; }, () => {
       $("sheet-save").textContent = "结账";
       sheetOn("click", (e) => { const b = e.target.closest("[data-lg]"); if (!b) return; const a = b.dataset.lg;
-        if (a === "copy") copyText(statementText(partnerItems(w), w + " · 对账单（截至 " + fmtD(today()) + "）", null, openXfers(w), openPOs(w), pendingPicks(w)));
+        if (a === "copy") copyText(statementText(partnerItems(w), w + " · 对账单（截至 " + fmtD(today()) + "）", null, openXfers(w), openPOs(w), pendingPicks(w), w));
         else if (a === "picked") { const g = pendingPicks(w).find((z) => z.oid === b.dataset.id); if (!g) return;
           arm(b, "确认已拿到？", async () => { try { needDb(); await recordPrePick(g, today()); toast("已记成你拿 " + w + " 的货，算进你欠 " + w + " 的账。"); closeSheet(); setTimeout(() => ledgerSheet(w), 300); } catch (e2) { toast(e2.userMsg || errText(e2)); } }); }
         else if (a === "xfer") { closeSheet(); xferForm(w); }
@@ -4317,7 +4340,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       let P; try { P = read(); } catch (e) { $("f-xsum").textContent = e.userMsg || "价格不能是负数。"; return; }
       const n0 = ledgerNet(w), say = (n) => esc(owedTxt(w, n)) + (Math.abs(n) >= 0.005 ? " " + money(Math.abs(n)) : "");
       if (!re()) { $("f-xsum").innerHTML = "只管以后记的；没结账的照旧：现在" + say(n0); return; }
-      const { gs1, xs1 } = apply(P), x1 = ledgerFrom(gs1, xs1, openPOs(w), [])[w], n1 = x1 ? x1.net : 0;
+      const { gs1, xs1 } = apply(P), x1 = ledgerFrom(gs1, xs1, openPOs(w), [], w)[w], n1 = x1 ? x1.net : 0;
       $("f-xsum").innerHTML = "现在" + say(n0) + (Math.abs(n1 - n0) >= 0.005 ? " → 改完 <b>" + say(n1) + "</b>" : "（改完不变）");
     }
     openSheet(w + " · 价格", html, async () => {
@@ -4373,7 +4396,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const o0 = tot("out", false), o1 = tot("out", true), i0 = tot("in", false), i1 = tot("in", true);
       const xs1 = xs.map((t) => ({ ...t, out: (t.out || []).map((l) => ({ ...l })), in: (t.in || []).map((l) => ({ ...l })) }));
       rows.forEach((r, k) => { const u = val(k); if (u != null) xs1[xs.indexOf(r.t)][r.side][r.i].unit = u; });
-      const L1 = ledgerFrom(partnerItems(w), xs1, openPOs(w), [])[w], n1 = L1 ? L1.net : 0;
+      const L1 = ledgerFrom(partnerItems(w), xs1, openPOs(w), [], w)[w], n1 = L1 ? L1.net : 0;
       const ch = (a, b) => money(a) + (a !== b ? " → <b>" + money(b) + "</b>" : "");
       $("f-xsum").innerHTML = (rows.some((r) => r.side === "out") ? esc(w) + " 拿你的 " + ch(o0, o1) + "<br>" : "") + (rows.some((r) => r.side === "in") ? "你拿 " + esc(w) + " 的 " + ch(i0, i1) + "<br>" : "") +
         esc(owedTxt(w, x0.net)) + " " + money(Math.abs(x0.net)) + (n1 !== x0.net ? " → <b>" + esc(owedTxt(w, n1)) + " " + money(Math.abs(n1)) + "</b>" : "");
@@ -4641,7 +4664,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     let lastW = who0 || "";
     const read = (side) => { const m = {}; document.querySelectorAll('#f-lines-' + side + ' .xline').forEach((row) => { const k = row.dataset.line, sku = $("f-sku-" + k).value; if (!sku) return; const q = Number($("f-qty-" + k).value), u = numOrNull($("f-unit-" + k).value);
       if (m[sku]) { m[sku].qty += q; } else m[sku] = { sku, name: (itemBy(sku) || {}).name || sku, qty: q, unit: u }; }); return Object.values(m); };
-    const bal = (w, extra) => { const x = ledgerFrom(partnerItems(w), openXfers(w).concat(extra ? [extra] : []), openPOs(w), [])[w]; return x ? r2(-x.net) : 0; };
+    const bal = (w, extra) => { const x = ledgerFrom(partnerItems(w), openXfers(w).concat(extra ? [extra] : []), openPOs(w), [], w)[w]; return x ? r2(-x.net) : 0; };
     function recalc() {
       if (who() !== lastW) { lastW = who(); tradeRefill(lastW, [...document.querySelectorAll(".xline")].map((row) => { const k = row.dataset.line; return { inp: $("f-unit-" + k), sku: $("f-sku-" + k).value, dir: row.dataset.side === "i" ? "in" : "out" }; }).filter((r) => r.sku)); }
       const k = kind(), wRaw = who() || "合伙人", w = esc(wRaw);
@@ -4685,7 +4708,6 @@ details.restock > summary::-webkit-details-marker { display: none; }
       }
       sheetOn("input", recalc); sheetOn("change", recalc); recalc(); wirePay(() => xLineVal(read("o")));
       $("sheet-save").textContent = "记下来";
-      if (!who0) $("f-xwho").focus();
     });
   }
   async function voidXfer(id) {
@@ -4710,7 +4732,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
     if (typeof who !== "string") who = "";
     const byT = (a, b) => (a.date || "").localeCompare(b.date || "") || (a.at || "").localeCompare(b.at || "");
     const open = partnerItems(who).filter((g) => g.o).sort(byT), xs = openXfers(who).sort(byT), pos = openPOs(who).sort(byT);
-    if (!open.length && !xs.length && !pos.length) { toast(who ? "跟" + who + "没有要结的账。" : "没有要结的账。"); return; }
+    const carries = (who ? [who] : partnerNames()).map((w) => [w, carryOf(w)]).filter((c) => Math.abs(c[1]) >= 0.005); // 上次结账还差的
+    if (!open.length && !xs.length && !pos.length && !carries.length) { toast(who ? "跟" + who + "没有要结的账。" : "没有要结的账。"); return; }
     const on = (w) => !who || w === who;
     /* 已经全部抵掉的（按每个合伙人自己的账算）标「已抵掉」：结账时一起勾上，结完就不在了 */
     const rem = new Map(); for (const w of new Set(open.map(gWho).concat(xs.map(xWho)))) xOffset(open.filter((g) => gWho(g) === w), xs.filter((t) => xWho(t) === w)).rem.forEach((v, k) => rem.set(k, v));
@@ -4720,25 +4743,34 @@ details.restock > summary::-webkit-details-marker { display: none; }
       '<div class="actions"><button type="button" class="btn ghost small" id="f-all">全选</button><button type="button" class="btn ghost small" id="f-none">全不选</button></div>' +
       (open.length ? '<p class="xs-h">调入 · 随客户订单拿的货</p><div class="picks">' + open.map((g, k) => '<label class="check"><input type="checkbox" id="f-g-' + k + '"' + (on(gWho(g)) ? " checked" : "") + "><span>" + fmtD(g.date) + " · " + esc(gWho(g)) + " · " + esc(qtyText(g.qty)) + " · " + (g.known ? money(g.cost) : "未填拿货价") + offTag(gone(g.moves)) + (g.pending ? "（预定" + ((g.o.note || "").split(/[（(，,·]/)[0].trim() ? " · " + esc((g.o.note || "").split(/[（(，,·]/)[0].trim()) : "") + "，还没拿货；结账时记成已拿货）" : "") + "</span></label>").join("") + "</div>" : "") +
       (pos.length ? '<p class="xs-h">' + (pos.some((x) => x.consign) ? (pos.every((x) => x.consign) ? "代销卖出 · 还没付" : "订货 / 代销卖出 · 还没付") : "订货 · 还没付") + "</p>" + '<div class="picks">' + pos.map((x, k) => '<label class="check"><input type="checkbox" id="f-po-' + k + '"' + (on(poWho(x)) ? " checked" : "") + "><span>" + fmtD(x.date) + " · " + esc(poWho(x)) + " · " + esc(consOf(x) ? "代销卖出 " + consOf(x).nUnset + " 根" : poLinesTxt(x)) + " · " + money(poOweAmt(x)) + "</span></label>").join("") + "</div>" : "") +
+      (carries.length ? '<p class="xs-h">上次结账还差</p><div class="picks">' + carries.map(([w, v], k) => '<label class="check"><input type="checkbox" id="f-c-' + k + '"' + (on(w) ? " checked" : "") + "><span>" + esc(v > 0 ? "你还欠 " + w : w + " 还欠你") + " " + money(Math.abs(v)) + "</span></label>").join("") + "</div>" : "") +
       (xs.length ? '<p class="xs-h">往来 · 调入 / 调出 / 换货</p><div class="picks">' + xs.map((t, k) => '<label class="check"><input type="checkbox" id="f-x-' + k + '"' + (on(xWho(t)) ? " checked" : "") + "><span>" + fmtD(t.date) + " · " + esc(xferText(t)) + offTag(gone((t.in || []).concat(t.out || []))) + "</span></label>").join("") + "</div>" : "") +
       '<p class="total" id="f-net">–</p><p class="err" id="f-part" hidden></p>' +
       /* 付款方式（2026-11-16 Bowen）：跟下单一样一排小标签，也能「现金+转账」分开付（以前是最下面的下拉框，没有分开付） */
       '<div class="field"><span class="lbl">付款方式</span><div class="chips" id="f-paychips" role="radiogroup" aria-label="付款方式">' + PAY.concat([MIX]).map((x) => '<label class="chip"><input type="radio" name="f-payr" value="' + esc(x) + '"> ' + esc(x) + "</label>").join("") + "</div></div>" +
       mixRowHtml(null) +
       '<div class="field"><label for="f-paid" id="f-paid-l">实际金额 $</label><input id="f-paid" type="number" min="0" step="0.01" inputmode="decimal" placeholder="和上面一样就空着"></div>' +
+      /* 这次给的跟应结的不一样：剩下的下次再结（记 left，下次结账自动带上），还是抹掉算两清（以前都是这样，比如 $364 给 $360） */
+      '<div class="field" id="f-leftw" hidden><span class="lbl" id="f-left-l"></span><div class="chips" role="radiogroup" aria-labelledby="f-left-l">' +
+        '<label class="chip"><input type="radio" name="f-left" value="keep"> <span id="f-left-k">下次再结</span></label><label class="chip"><input type="radio" name="f-left" value="drop"> <span id="f-left-d">不要了，算两清</span></label></div></div>' +
       '<div class="field"><label for="f-note">备注</label><input id="f-note"></div>' +
       '<p class="hint">结账只是标记这些账已经两边算清，不会再记一次成本（拿货时已经记过）。</p>';
-    const selG = () => open.filter((g, k) => $("f-g-" + k).checked), selX = () => xs.filter((t, k) => $("f-x-" + k).checked), selP = () => pos.filter((x, k) => $("f-po-" + k).checked);
-    const netOf = (gs0, ts0, ps0) => { const gs = gs0 || selG(), ts = ts0 || selX(), ps = ps0 || selP(); const pick = r2(gs.reduce((a, g) => a + g.cost, 0)), poSum = r2(ps.reduce((a, x) => a + poOweAmt(x), 0)), owe = r2(pick + poSum), recv = r2(ts.reduce((a, t) => a + xferNet(t), 0)), off = xOffset(gs, ts); return { gs, ts, ps, pick, poSum, owe, recv, off, net: r2(owe - recv - off.inV + off.outV) }; };
-    const whoTxt = () => { const { gs, ts, ps } = netOf(); const ws = [...new Set(gs.map(gWho).concat(ts.map(xWho)).concat(ps.map(poWho)))]; return ws.length === 1 ? ws[0] : "合伙人"; };
+    const selG = () => open.filter((g, k) => $("f-g-" + k).checked), selX = () => xs.filter((t, k) => $("f-x-" + k).checked), selP = () => pos.filter((x, k) => $("f-po-" + k).checked), selC = () => carries.filter((c, k) => $("f-c-" + k).checked);
+    const netOf = (gs0, ts0, ps0, cs0) => { const gs = gs0 || selG(), ts = ts0 || selX(), ps = ps0 || selP(), cs = cs0 || selC(); const pick = r2(gs.reduce((a, g) => a + g.cost, 0)), poSum = r2(ps.reduce((a, x) => a + poOweAmt(x), 0)), owe = r2(pick + poSum), recv = r2(ts.reduce((a, t) => a + xferNet(t), 0)), off = xOffset(gs, ts), carry = r2(cs.reduce((a, c) => a + c[1], 0)); return { gs, ts, ps, cs, pick, poSum, owe, recv, off, carry, net: r2(owe - recv - off.inV + off.outV + carry) }; };
+    const whoTxt = () => { const { gs, ts, ps, cs } = netOf(); const ws = [...new Set(gs.map(gWho).concat(ts.map(xWho)).concat(ps.map(poWho)).concat(cs.map((c) => c[0])))]; return ws.length === 1 ? ws[0] : "合伙人"; };
+    /* 这次给的钱跟应结的差多少（正 = 少给，负 = 多给）；一样或没填 = 0 */
+    const gapOf = (net) => { const p = numOrNull($("f-paid").value); return p == null || !net ? 0 : r2(Math.abs(net) - p); };
     openSheet(who ? "跟" + who + "结账" : "跟合伙人结账", html, async () => {
       needDb();
-      const { gs, ts, ps, net } = netOf(); if (!gs.length && !ts.length && !ps.length) throw userError("至少勾一笔。");
+      const { gs, ts, ps, cs, net } = netOf(); if (!gs.length && !ts.length && !ps.length && !cs.length) throw userError("至少勾一笔。");
       const paidIn = numOrNull($("f-paid").value); if (paidIn != null && paidIn < 0) throw userError("金额不能是负数。");
       const sid = rid("s"), date = $("f-date").value || today(), paid = paidIn == null ? net : (net < 0 ? -paidIn : paidIn), P = readPay(false, Math.abs(paid));
+      const whos = [...new Set(gs.map(gWho).concat(ts.map(xWho)).concat(ps.map(poWho)).concat(cs.map((c) => c[0])))];
+      const gap = gapOf(net), lw = (document.querySelector('input[name="f-left"]:checked') || {}).value, left = gap && lw === "keep" ? r2(net - paid) : 0;
+      if (gap && !lw) throw userError((gap > 0 ? "还差 " : "多" + (net < 0 ? "收" : "给") + "了 ") + money(Math.abs(gap)) + "：选「" + $("f-left-k").textContent + "」还是「" + $("f-left-d").textContent + "」。");
+      if (left && whos.length > 1) throw userError("几个合伙人一起结，没法记还差多少；一个一个分开结。");
       for (const g of gs.filter((g) => g.pending)) await recordPrePick(g, date);
-      const whos = [...new Set(gs.map(gWho).concat(ts.map(xWho)).concat(ps.map(poWho)))];
-      await db.collection("settlements").doc(sid).set({ date, at: new Date().toISOString(), order_ids: gs.map((g) => g.oid), transfer_ids: ts.map((t) => t.id), po_ids: ps.filter((x) => !x.consign).map((x) => x.id), consign_ids: ps.filter((x) => x.consign).map((x) => x.id), qty: addQty(gs), amount: net, partner: whos.join("、"), paid, payment: P.payment, pay_cash: P.pay_cash, pay_other: P.pay_other, note: $("f-note").value.trim() });
+      await db.collection("settlements").doc(sid).set({ date, at: new Date().toISOString(), order_ids: gs.map((g) => g.oid), transfer_ids: ts.map((t) => t.id), po_ids: ps.filter((x) => !x.consign).map((x) => x.id), consign_ids: ps.filter((x) => x.consign).map((x) => x.id), qty: addQty(gs), amount: net, partner: whos.join("、"), paid, ...(left ? { left } : {}), ...(cs.length ? { carry_in: Object.fromEntries(cs) } : {}), payment: P.payment, pay_cash: P.pay_cash, pay_other: P.pay_other, note: $("f-note").value.trim() });
       /* 只找一个人拿的单照旧记 partner_settlement_id；分开找几个人拿的单按人记 partner_settlements */
       const byO = {}; for (const g of gs) (byO[g.oid] = byO[g.oid] || []).push(g);
       const allW = (oid) => new Set(pickups().filter((g) => g.oid === oid).concat(resvAlloc().groups.filter((g) => g.oid === oid)).map(gWho));
@@ -4750,21 +4782,26 @@ details.restock > summary::-webkit-details-marker { display: none; }
           if (C) return db.doc("purchases/" + x.id).update({ consign_settles: (x.consign_settles || []).concat([{ sid, date, amt: C.owed, qty: Object.fromEntries(Object.entries(C.unset).filter(([k]) => C.unit(k) != null).filter(([, q]) => q > 0)) }]) });
           return db.doc("purchases/" + x.id).update({ paid: true, paid_date: date, settlement_id: sid, payment: P.payment }); })));
       const w = whos.join("、");
-      return "已跟" + w + "结账：" + (paid > 0 ? "你付" + w + " " + money(paid) : paid < 0 ? w + "付你 " + money(-paid) : "两清") + (P.payment ? "（" + settlePay({ payment: P.payment, pay_cash: P.pay_cash, pay_other: P.pay_other, paid }) + "）" : "") + "。";
+      return "已跟" + w + "结账：" + (paid > 0 ? "你付" + w + " " + money(paid) : paid < 0 ? w + "付你 " + money(-paid) : "两清") + (P.payment ? "（" + settlePay({ payment: P.payment, pay_cash: P.pay_cash, pay_other: P.pay_other, paid }) + "）" : "") +
+        (left ? "，" + (left > 0 ? "你还欠 " + w : w + " 还欠你") + " " + money(Math.abs(left)) + "，下次结账会带上" : "") + "。";
     }, () => {
-      const upd = () => { const { gs, ts, ps, pick, poSum, off, net } = netOf(), w = whoTxt();
+      const upd = () => { const { gs, ts, ps, cs, pick, poSum, off, net, carry } = netOf(), w = whoTxt();
         const tk = r2(ts.reduce((a, t) => a + xLineVal(t.out), 0) - off.outV), gv = r2(ts.reduce((a, t) => a + xLineVal(t.in), 0) + pick - off.inV);
         const sp = debtSplit(off.rows), mine = r2(gv + poSum), W = esc(w);
         const side = (label, tot, items) => "<span>" + label + " " + money(tot) + "</span>" + (items.length ? "<br><small>" + items.map(esc).join(" · ") + "</small>" : "") + "<br>";
-        $("f-net").innerHTML = !gs.length && !ts.length && !ps.length ? "没选" :
+        $("f-net").innerHTML = !gs.length && !ts.length && !ps.length && !cs.length ? "没选" :
           (mine || sp.mine.length ? side("你欠 " + W, mine, sp.mine.map(serLeft).concat(poSum ? ["订货 " + money(poSum)] : [])) : "") +
           (tk || sp.his.length ? side(W + " 欠你", tk, sp.his.map(serLeft)) : "") +
+          (carry ? side((carry > 0 ? "你欠 " + W : W + " 欠你") + " · 上次还差", Math.abs(carry), []) : "") +
           "<b>" + (net > 0 ? "= 你给 " + W + " " + money(net) : net < 0 ? "= " + W + " 给你 " + money(-net) : "= 两清") + "</b>";
         $("f-paid-l").textContent = net < 0 ? "实际收到 $" : "实际付款 $";
+        const gp = gapOf(net); $("f-leftw").hidden = !gp;
+        if (gp) { $("f-left-l").textContent = gp > 0 ? (net < 0 ? w + " 少给了 " : "少给了 ") + money(gp) : "多" + (net < 0 ? "收" : "给") + "了 " + money(-gp);
+          $("f-left-k").textContent = gp > 0 ? "下次再结" : "下次抵掉"; $("f-left-d").textContent = gp > 0 ? "不要了，算两清" : "不算，算两清"; }
         const pIn = numOrNull($("f-paid").value); mixSync(pIn == null ? Math.abs(net) : pIn);
         /* 同系列一根抵一根只在「一起结」的里面抵。没勾的里有跟勾了的同系列、反方向的货时，分开结合计会跟余额差出单价差 → 写明差多少 */
-        const rG = open.filter((g) => !gs.includes(g)), rX = xs.filter((t) => !ts.includes(t)), rP = pos.filter((x) => !ps.includes(x));
-        const some = gs.length || ts.length || ps.length, gap = some && (rG.length || rX.length) ? r2(net + netOf(rG, rX, rP).net - netOf(open, xs, pos).net) : 0;
+        const rG = open.filter((g) => !gs.includes(g)), rX = xs.filter((t) => !ts.includes(t)), rP = pos.filter((x) => !ps.includes(x)), rC = carries.filter((c) => !cs.includes(c));
+        const some = gs.length || ts.length || ps.length, gap = some && (rG.length || rX.length) ? r2(net + netOf(rG, rX, rP, rC).net - netOf(open, xs, pos, carries).net) : 0;
         $("f-part").hidden = Math.abs(gap) < 0.01;
         if (Math.abs(gap) >= 0.01) $("f-part").textContent = "没勾的里有同系列的货，一起结才一根抵一根。分开结，合计会" + (gap > 0 ? "多付 " : "少付 ") + money(Math.abs(gap)) + "。"; };
       $("f-all").addEventListener("click", () => { open.forEach((g, k) => { $("f-g-" + k).checked = true; }); xs.forEach((t, k) => { $("f-x-" + k).checked = true; }); pos.forEach((x, k) => { $("f-po-" + k).checked = true; }); upd(); });
@@ -4777,6 +4814,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
   async function unsettle(sid) {
     try {
       needDb();
+      /* 这次结账的「还差」已经被后面哪次结账带上了 → 先撤销后面那次，不然还差会算成负的 */
+      const s0 = S.settles.find((x) => x.id === sid) || {}, later = Number(s0.left) ? S.settles.find((x) => x.id !== sid && (x.date || "") + (x.at || "") > (s0.date || "") + (s0.at || "") && Number((x.carry_in || {})[s0.partner])) : null;
+      if (later) throw userError(fmtD(later.date) + " 那次结账已经把这次还差的带上了，先撤销那一次。");
       const ids = S.orders.filter((o) => o.partner_settlement_id === sid).map((o) => o.id);
       const sp = S.orders.filter((o) => Object.values(o.partner_settlements || {}).includes(sid)).map((o) => { const mp = Object.assign({}, o.partner_settlements); for (const k of Object.keys(mp)) if (mp[k] === sid) delete mp[k]; return db.doc("orders/" + o.id).update({ partner_settlements: mp }); });
       await Promise.all(ids.map((id) => db.doc("orders/" + id).update({ partner_settlement_id: null })).concat(sp).concat(S.transfers.filter((t) => t.partner_settlement_id === sid).map((t) => db.doc("transfers/" + t.id).update({ partner_settlement_id: null })))
@@ -4786,8 +4826,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
       toast("已撤销这次结账，这些拿货回到未结账。");
     } catch (e) { toast(e.userMsg || errText(e)); }
   }
-  function statementText(gs, title, paid, xs, pos, pend) {
-    const by = ledgerFrom(gs, xs, pos, pend), out = [title];
+  function statementText(gs, title, paid, xs, pos, pend, cw) {
+    const by = ledgerFrom(gs, xs, pos, pend, cw), out = [title];
     const days = (list) => byDay(list).flatMap((d) => [fmtD(d.date)].concat(d.lines.map((l) => "  " + l.k + " ×" + l.q)));
     let net = 0;
     for (const [w, x] of Object.entries(by)) {
@@ -4798,6 +4838,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const mine = r2(x.tin + x.tpo), sub = (r) => "  " + serLeft(r);
       if (sp.mine.length || x.tpo) out.push(I + "欠" + U + " " + money(mine), ...sp.mine.map(sub), ...(x.tpo ? ["  " + (x.po.some((q) => q.consign) ? (x.po.every((q) => q.consign) ? "代销卖出" : "订货 / 代销卖出") : "订货") + "（还没付）" + money(x.tpo)] : []));
       if (sp.his.length) out.push(U + "欠" + I + " " + money(x.tout), ...sp.his.map(sub));
+      if (x.carry) out.push((x.carry > 0 ? I + "欠" + U : U + "欠" + I) + " " + money(Math.abs(x.carry)) + "（上次结账还差）");
       if (x.unk) out.push("（有拿货价没填，金额可能偏少）");
       out.push("", x.net > 0 ? "两边一抵：" + I + "给" + U + " " + money(x.net) : x.net < 0 ? "两边一抵：" + U + "给" + I + " " + money(-x.net) : "两边一抵：两清");
       if (x.po.length) { out.push("", x.po.every((q) => q.consign) ? "【代销卖出 · 还没付】" : x.po.some((q) => q.consign) ? "【订货 / 代销卖出 · 还没付】" : "【订货 · 还没付】"); for (const q of x.po) { out.push(fmtD(q.date) + "  " + money(q.amt)); for (const l of q.lines) out.push("  " + l.k + " ×" + l.q); } }
@@ -4845,7 +4886,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
     $("pt-settles").innerHTML = ss.length ? ss.map((s) => {
       const paid = numOrNull(s.paid), amt = numOrNull(s.amount);
       const v = paid ?? amt ?? 0, w = s.partner || "合伙人";
-      const sub = [(s.order_ids || []).length ? (s.order_ids || []).length + " 笔拿货" : "", (s.transfer_ids || []).length ? (s.transfer_ids || []).length + " 笔往来" : "", (s.po_ids || []).length ? (s.po_ids || []).length + " 张订货单" : "", (s.consign_ids || []).length ? "代销卖出" : "", settlePay(s), paid != null && amt != null && paid !== amt ? "应结 " + money(Math.abs(amt)) : "", s.note].filter(Boolean).join(" · ");
+      const sub = [(s.order_ids || []).length ? (s.order_ids || []).length + " 笔拿货" : "", (s.transfer_ids || []).length ? (s.transfer_ids || []).length + " 笔往来" : "", (s.po_ids || []).length ? (s.po_ids || []).length + " 张订货单" : "", (s.consign_ids || []).length ? "代销卖出" : "", Object.keys(s.carry_in || {}).length ? "含上次还差 " + money(Math.abs(Object.values(s.carry_in).reduce((a, v) => a + (Number(v) || 0), 0))) : "", settlePay(s), paid != null && amt != null && paid !== amt ? "应结 " + money(Math.abs(amt)) : "",
+        Number(s.left) ? (s.left > 0 ? "还欠 " + w : w + " 还欠") + " " + money(Math.abs(s.left)) + "，下次结" : "", s.note].filter(Boolean).join(" · ");
       return '<div class="lrow"><div><span class="l-date">' + fmtD(s.date) + " · 结账 · " + esc(w) + "</span>" +
         '<span class="l-desc">' + esc(v > 0 ? "你付" + w : v < 0 ? w + "付你" : "两清") + (Object.keys(s.qty || {}).length ? " · " + esc(qtyText(s.qty || {})) : "") + '</span><span class="l-sub">' + esc(sub) + "</span></div>" +
         '<div class="l-amt">' + money(Math.abs(v)) + "</div>" +
@@ -4884,7 +4926,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     else if (t.dataset.owe === "xfer") xferForm(t.dataset.who || "");
     else if (t.dataset.owe === "void-xfer") arm(t, "确认撤销？", () => voidXfer(t.dataset.id));
     else if (t.dataset.owe === "po-pay") poPayForm(t.dataset.id);
-    else { const w = t.dataset.who || "", open = partnerItems(w), xs = openXfers(w), ps = openPOs(w); if (open.length || xs.length || ps.length) copyText(statementText(open, (w ? w + " · " : "") + "要结的账（截至 " + fmtD(today()) + "）", null, xs, ps)); } });
+    else { const w = t.dataset.who || "", open = partnerItems(w), xs = openXfers(w), ps = openPOs(w), cw = w ? [w] : partnerNames(); if (open.length || xs.length || ps.length || cw.some((c) => carryOf(c))) copyText(statementText(open, (w ? w + " · " : "") + "要结的账（截至 " + fmtD(today()) + "）", null, xs, ps, null, cw)); } });
   $("f-daily").addEventListener("click", (e) => { if (e.target.closest("details.day > summary")) dayTouched = true; });
   $("f-daily").addEventListener("toggle", (e) => { const d = e.target; if (!d.matches || !d.matches("details.day") || !dayOpen) return; if (d.open) dayOpen.add(d.dataset.day); else dayOpen.delete(d.dataset.day); }, true);
   $("pt-copy").addEventListener("click", () => { const open = pickups().filter((g) => !g.sid); if (open.length) copyText(statementText(open, "未结账的拿货（截至 " + fmtD(today()) + "）")); });
@@ -4946,13 +4988,15 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const a = whoName(x.created_by || x.by), b = x.by && x.by !== (x.created_by || x.by) ? whoName(x.by) : "";
     return '<span class="who">' + esc(a) + "记的</span>" + (b ? ' · <span class="who">' + esc(b) + "改过</span>" : "");
   }
-  /* 谁记的小标签（2026-12-01 Bowen：预定页要分得清哪单是我记的、哪单是老婆记的，小小的、不刺眼）。
-     只标不是自己记的 / 别人改过的：没标签 = 自己记的（自己记的占绝大多数，全标上反而看不清）。在老婆手机上就反过来，标的是 Bowen */
+  /* 谁记的小圆点（2026-12-01 Bowen：预定页要分得清哪单是我记的、哪单是老婆记的，小小的、不刺眼；02:48 又说「X记的」太长、放在名字后面不好看）。
+     金额左边一个小圆，写那个人名字的第一个字：实心 = 她记的，虚线圈 = 我记的、她改过。没有圆 = 自己记的（自己记的占绝大多数）。
+     在老婆手机上反过来，圆里是 Bowen 的字 */
   function byTag(x) {
     if (!x) return "";
     const c = x.created_by || x.by || "", e = x.by || "";
-    const t = [c && c !== meId ? whoName(c) + "记的" : "", e && e !== meId && e !== c ? whoName(e) + "改过" : ""].filter(Boolean);
-    return t.length ? '<span class="tag-by">' + esc(t.join(" · ")) + "</span>" : "";
+    const who = c && c !== meId ? c : e && e !== meId ? e : ""; if (!who) return "";
+    const nm = whoName(who), ch = (Array.from(nm.trim())[0] || "?").toUpperCase(), lab = nm + (who === c ? "记的" : "改过");
+    return '<span class="by-dot' + (who === c ? "" : " ed") + '" role="img" aria-label="' + esc(lab) + '" title="' + esc(lab) + '">' + esc(ch) + "</span>";
   }
   function renderLog() {
     const L = S.log || [];
@@ -4961,7 +5005,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   }
 
   /* ---------- quick order: tap flavour tiles to build one customer order ---------- */
-  const CART_KEY = "mk-cart-v1", QT_KEY = "mk-qo-tab";
+  const CART_KEY = "mk-cart-v1", QT_KEY = "mk-qo-tab", BOX = 10; // 一盒 10 根（订货单上一行基本都是 10 根）
   /* two carts: what a buyer takes, and what a partner takes from my stock */
   const CARTP_KEY = "mk-cartp-v1", CARTG_KEY = "mk-cartg-v1", CARTXO_KEY = "mk-cartxo-v1", CARTXI_KEY = "mk-cartxi-v1", PD_KEY = "mk-pt-dir";
   const loadCart = (k) => { try { const c = JSON.parse(sessionStorage.getItem(k) || "{}"); return c && typeof c === "object" ? c : {}; } catch (_) { return {}; } };
@@ -4972,14 +5016,14 @@ details.restock > summary::-webkit-details-marker { display: none; }
   const ptCart = () => (ptDir === "take" ? cartP : ptDir === "give" ? cartG : ptSide === "o" ? cartXo : cartXi);
   const ptMine = () => ptDir === "take" || (ptDir === "swap" && ptSide === "o"); // 点的是我手上的货（要有库存）
   const linesOf = (c) => Object.entries(c).filter(([sku, q]) => q > 0 && itemBy(sku)).map(([sku, qty]) => ({ sku, qty }));
-  let qoTab = (() => { try { return localStorage.getItem(QT_KEY) || "live"; } catch (_) { return "live"; } })(), qoQuery = "";
+  let qoTab = (() => { try { return localStorage.getItem(QT_KEY) || ""; } catch (_) { return ""; } })(), qoQuery = "", qoLast = qoTab;
   const saveCart = () => { try { [[CART_KEY, cartS], [CARTP_KEY, cartP], [CARTG_KEY, cartG], [CARTXO_KEY, cartXo], [CARTXI_KEY, cartXi]].forEach(([k, v]) => sessionStorage.setItem(k, JSON.stringify(v))); } catch (_) {} };
   const cartLines = () => Object.entries(view === "partner" ? ptCart() : cart).filter(([sku, q]) => q > 0 && itemBy(sku)).map(([sku, qty]) => ({ sku, qty }));
   function syncSeriesChips() {
     const sers = allSeries(), key = sers.join("|");
     if ($("qo-tabs").dataset.k !== key) {
       $("qo-tabs").dataset.k = key;
-      $("qo-tabs").innerHTML = '<button class="chip" type="button" data-qt="live" aria-pressed="true">常用<span id="qo-live-n"></span></button>' + sers.map((sr) => '<button class="chip" type="button" data-qt="' + esc(sr) + '" aria-pressed="false">' + esc(sr) + "</button>").join("");
+      $("qo-tabs").innerHTML = sers.map((sr) => '<button class="chip" type="button" data-qt="' + esc(sr) + '" aria-pressed="false">' + esc(sr) + "</button>").join("");
     }
     if ($("inv-filter").dataset.k !== key) {
       $("inv-filter").dataset.k = key;
@@ -4990,11 +5034,15 @@ details.restock > summary::-webkit-details-marker { display: none; }
   function renderQuick(D) {
     syncSeriesChips();
     const RV = reservedQty(), all = S.items.filter((i) => !isGeneric(i)), st = (i) => Math.max(0, D.st[i.sku] || 0) - (RV[i.sku] || 0);
+    /* 「常用」去掉了（2026-12-01 Bowen：现在都是直接点系列、在系列里下单）。qoTab = 系列；只有点「在全部系列里找」时是 live（= 搜全部），搜的字清空就回到原来那个系列 */
+    const sers = allSeries(), ql0 = qoQuery.trim();
+    if (qoTab !== "live" && !sers.includes(qoTab)) qoTab = sers[0] || "live";
+    if (qoTab === "live" && !ql0) qoTab = sers.includes(qoLast) ? qoLast : sers[0] || "live";
+    if (qoTab !== "live") qoLast = qoTab;
     const live = all.filter((i) => st(i) > 0);
-    $("qo-live-n").textContent = S.loaded ? "（" + live.length + "）" : "";
     $("qo-tabs").querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.qt === qoTab && (qoTab !== "live" || !qoQuery.trim()))));
     const ql = qoQuery.trim().toLowerCase();
-    $("qo-q").placeholder = qoTab === "live" ? "搜口味（英文、中文都行）" : "在 " + qoTab + " 里搜口味";
+    $("qo-q").placeholder = qoTab === "live" ? "在全部系列里搜" : "在 " + qoTab + " 里搜口味（英文、中文都行）";
     const hit = (i) => ql.split(/\s+/).every((t) => [i.sku, i.variant, i.name, i.series].join(" ").toLowerCase().includes(t));
     const inTab = qoTab !== "live" && ql; // 选了某个系列再搜：只在这个系列里找
     let list = ql ? all.filter((i) => hit(i) && (!inTab || seriesOf(i) === qoTab))
@@ -5002,13 +5050,6 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const rank = (i) => (st(i) > 0 ? 0 : i.status === "停售" ? 2 : 1);
     list = list.slice().sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? st(b) - st(a) : 0) || bySku(a, b));
     const showSer = qoTab === "live";
-    let recent = [];
-    if (qoTab === "live" && !ql) {
-      const since = ymd(new Date(Date.now() - 45 * 864e5)), cnt = {};
-      for (const m of S.moves) if (m.type === "out" && m.order_id && (m.date || "") >= since) cnt[m.sku] = (cnt[m.sku] || 0) + (Number(m.qty) || 0);
-      recent = all.filter((i) => st(i) <= 0 && (cnt[i.sku] || RV[i.sku])).sort((a, b) => cnt[b.sku] - cnt[a.sku] || bySku(a, b)).slice(0, 9);
-      for (const k of Object.keys(cart)) { const it = itemBy(k); if (it && !isGeneric(it) && st(it) <= 0 && !recent.includes(it)) recent.push(it); }
-    }
     const tile = (i) => {
       const q = st(i), n = cart[i.sku] || 0, r = RV[i.sku] || 0;
       return '<div class="tile' + (n ? " on" : "") + (q > 0 ? "" : " out") + (i.status === "停售" && q <= 0 ? " off" : "") + '">' +
@@ -5016,16 +5057,11 @@ details.restock > summary::-webkit-details-marker { display: none; }
           '<span class="t-en">' + esc(enOf(i)) + "</span>" + (i.variant ? '<span class="t-cn">' + esc(i.name) + "</span>" : "") +
           '<span class="t-meta">' + (showSer ? serTag(seriesOf(i)) : "") + (q > 0 ? '<span class="t-stock">剩 ' + q + "</span>" : '<span class="t-pick">' + (r ? "剩 0" : "合伙人拿") + "</span>") + (r ? '<span class="t-resv">订 ' + r + "</span>" : "") + "</span>" +
         "</button>" +
-        (n ? '<span class="t-n" aria-hidden="true">' + n + '</span><button type="button" class="t-minus" data-sub="' + esc(i.sku) + '" aria-label="' + esc(enOf(i)) + ' 减一根">−</button>' : "") +
+        (n ? '<span class="t-n" aria-hidden="true">' + n + '</span><button type="button" class="t-box" data-box="' + esc(i.sku) + '" aria-label="' + esc(enOf(i)) + (n >= BOX ? " 再加一盒（" + BOX + " 根）" : " 整盒 " + BOX + " 根") + '">' + (n >= BOX ? "+1盒" : "整盒") + "</button>" +
+          '<button type="button" class="t-minus" data-sub="' + esc(i.sku) + '" aria-label="' + esc(enOf(i)) + ' 减一根">−</button>' : "") +
         "</div>";
     };
     if (!S.loaded) { $("qo-tiles").innerHTML = '<div class="empty">正在读取…</div>'; renderCart(); return; }
-    if (qoTab === "live" && !ql) {
-      $("qo-tiles").innerHTML = (list.length ? '<div class="t-sep">手上有货</div>' + list.map(tile).join("") : '<div class="empty">手上暂时没货。</div>') +
-        (recent.length ? '<div class="t-sep">现在没货（或都被预定了）· 点了会自动记成找合伙人拿</div>' + recent.map(tile).join("") : "") +
-        '<div class="t-more"><span>要别的口味？</span>' + allSeries().map((sr) => '<button type="button" class="chip" data-qt-go="' + esc(sr) + '">全部 ' + esc(sr) + "</button>").join("") + "<span>或者在上面搜</span></div>";
-      renderCart(); return;
-    }
     const elsewhere = inTab && !list.length ? all.filter(hit).length : 0;
     $("qo-tiles").innerHTML = list.length ? list.map(tile).join("") : '<div class="empty">' + (ql ? (inTab ? qoTab + " 里没有匹配的口味。" + (elsewhere ? ' <button type="button" class="linkbtn" data-qt-go="live">在全部系列里找（' + elsewhere + " 个）</button>" : "") : "没有匹配的口味。") : "这个系列还没有口味。") + "</div>";
     renderCart();
@@ -5066,6 +5102,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   $("qo-tiles").addEventListener("click", (e) => {
     const g = e.target.closest("[data-qt-go]"); if (g) { qoTab = g.dataset.qtGo; try { localStorage.setItem(QT_KEY, qoTab); } catch (_) {} renderQuick(derive()); $("qo-tabs").scrollIntoView({ block: "nearest" }); return; }
     const m = e.target.closest("[data-sub]"); if (m) { bump(m.dataset.sub, -1); return; }
+    const bx = e.target.closest("[data-box]"); if (bx) { const n = cart[bx.dataset.box] || 0; bump(bx.dataset.box, n >= BOX ? BOX : BOX - n); return; }
     const a = e.target.closest("[data-add]"); if (a) bump(a.dataset.add, 1);
   });
   $("qo-tabs").addEventListener("click", (e) => {
@@ -5075,6 +5112,15 @@ details.restock > summary::-webkit-details-marker { display: none; }
     renderQuick(derive());
   });
   $("qo-q").addEventListener("input", (e) => { qoQuery = e.target.value; renderQuick(derive()); });
+  /* 库存页上面的开关：下单（快速下单）/ 库存（能卖多少根、进货、补货、流水……）。打开 App 默认下单；这次打开里切过就记住 */
+  const IM_KEY = "fb-inv-mode";
+  function setInvMode(m) {
+    m = m === "stock" ? "stock" : "order"; const v = $("inv-view"); v.classList.toggle("m-order", m === "order"); v.classList.toggle("m-stock", m === "stock");
+    $("inv-seg").querySelectorAll("[data-im]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.im === m)));
+    try { sessionStorage.setItem(IM_KEY, m); } catch (_) {}
+  }
+  setInvMode((() => { try { return sessionStorage.getItem(IM_KEY); } catch (_) { return ""; } })());
+  $("inv-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-im]"); if (b) { setInvMode(b.dataset.im); window.scrollTo(0, 0); } });
   const doneCart = () => {
     if (view === "partner") { if (ptDir === "take") cartP = {}; else if (ptDir === "give") cartG = {}; else { cartXo = {}; cartXi = {}; ptSide = "o"; } saveCart(); renderPartnerPage(); return; }
     cartS = cart = {}; saveCart(); renderQuick(derive());
@@ -5379,14 +5425,19 @@ details.restock > summary::-webkit-details-marker { display: none; }
      系列按最低价排，同价按原来的系列顺序；系列里按价钱、再按名字。没填售价的排最后、不写价。
      名字看不出是什么水果的（FTP、California Sunset…）：香型里填了「里面是什么水果」(fruits) 就写在后面括号里「FTP (Blackberry Dragon Fruit)」 */
   /* 复制给客人的文字里系列标题换个叫法（2026-11-30 Bowen：One 系列在复制口味里叫 IGET ONE）。App 里系列名不变（系列价格、合伙人价格、订货都按系列名记） */
-  const COPY_SER = { One: "IGET ONE" }, copySer = (sr) => COPY_SER[sr] || sr;
+  /* 复制口味的格式（2026-12-01 Bowen：复制口味那里要能编辑、能定格式）。存 meta/copyfmt（两台手机一样）：
+     head / foot = 开头 / 结尾那一行；series 写不写【系列】；price 写不写价钱；fruits 写不写（水果）；cn 写不写中文名；alias = 系列在复制里的叫法 */
+  const FMT0 = { head: "", foot: "", series: true, price: true, fruits: true, cn: false, alias: { One: "IGET ONE" } };
+  const copyFmt = () => { const f = S.copyfmt || {}, o = {}; for (const k of Object.keys(FMT0)) o[k] = k === "alias" ? Object.assign({}, FMT0.alias, f.alias || {}) : k in f ? f[k] : FMT0[k]; return o; };
+  const copySer = (sr, f) => (f || copyFmt()).alias[sr] || sr;
   /* 同一家的系列排在一起（2026-12-01 Bowen：阿里出了香味更浓的版本卖 $70，Bar Pro 也是 $70，不能变成 Ali $60 → Bar Pro → 浓的 Ali）。
      系列名以另一个系列名 + 空格开头（「Ali Plus」「Ali 浓香」…）就算那一家；famOf 给每个系列找它最长的那个「家」 */
   const famOf = (sr, all) => all.filter((b) => b !== sr && sr.startsWith(b + " ")).sort((a, b) => b.length - a.length)[0] || sr;
   const famRoot = (sr, all) => { let r = sr, seen = 0; while (seen++ < 9) { const f = famOf(r, all); if (f === r) break; r = f; } return r; };
   /* 按原来的先后排，每一家紧跟在这家最前面那个后面 */
   const famSort = (order) => { const out = []; for (const sr of order) { const r = famRoot(sr, order); if (out.includes(sr)) continue; for (const x of order) if (famRoot(x, order) === r && !out.includes(x)) out.push(x); } return out; };
-  function plainFlavours() {
+  function plainFlavours(f) {
+    f = f || copyFmt();
     const D = derive(), RV = reservedQty();
     const items = S.items.filter((i) => !isGeneric(i) && (D.st[i.sku] || 0) - (RV[i.sku] || 0) > 0);
     const order = SERIES.concat([...new Set(items.map(seriesOf))].filter((x) => !SERIES.includes(x)));
@@ -5394,27 +5445,48 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const key = (v) => (v == null ? Infinity : v), $p = (v) => "$" + (Math.round(v * 100) / 100);
     const blocks = order.map((sr) => {
       const list = items.filter((i) => seriesOf(i) === sr).sort((a, b) => key(pr(a)) - key(pr(b)) || enOf(a).localeCompare(enOf(b)));
-      const ps = [...new Set(list.map(pr).filter((v) => v != null))], one = ps.length === 1 && list.every((i) => pr(i) != null);
+      const ps = [...new Set(list.map(pr).filter((v) => v != null))], one = f.series && f.price && ps.length === 1 && list.every((i) => pr(i) != null);
+      const line = (i) => enOf(i) + (f.cn && i.name && i.name !== enOf(i) ? " " + i.name : "") + (f.fruits && i.fruits && String(i.fruits).trim() ? " (" + String(i.fruits).trim() + ")" : "") + (f.price && !one && pr(i) != null ? " " + $p(pr(i)) : "");
       return { sr, low: list.length ? key(pr(list[0])) : Infinity, rank: order.indexOf(sr),
-        text: "【" + copySer(sr) + "】" + (one ? $p(ps[0]) : "") + "\n" + list.map((i) => enOf(i) + (i.fruits && String(i.fruits).trim() ? " (" + String(i.fruits).trim() + ")" : "") + (!one && pr(i) != null ? " " + $p(pr(i)) : "")).join("\n"), n: list.length };
+        text: (f.series ? "【" + copySer(sr, f) + "】" + (one ? $p(ps[0]) : "") + "\n" : "") + list.map(line).join("\n"), n: list.length };
     }).filter((b) => b.n);
     /* 先按这一家最便宜的价钱从低到高排「家」，同一家里面再按价钱从低到高 */
     const all = blocks.map((b) => b.sr), fam = {};
     for (const b of blocks) { const r = famRoot(b.sr, all), f = fam[r] || (fam[r] = { low: Infinity, rank: Infinity }); f.low = Math.min(f.low, b.low); f.rank = Math.min(f.rank, b.rank); b.fam = f; }
     blocks.sort((a, b) => a.fam.low - b.fam.low || a.fam.rank - b.fam.rank || a.low - b.low || a.rank - b.rank);
-    return { text: blocks.map((b) => b.text).join("\n\n"), n: items.length };
+    return { text: [f.head.trim(), blocks.map((b) => b.text).join("\n\n"), f.foot.trim()].filter(Boolean).join("\n\n"), n: items.length, sers: blocks.map((b) => b.sr) };
   }
-  async function copyPlain() {
+  /* 点「复制口味」：弹出来先看到要复制的文字（可以直接改），点「复制」才复制；下面「格式」改了会记住，下次照这个格式 */
+  function copyPlain() {
     if (!S.loaded) { toast("数据还没读完，稍等再复制。"); return; } // 读到一半复制出来的数字不对（2026-11-16）
-    const { text, n } = plainFlavours();
-    if (!n) { toast("现在没有能卖的口味。"); return; }
-    try { await navigator.clipboard.writeText(text); toast("已复制 " + n + " 个能卖的口味。"); }
-    catch (_) {
-      openSheet("复制口味", '<div class="field"><label for="c-text">浏览器不让自动复制，长按选中复制</label><textarea id="c-text" rows="14"></textarea></div>', async () => {
-        const ta = $("c-text"); try { await navigator.clipboard.writeText(ta.value); return "已复制。"; } catch (e) { ta.focus(); ta.select(); throw userError("还是复制不了，文字已经选中，请长按复制。"); }
-      }, () => { $("c-text").value = text; $("c-text").select(); $("sheet-save").textContent = "复制"; });
-    }
+    const f = copyFmt(), first = plainFlavours(f);
+    if (!first.n) { toast("现在没有能卖的口味。"); return; }
+    const chk = (id, on, t) => '<label class="chip"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + "> " + t + "</label>";
+    const html = '<textarea id="c-text" class="cf-text" rows="6" aria-label="要复制的文字（可以改）"></textarea>' +
+      '<details class="cf"><summary>格式</summary>' +
+        '<div class="chips">' + chk("cf-series", f.series, "【系列】标题") + chk("cf-price", f.price, "价钱") + chk("cf-fruits", f.fruits, "水果") + chk("cf-cn", f.cn, "中文名") + "</div>" +
+        '<div class="field"><label for="cf-head">开头一行</label><input id="cf-head" value="' + esc(f.head) + '" placeholder="不写就空着"></div>' +
+        '<div class="field"><label for="cf-foot">结尾一行</label><input id="cf-foot" value="' + esc(f.foot) + '" placeholder="不写就空着"></div>' +
+        '<div class="field"><span class="lbl">系列在复制里叫什么</span>' + first.sers.map((sr) => '<div class="cf-al"><span>' + esc(sr) + '</span><input data-cfa="' + esc(sr) + '" value="' + esc(f.alias[sr] || "") + '" placeholder="' + esc(sr) + '"></div>').join("") + "</div>" +
+      "</details>";
+    const read = () => { const a = Object.assign({}, f.alias); document.querySelectorAll("#sheet [data-cfa]").forEach((x) => { const v = x.value.trim(), k = x.dataset.cfa; if (v || k in FMT0.alias) a[k] = v; else delete a[k]; });
+      return { head: $("cf-head").value, foot: $("cf-foot").value, series: $("cf-series").checked, price: $("cf-price").checked, fruits: $("cf-fruits").checked, cn: $("cf-cn").checked, alias: a }; };
+    openSheet("复制口味", html, async () => {
+      const ta = $("c-text"), nf = read();
+      try { await navigator.clipboard.writeText(ta.value); }
+      catch (e) { ta.focus(); ta.select(); throw userError("浏览器不让自动复制，文字已经选中，请长按复制。"); }
+      if (db && JSON.stringify(nf) !== JSON.stringify(f)) { S.copyfmt = nf; db.doc("meta/copyfmt").set(Object.assign({}, nf, { at: new Date().toISOString() })).catch(() => {}); } // 格式改了就记住（两台手机一样）
+      return "已复制 " + first.n + " 个能卖的口味。";
+    }, () => {
+      /* 文字框跟着内容长高，不在弹出页里再套一层滚动 */
+      const fit = () => { const ta = $("c-text"); ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
+      const fill = () => { $("c-text").value = plainFlavours(read()).text; fit(); };
+      $("c-text").value = first.text; $("sheet-save").textContent = "复制"; fit();
+      $("sheet-form").querySelector(".sheet-actions").classList.add("stick"); // 口味多、文字长：「复制」一直在底下，不用滑到最后
+      sheetOn("change", (e) => { if (e.target.closest(".cf")) fill(); }); sheetOn("input", (e) => { if (e.target.closest(".cf") && e.target.type !== "checkbox") fill(); else if (e.target.id === "c-text") fit(); });
+    });
   }
+
   function flavourText(opt) {
     const D = derive();
     const items = S.items.filter((i) => !isGeneric(i) && (i.status !== "停售" || (D.st[i.sku] || 0) > 0) && (!opt.stockOnly || (D.st[i.sku] || 0) > 0)).sort(bySku);
@@ -6073,14 +6145,14 @@ details.restock > summary::-webkit-details-marker { display: none; }
       return '<details class="rv"><summary><span class="rv-main"><span class="l-date"><span class="tag-resv">预定</span>' +
         (mt ? '<b class="rv-meet' + (o.meet_date < today() ? " late" : o.meet_date === today() ? " now" : "") + '">' + esc(mt) + "</b>" : '<span class="rv-nomeet">' + fmtD(o.date) + " 记 · 暂未确定时间</span>") + "</span>" + (call ? '<span class="rv-call">' + esc(call) + "联系</span>" : "") +
         '<span class="rv-who"><b>' + esc(who || "（没写客人名字）") + "</b>" + (() => { const h = handoffOf(o); return '<span class="tag-ho' + (h === "配送" ? " ho-d" : " ho-p") + '">' + h + "</span>"; })() +
-          (pl ? '<span class="rv-place">' + esc(pl) + "</span>" : "") + byTag(o) + "</span>" +
+          (pl ? '<span class="rv-place">' + esc(pl) + "</span>" : "") + "</span>" +
         '<span class="l-sub">' + esc(serTxt(serQty([o]))) + "</span>" + rvNote +
         ((() => { const cb = o.customer ? custBal(o.customer, o.id) : { amt: 0 }; const d = balOf(o).find((e) => e.kind === "diff");
           return (cb.amt ? '<span class="pill ' + (cb.amt > 0 ? "warn" : "ok") + '">' + (cb.amt > 0 ? "上次少给 " : "上次多给 ") + money(Math.abs(cb.amt)) + "</span>" : "") +
             (d ? '<span class="pill ' + (d.amt > 0 ? "warn" : "ok") + '">' + (d.amt > 0 ? "这单少给 " : "这单多给 ") + money(Math.abs(d.amt)) + (d.gift ? "" : " · 下次核对") + (d.why ? "：" + esc(d.why) : "") + "</span>" : ""); })()) +
         (pk ? '<span class="pick-tag">要找' + Object.entries(RW[o.id] || {}).map(([w, n]) => esc(w) + "拿 " + n + " 根").join("、") + "</span>" : "") +
         (PKO[o.id] ? PKO[o.id].map((g) => '<span class="pick-tag done">已从' + esc(gWho(g)) + "拿货 · " + (g.sid ? "已结账" : "还没结账") + "</span>").join("") : "") + "</span>" +
-        '<span class="l-amt">' + (t == null ? '<span class="pill warn">未定价</span>' : money(t)) + "</span></summary>" +
+        '<span class="l-amt">' + byTag(o) + (t == null ? '<span class="pill warn">未定价</span>' : money(t)) + "</span></summary>" +
         '<div class="rv-body"><div class="l-desc">' + (o.payment ? payBadgeO(o) : "") + linesBySrc(o, RA.groups.filter((g) => g.oid === o.id).map((g) => ({ label: "找" + gWho(g) + "拿", qty: skuQty(g.moves) }))
           .concat((PKO[o.id] || []).map((g) => ({ label: "找" + gWho(g) + "拿", cls: "done", qty: skuQty(g.moves) })))) + "</div>" + (o.follow_up && !o.follow_up.done ? '<span class="l-sub">' + esc(custLine(o)) + "</span>" : "") +
         '<div class="l-actions"><button class="btn small primary" type="button" data-settle="' + esc(o.id) + '">结算</button><button class="btn small" type="button" data-edit-order="' + esc(o.id) + '">编辑</button>' + (pl ? '<button class="btn small" type="button" data-copy-place="' + esc(pl) + '">复制地点</button>' : "") + '<button class="btn small ghost danger" type="button" data-void-order="' + esc(o.id) + '">取消预定</button></div></div></details>'; }).join("");
@@ -6330,6 +6402,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     db.doc("meta/sync").onSnapshot((s) => { S.sync = s.exists ? s.data() : null; renderBackup(); }, onErr);
     /* 见面地点：本地没有 ≠ 没有（没网时别把上次的清空） */
     db.doc("meta/pprice").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.pprice = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
+    db.doc("meta/copyfmt").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.copyfmt = s.exists ? s.data() || null : null; saveSnapSoon(); }, () => {});
     db.doc("meta/places").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.places = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
     window.claude.use("downloads").then((d) => { downloads = d; $("xl-btn").disabled = !d; }).catch(() => { $("xl-btn").disabled = true; });
     mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null;

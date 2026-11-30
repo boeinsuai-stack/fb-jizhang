@@ -62,6 +62,7 @@ with sync_playwright() as p:
         print("==", mode)
         ctx = br.new_context(viewport={"width": 390, "height": 844}, service_workers="block", timezone_id="Australia/Perth", permissions=["clipboard-read", "clipboard-write"])
         ctx.add_init_script("window.__SEED = " + json.dumps(data, ensure_ascii=False) + ";")
+        ctx.add_init_script("try { sessionStorage.setItem('fb-inv-mode', 'stock'); } catch (e) {}")  # 2026-12-01：库存页分成下单 / 库存，这里测的是库存那边
         pg = ctx.new_page(); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.route("**/firebase-app-compat.js", lambda r: r.fulfill(body=MOCK, content_type="text/javascript"))

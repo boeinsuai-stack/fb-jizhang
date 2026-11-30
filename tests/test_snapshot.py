@@ -44,6 +44,7 @@ with sync_playwright() as p:
         cols = ["items", "customers", "followups"] + (["v2_orders", "v2_movements", "v2_purchases", "v2_transfers", "v2_settlements", "v2_expenses", "v2_batches"] if mode == "新结构" else ["orders", "movements", "expenses", "purchases", "settlements", "transfers"])
         ctx = br.new_context(viewport={"width": 390, "height": 844}, service_workers="block", timezone_id="Australia/Perth", locale="zh-CN", permissions=["clipboard-read", "clipboard-write"])
         # 第一次打开正常；第二次（sessionStorage 记着）云端已经变了、而且每类记录都要 2.5 秒才读出来（手机上 Firebase 启动慢）
+        ctx.add_init_script("try { sessionStorage.setItem('fb-inv-mode', 'stock'); } catch (e) {}")  # 2026-12-01：库存页分成下单 / 库存，这里看的是库存那边
         ctx.add_init_script("""(() => { const n = +(sessionStorage.getItem('n') || 0) + 1; sessionStorage.setItem('n', n);
           localStorage.setItem('fb-last-user', JSON.stringify({ uid: 'u-test', email: '', displayName: '测试' }));""" +
           (f"localStorage.setItem('fb-schema', JSON.stringify({{ version: 2 }}));" if mode == "新结构" else "") +
@@ -83,7 +84,7 @@ with sync_playwright() as p:
         try: pg.wait_for_function(TOT + " === '10' && window.__fbSnapOn && window.__fbSnapOn()", timeout=6000, polling=20); ok = True
         except Exception: ok = False
         check(f"先显示的是上次存的（这时还在等 Firebase；{int((time.time() - t0) * 1000)} ms）", ok)
-        pg.click("#inv-copy"); pg.wait_for_timeout(250)
+        pg.click("#inv-copy"); pg.wait_for_timeout(250); pg.click("#sheet-save"); pg.wait_for_timeout(250)  # 2026-12-01：先弹出文字，点「复制」
         clip = pg.evaluate("navigator.clipboard.readText()")
         check("这时点「复制口味」：马上复制出来（不再说「还没读完」）", "Apple" in clip and "Mango" in clip, clip[:80])
         pg.click("#inv-in"); pg.wait_for_timeout(300)

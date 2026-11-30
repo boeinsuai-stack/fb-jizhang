@@ -122,6 +122,17 @@ with sync_playwright() as p:
           R.setProperty('--sab-raw', '81px'); out.big = [H(), getComputedStyle(n).paddingBottom, getComputedStyle(document.querySelector('.wrap')).paddingBottom];
           R.setProperty('--sab-raw', '34px'); out.ok = [H(), getComputedStyle(n).paddingBottom]; R.setProperty('--sab-raw', '0px'); out.none = [H(), getComputedStyle(n).paddingBottom]; R.removeProperty('--sab-raw'); return out; })()""")
         check("底部安全区被报成 81pt 时，导航还是 96pt 高（跟正常 iPhone 34pt 一样），没有横条的手机照旧", ins["big"] == ins["ok"] + ["126px"] and ins["ok"][1] == "38px" and ins["none"][1] == "4px", ins)
+        # 2026-12-01：iOS 26 主屏幕 App 窗口不到屏幕底（下面一截系统管），安全区还报 34 → 不再垫（html.vp-short）
+        vs = pg.evaluate("""(async () => { const d = document.documentElement, n = document.querySelector('nav.switch'), out = {};
+          d.style.setProperty('--sab-raw', '34px'); out.before = [d.classList.contains('vp-short'), getComputedStyle(n).paddingBottom];
+          Object.defineProperty(Screen.prototype, 'height', { configurable: true, get: () => innerHeight + 47 }); Object.defineProperty(Screen.prototype, 'width', { configurable: true, get: () => innerWidth });
+          dispatchEvent(new Event('resize')); out.browser = d.classList.contains('vp-short');      // 浏览器里打开（不是主屏幕 App）→ 照旧
+          Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => true }); dispatchEvent(new Event('resize'));
+          out.app = [d.classList.contains('vp-short'), getComputedStyle(n).paddingBottom, Math.round(n.getBoundingClientRect().bottom) === innerHeight];
+          Object.defineProperty(Screen.prototype, 'height', { configurable: true, get: () => innerHeight }); dispatchEvent(new Event('resize'));
+          out.full = [d.classList.contains('vp-short'), getComputedStyle(n).paddingBottom];                // 窗口到屏幕底（以前的 iPhone）→ 照旧垫 34
+          delete Screen.prototype.height; delete Screen.prototype.width; delete navigator.standalone; d.style.removeProperty('--sab-raw'); dispatchEvent(new Event('resize')); return out; })()""")
+        check("主屏幕 App 窗口比屏幕矮：不再垫底部安全区（导航下面只留 4px）；浏览器里、窗口到底的照旧垫 34", vs["before"] == [False, "38px"] and vs["browser"] is False and vs["app"] == [True, "4px", True] and vs["full"] == [False, "38px"], vs)
         st = pg.evaluate("document.getElementById('td-strip').textContent")
         check("库存页上面一行：交货 1 单 › · 要找 8 个人 ›", "交货 1 单" in st and "要找 8 个人" in st and pg.locator("#td-strip a[href='#reserve']").count() == 1 and pg.locator("#td-strip a[href='#customers']").count() == 1, st)
         check("那一行在快速下单上面", pg.evaluate("(() => { const a = document.getElementById('td-strip'), b = document.getElementById('qo-sec'); return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })()"))
