@@ -16,6 +16,7 @@ ITEMS = [  # sku, 系列, 英文名, 售价, 库存
     ("XF-04", "Ali", "Lemon Tea", 60, 2), ("XF-05", "Ali", "Cool Mint", 60, 5), ("XF-10", "Ali", "FTP", 60, 1),
     ("XF-06", "Star", "Mango", 110, 1), ("XF-07", "Star", "Apple", 95, 2), ("XF-08", "Star", "Kiwi", None, 1),
     ("XF-09", "One", "Cherry", 90, 2), ("XF-11", "One", "Grape Ice", 90, 1),
+    ("XF-12", "Ali Plus", "Grape Ice", 70, 2),  # 2026-12-01：阿里浓香版 $70，要紧跟 Ali，排在同价的 Bar Pro 前面
 ]
 SEED = {"items": {}, "movements": {}, "expenses": {}, "orders": {}, "settlements": {}, "transfers": {}, "purchases": {}, "customers": {}, "followups": {}, "meta": {"backfill": {"done": True}}}
 for sku, sr, en, price, q in ITEMS:
@@ -25,7 +26,7 @@ for sku, sr, en, price, q in ITEMS:
 SEED["items"]["XF-10"]["fruits"] = "Blackberry Dragon Fruit"
 SEED["orders"]["o-r"] = {"status": "reserved", "date": D, "at": D + "T02:00:00Z", "lines": [{"sku": "XF-09", "name": "Cherry", "qty": 2, "unit_price": 90}], "delivery_fee": 0, "note": "", "payment": ""}
 # 2026-11-30：One 系列在复制的文字里叫【IGET ONE】
-WANT = "【Ali】$60\nCool Mint\nFTP (Blackberry Dragon Fruit)\nLemon Tea\n\n【Bar Pro】$70\nBanana Buzz\nGrape Ice\n\n【IGET ONE】$90\nGrape Ice\n\n【Star】\nApple $95\nMango $110\nKiwi"
+WANT = "【Ali】$60\nCool Mint\nFTP (Blackberry Dragon Fruit)\nLemon Tea\n\n【Ali Plus】$70\nGrape Ice\n\n【Bar Pro】$70\nBanana Buzz\nGrape Ice\n\n【IGET ONE】$90\nGrape Ice\n\n【Star】\nApple $95\nMango $110\nKiwi"
 
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(type("H", (http.server.SimpleHTTPRequestHandler,), {"log_message": lambda *a: None}), directory=str(PUB)))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -47,7 +48,7 @@ with sync_playwright() as p:
     pg.click("#inv-copy"); pg.wait_for_timeout(500)
     txt = pg.evaluate("navigator.clipboard.readText()")
     check("复制出来的文字：带售价、价钱从低到高、只列能卖的", txt == WANT, "实际：\n" + txt + "\n应该：\n" + WANT)
-    check("提示复制了几个口味（9 个）", "9 个" in pg.inner_text("#toast"), pg.inner_text("#toast"))
+    check("提示复制了几个口味（10 个）", "10 个" in pg.inner_text("#toast"), pg.inner_text("#toast"))
     def edit(sku, val):
         pg.evaluate("location.hash = '#settings'"); pg.wait_for_timeout(200); pg.evaluate("location.hash = '#inventory'"); pg.wait_for_timeout(300)
         pg.evaluate(f"""() => document.querySelector('#items [data-act="edit"][data-sku="{sku}"]').click()"""); pg.wait_for_selector("#f-fruits", timeout=4000)

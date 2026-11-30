@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v45"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v46"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -201,6 +201,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .chip.track { justify-self: start; margin-top: 4px; } .chip.track:has(input:checked) { background: var(--accent); color: var(--surface); border-color: var(--accent); }
 .tag-ho.ho-d { background: var(--accent); color: var(--surface); }
 .tag-ho.ho-p { background: var(--surface); color: var(--fg); border-color: var(--fg); }
+.tag-by { font-size: .72rem; line-height: 1.3; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-weight: 500; white-space: nowrap; }
 .tag-ho.ho-u { background: transparent; color: var(--muted); border: 1px dashed var(--muted); font-weight: 500; }
 .rv-note { font-size: .82rem; color: var(--fg); background: var(--hover); border-radius: 6px; padding: 2px 6px; margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; justify-self: start; }
 .rv > summary .l-amt::after { content: ""; display: inline-block; width: 7px; height: 7px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(-45deg); margin-left: 10px; vertical-align: middle; transition: transform .15s; }
@@ -4945,6 +4946,14 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const a = whoName(x.created_by || x.by), b = x.by && x.by !== (x.created_by || x.by) ? whoName(x.by) : "";
     return '<span class="who">' + esc(a) + "记的</span>" + (b ? ' · <span class="who">' + esc(b) + "改过</span>" : "");
   }
+  /* 谁记的小标签（2026-12-01 Bowen：预定页要分得清哪单是我记的、哪单是老婆记的，小小的、不刺眼）。
+     只标不是自己记的 / 别人改过的：没标签 = 自己记的（自己记的占绝大多数，全标上反而看不清）。在老婆手机上就反过来，标的是 Bowen */
+  function byTag(x) {
+    if (!x) return "";
+    const c = x.created_by || x.by || "", e = x.by || "";
+    const t = [c && c !== meId ? whoName(c) + "记的" : "", e && e !== meId && e !== c ? whoName(e) + "改过" : ""].filter(Boolean);
+    return t.length ? '<span class="tag-by">' + esc(t.join(" · ")) + "</span>" : "";
+  }
   function renderLog() {
     const L = S.log || [];
     $("log-list").innerHTML = L.length ? L.map((e) => '<li class="' + (e.op === "撤销" || e.op === "删除" ? "out" : e.op === "修改" ? "adjust" : "in") + '"><span class="mv-text"><time>' + esc(fmtDT(e.at)) + ' · <span class="who">' + esc(whoName(e.by) || "未知") + "</span></time>" +
@@ -5371,6 +5380,12 @@ details.restock > summary::-webkit-details-marker { display: none; }
      名字看不出是什么水果的（FTP、California Sunset…）：香型里填了「里面是什么水果」(fruits) 就写在后面括号里「FTP (Blackberry Dragon Fruit)」 */
   /* 复制给客人的文字里系列标题换个叫法（2026-11-30 Bowen：One 系列在复制口味里叫 IGET ONE）。App 里系列名不变（系列价格、合伙人价格、订货都按系列名记） */
   const COPY_SER = { One: "IGET ONE" }, copySer = (sr) => COPY_SER[sr] || sr;
+  /* 同一家的系列排在一起（2026-12-01 Bowen：阿里出了香味更浓的版本卖 $70，Bar Pro 也是 $70，不能变成 Ali $60 → Bar Pro → 浓的 Ali）。
+     系列名以另一个系列名 + 空格开头（「Ali Plus」「Ali 浓香」…）就算那一家；famOf 给每个系列找它最长的那个「家」 */
+  const famOf = (sr, all) => all.filter((b) => b !== sr && sr.startsWith(b + " ")).sort((a, b) => b.length - a.length)[0] || sr;
+  const famRoot = (sr, all) => { let r = sr, seen = 0; while (seen++ < 9) { const f = famOf(r, all); if (f === r) break; r = f; } return r; };
+  /* 按原来的先后排，每一家紧跟在这家最前面那个后面 */
+  const famSort = (order) => { const out = []; for (const sr of order) { const r = famRoot(sr, order); if (out.includes(sr)) continue; for (const x of order) if (famRoot(x, order) === r && !out.includes(x)) out.push(x); } return out; };
   function plainFlavours() {
     const D = derive(), RV = reservedQty();
     const items = S.items.filter((i) => !isGeneric(i) && (D.st[i.sku] || 0) - (RV[i.sku] || 0) > 0);
@@ -5382,7 +5397,11 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const ps = [...new Set(list.map(pr).filter((v) => v != null))], one = ps.length === 1 && list.every((i) => pr(i) != null);
       return { sr, low: list.length ? key(pr(list[0])) : Infinity, rank: order.indexOf(sr),
         text: "【" + copySer(sr) + "】" + (one ? $p(ps[0]) : "") + "\n" + list.map((i) => enOf(i) + (i.fruits && String(i.fruits).trim() ? " (" + String(i.fruits).trim() + ")" : "") + (!one && pr(i) != null ? " " + $p(pr(i)) : "")).join("\n"), n: list.length };
-    }).filter((b) => b.n).sort((a, b) => a.low - b.low || a.rank - b.rank);
+    }).filter((b) => b.n);
+    /* 先按这一家最便宜的价钱从低到高排「家」，同一家里面再按价钱从低到高 */
+    const all = blocks.map((b) => b.sr), fam = {};
+    for (const b of blocks) { const r = famRoot(b.sr, all), f = fam[r] || (fam[r] = { low: Infinity, rank: Infinity }); f.low = Math.min(f.low, b.low); f.rank = Math.min(f.rank, b.rank); b.fam = f; }
+    blocks.sort((a, b) => a.fam.low - b.fam.low || a.fam.rank - b.fam.rank || a.low - b.low || a.rank - b.rank);
     return { text: blocks.map((b) => b.text).join("\n\n"), n: items.length };
   }
   async function copyPlain() {
@@ -5401,7 +5420,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const items = S.items.filter((i) => !isGeneric(i) && (i.status !== "停售" || (D.st[i.sku] || 0) > 0) && (!opt.stockOnly || (D.st[i.sku] || 0) > 0)).sort(bySku);
     const order = SERIES.concat([...new Set(items.map(seriesOf))].filter((x) => !SERIES.includes(x)));
     const lineOf = (i) => emojiFor(i) + " " + enOf(i) + (opt.cn && i.variant ? " " + i.name : "") + (opt.price && i.price_aud != null ? " — $" + i.price_aud : "");
-    const blocks = order.map((sr) => [sr, items.filter((i) => seriesOf(i) === sr)]).filter((b) => b[1].length);
+    const blocks = famSort(order).map((sr) => [sr, items.filter((i) => seriesOf(i) === sr)]).filter((b) => b[1].length);
     const body = blocks.map(([sr, rows]) => (opt.series ? "【" + copySer(sr) + "】\n" : "") + rows.map(lineOf).join("\n")).join("\n\n");
     return "🔥 Flavours available now 🔥\n\n" + body + "\n\n💬 Message me to order";
   }
@@ -6054,7 +6073,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       return '<details class="rv"><summary><span class="rv-main"><span class="l-date"><span class="tag-resv">预定</span>' +
         (mt ? '<b class="rv-meet' + (o.meet_date < today() ? " late" : o.meet_date === today() ? " now" : "") + '">' + esc(mt) + "</b>" : '<span class="rv-nomeet">' + fmtD(o.date) + " 记 · 暂未确定时间</span>") + "</span>" + (call ? '<span class="rv-call">' + esc(call) + "联系</span>" : "") +
         '<span class="rv-who"><b>' + esc(who || "（没写客人名字）") + "</b>" + (() => { const h = handoffOf(o); return '<span class="tag-ho' + (h === "配送" ? " ho-d" : " ho-p") + '">' + h + "</span>"; })() +
-          (pl ? '<span class="rv-place">' + esc(pl) + "</span>" : "") + "</span>" +
+          (pl ? '<span class="rv-place">' + esc(pl) + "</span>" : "") + byTag(o) + "</span>" +
         '<span class="l-sub">' + esc(serTxt(serQty([o]))) + "</span>" + rvNote +
         ((() => { const cb = o.customer ? custBal(o.customer, o.id) : { amt: 0 }; const d = balOf(o).find((e) => e.kind === "diff");
           return (cb.amt ? '<span class="pill ' + (cb.amt > 0 ? "warn" : "ok") + '">' + (cb.amt > 0 ? "上次少给 " : "上次多给 ") + money(Math.abs(cb.amt)) + "</span>" : "") +

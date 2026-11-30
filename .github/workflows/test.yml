@@ -105,6 +105,8 @@ jobs:
         run: python tests/test_rcv_stepper.py
       - name: 日期时间框不自己弹（编的数据）
         run: python tests/test_picker.py
+      - name: 预定页谁记的小标签（编的数据）
+        run: python tests/test_by_tag.py
       - name: 弹出页锁住后面的页面、不自动弹日期；订货日期默认今天
         run: python tests/test_sheet.py
       - if: failure()
