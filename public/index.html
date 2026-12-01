@@ -214,8 +214,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .tag-ho.ho-d { background: var(--accent); color: var(--surface); }
 .tag-ho.ho-p { background: var(--surface); color: var(--fg); border-color: var(--fg); }
 .cf-text { overflow: hidden; resize: none; }
-.sheet-actions.stick { position: sticky; bottom: -18px; z-index: 2; background: var(--surface); margin: 0 -18px -18px; padding: 10px 18px 18px; box-shadow: 0 -8px 12px -8px rgba(0, 0, 0, .12); } /* 贴到弹出页最底（盖住卡片下边距） */ .cf summary { cursor: pointer; color: var(--muted); font-size: .9rem; padding: 6px 0; } .cf[open] { display: grid; gap: 10px; }
-.cf-al { display: grid; grid-template-columns: 7em 1fr; align-items: center; gap: 8px; margin-top: 6px; } .cf-al span { color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+.cf-prev { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--hover); font: inherit; font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sheet-actions.stick { position: sticky; bottom: -18px; z-index: 2; background: var(--surface); margin: 0 -18px -18px; padding: 10px 18px 18px; box-shadow: 0 -8px 12px -8px rgba(0, 0, 0, .12); } /* 贴到弹出页最底（盖住卡片下边距） */ .cf-al { display: grid; grid-template-columns: 7em 1fr; align-items: center; gap: 8px; margin-top: 6px; } .cf-al span { color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
 #inv-view.m-order .inv-stock, #inv-view.m-stock #qo-sec { display: none !important; }
 .inv-seg { margin: 0; } .inv-seg .chip { min-width: 5em; justify-content: center; }
 html { touch-action: manipulation; } /* 连着点口味不会把页面放大（双击放大），两指缩放照旧 */
@@ -1031,6 +1031,10 @@ details.restock > summary::-webkit-details-marker { display: none; }
   </main>
 
   <main id="set-view" hidden>
+    <section>
+      <h2>复制口味的格式</h2>
+      <div class="card" style="padding:14px 16px;display:grid;gap:10px"><p class="hint" id="cf-sum"></p><div class="actions"><button class="btn small" id="cf-edit" type="button">改格式</button></div></div>
+    </section>
     <section>
       <h2>备份</h2>
   <div class="backup" aria-label="Google Drive 备份">
@@ -5462,36 +5466,41 @@ details.restock > summary::-webkit-details-marker { display: none; }
     blocks.sort((a, b) => a.fam.low - b.fam.low || a.fam.rank - b.fam.rank || a.low - b.low || a.rank - b.rank);
     return { text: [f.head.trim(), blocks.map((b) => b.text).join("\n\n"), f.foot.trim()].filter(Boolean).join("\n\n"), n: items.length, sers: blocks.map((b) => b.sr) };
   }
-  /* 点「复制口味」：弹出来先看到要复制的文字（可以直接改），点「复制」才复制；下面「格式」改了会记住，下次照这个格式 */
-  function copyPlain() {
+  /* 点「复制口味」一下就复制（2026-12-01 13:27 Bowen：v47 要点两下才复制出去；格式在别的地方设好一次，以后点一下就照那个格式复制）。
+     格式在 设置 →「复制口味的格式」（copyFmtForm） */
+  async function copyPlain() {
     if (!S.loaded) { toast("数据还没读完，稍等再复制。"); return; } // 读到一半复制出来的数字不对（2026-11-16）
-    const f = copyFmt(), first = plainFlavours(f);
-    if (!first.n) { toast("现在没有能卖的口味。"); return; }
+    const { text, n } = plainFlavours();
+    if (!n) { toast("现在没有能卖的口味。"); return; }
+    try { await navigator.clipboard.writeText(text); toast("已复制 " + n + " 个能卖的口味。"); }
+    catch (_) {
+      openSheet("复制口味", '<div class="field"><label for="c-text">浏览器不让自动复制，长按选中复制</label><textarea id="c-text" class="cf-text" rows="6"></textarea></div>', async () => {
+        const ta = $("c-text"); try { await navigator.clipboard.writeText(ta.value); return "已复制。"; } catch (e) { ta.focus(); ta.select(); throw userError("还是复制不了，文字已经选中，请长按复制。"); }
+      }, () => { const ta = $("c-text"); ta.value = text; ta.style.height = ta.scrollHeight + 2 + "px"; ta.select(); $("sheet-save").textContent = "复制"; });
+    }
+  }
+  /* 复制口味的格式：设一次，以后点「复制口味」都照这个。下面实时显示复制出来的样子 */
+  function copyFmtForm() {
+    const f = copyFmt(), first = plainFlavours(f), sers = first.sers && first.sers.length ? first.sers : allSeries();
     const chk = (id, on, t) => '<label class="chip"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + "> " + t + "</label>";
-    const html = '<textarea id="c-text" class="cf-text" rows="6" aria-label="要复制的文字（可以改）"></textarea>' +
-      '<details class="cf"><summary>格式</summary>' +
-        '<div class="chips">' + chk("cf-series", f.series, "【系列】标题") + chk("cf-price", f.price, "价钱") + chk("cf-fruits", f.fruits, "水果") + chk("cf-cn", f.cn, "中文名") + "</div>" +
-        '<div class="field"><label for="cf-head">开头一行</label><input id="cf-head" value="' + esc(f.head) + '" placeholder="不写就空着"></div>' +
-        '<div class="field"><label for="cf-foot">结尾一行</label><input id="cf-foot" value="' + esc(f.foot) + '" placeholder="不写就空着"></div>' +
-        '<div class="field"><span class="lbl">系列在复制里叫什么</span>' + first.sers.map((sr) => '<div class="cf-al"><span>' + esc(sr) + '</span><input data-cfa="' + esc(sr) + '" value="' + esc(f.alias[sr] || "") + '" placeholder="' + esc(sr) + '"></div>').join("") + "</div>" +
-      "</details>";
+    const html = '<div class="chips">' + chk("cf-series", f.series, "【系列】标题") + chk("cf-price", f.price, "价钱") + chk("cf-fruits", f.fruits, "水果") + chk("cf-cn", f.cn, "中文名") + "</div>" +
+      '<div class="field"><label for="cf-head">开头一行</label><input id="cf-head" value="' + esc(f.head) + '" placeholder="不写就空着"></div>' +
+      '<div class="field"><label for="cf-foot">结尾一行</label><input id="cf-foot" value="' + esc(f.foot) + '" placeholder="不写就空着"></div>' +
+      '<div class="field"><span class="lbl">系列在复制里叫什么</span>' + sers.map((sr) => '<div class="cf-al"><span>' + esc(sr) + '</span><input data-cfa="' + esc(sr) + '" value="' + esc(f.alias[sr] || "") + '" placeholder="' + esc(sr) + '"></div>').join("") + "</div>" +
+      '<div class="field"><span class="lbl">复制出来是这样（现在能卖的）</span><pre class="cf-prev" id="cf-prev"></pre></div>';
     const read = () => { const a = Object.assign({}, f.alias); document.querySelectorAll("#sheet [data-cfa]").forEach((x) => { const v = x.value.trim(), k = x.dataset.cfa; if (v || k in FMT0.alias) a[k] = v; else delete a[k]; });
       return { head: $("cf-head").value, foot: $("cf-foot").value, series: $("cf-series").checked, price: $("cf-price").checked, fruits: $("cf-fruits").checked, cn: $("cf-cn").checked, alias: a }; };
-    openSheet("复制口味", html, async () => {
-      const ta = $("c-text"), nf = read();
-      try { await navigator.clipboard.writeText(ta.value); }
-      catch (e) { ta.focus(); ta.select(); throw userError("浏览器不让自动复制，文字已经选中，请长按复制。"); }
-      if (db && JSON.stringify(nf) !== JSON.stringify(f)) { S.copyfmt = nf; db.doc("meta/copyfmt").set(Object.assign({}, nf, { at: new Date().toISOString() })).catch(() => {}); } // 格式改了就记住（两台手机一样）
-      return "已复制 " + first.n + " 个能卖的口味。";
+    openSheet("复制口味的格式", html, async () => {
+      needDb(); const nf = read();
+      await db.doc("meta/copyfmt").set(Object.assign({}, nf, { at: new Date().toISOString() })); S.copyfmt = nf; cfSum(); // 两台手机一样
+      return "格式存好了，以后点「复制口味」就照这个。";
     }, () => {
-      /* 文字框跟着内容长高，不在弹出页里再套一层滚动 */
-      const fit = () => { const ta = $("c-text"); ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
-      const fill = () => { $("c-text").value = plainFlavours(read()).text; fit(); };
-      $("c-text").value = first.text; $("sheet-save").textContent = "复制"; fit();
-      $("sheet-form").querySelector(".sheet-actions").classList.add("stick"); // 口味多、文字长：「复制」一直在底下，不用滑到最后
-      sheetOn("change", (e) => { if (e.target.closest(".cf")) fill(); }); sheetOn("input", (e) => { if (e.target.closest(".cf") && e.target.type !== "checkbox") fill(); else if (e.target.id === "c-text") fit(); });
+      const fill = () => { $("cf-prev").textContent = plainFlavours(read()).text || "（现在没有能卖的口味）"; };
+      fill(); sheetOn("input", fill); sheetOn("change", fill);
+      $("sheet-form").querySelector(".sheet-actions").classList.add("stick");
     });
   }
+
 
   function flavourText(opt) {
     const D = derive();
@@ -5524,6 +5533,13 @@ details.restock > summary::-webkit-details-marker { display: none; }
     });
   }
   $("inv-copy").addEventListener("click", copyPlain);
+  $("cf-edit").addEventListener("click", copyFmtForm);
+  /* 设置页那一行：现在的格式一句话 */
+  function cfSum() {
+    const f = copyFmt(), on = [f.series && "【系列】标题", f.price && "价钱", f.fruits && "水果", f.cn && "中文名"].filter(Boolean), al = Object.entries(f.alias).filter(([k, v]) => v && v !== k);
+    $("cf-sum").textContent = "写：" + (on.join("、") || "只有口味") + (f.head.trim() ? "；开头「" + f.head.trim() + "」" : "") + (f.foot.trim() ? "；结尾「" + f.foot.trim() + "」" : "") + (al.length ? "；" + al.map(([k, v]) => k + " 叫 " + v).join("、") : "");
+  }
+  cfSum();
   /* 地点：点一个就把写好的那段话（地址、停哪）复制下来，粘贴给客人；点「改」编辑 */
   async function copyPlace(n) {
     const t = placeCopyText(n);
@@ -6408,7 +6424,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     db.doc("meta/sync").onSnapshot((s) => { S.sync = s.exists ? s.data() : null; renderBackup(); }, onErr);
     /* 见面地点：本地没有 ≠ 没有（没网时别把上次的清空） */
     db.doc("meta/pprice").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.pprice = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
-    db.doc("meta/copyfmt").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.copyfmt = s.exists ? s.data() || null : null; saveSnapSoon(); }, () => {});
+    db.doc("meta/copyfmt").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.copyfmt = s.exists ? s.data() || null : null; cfSum(); }, () => {});
     db.doc("meta/places").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.places = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
     window.claude.use("downloads").then((d) => { downloads = d; $("xl-btn").disabled = !d; }).catch(() => { $("xl-btn").disabled = true; });
     mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null;

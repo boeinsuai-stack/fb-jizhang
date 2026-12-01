@@ -84,7 +84,7 @@ with sync_playwright() as p:
         try: pg.wait_for_function(TOT + " === '10' && window.__fbSnapOn && window.__fbSnapOn()", timeout=6000, polling=20); ok = True
         except Exception: ok = False
         check(f"先显示的是上次存的（这时还在等 Firebase；{int((time.time() - t0) * 1000)} ms）", ok)
-        pg.click("#inv-copy"); pg.wait_for_timeout(250); pg.click("#sheet-save"); pg.wait_for_timeout(250)  # 2026-12-01：先弹出文字，点「复制」
+        pg.click("#inv-copy"); pg.wait_for_timeout(250)
         clip = pg.evaluate("navigator.clipboard.readText()")
         check("这时点「复制口味」：马上复制出来（不再说「还没读完」）", "Apple" in clip and "Mango" in clip, clip[:80])
         pg.click("#inv-in"); pg.wait_for_timeout(300)

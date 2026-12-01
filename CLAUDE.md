@@ -509,6 +509,7 @@
   做法照 frappe-ui #1289（iOS 26.2 模拟器 innerHeight 812 → 874）：`@media (display-mode: standalone)` 和 `html.ios-app`（navigator.standalone）里 `html { box-sizing: border-box; min-height: min(100lvh, calc(100% + env(safe-area-inset-top))) }`，页面至少一屏高 → iOS 把窗口给全。
   v47 的 vp-short 留着当后备（窗口给全了就自动取消）。Chrome 复现不了，test_today 只查规则生效；**还是没在真 iPhone 上验证**。另一条路（别人也用）：状态栏改成不透明（black / default），页面从状态栏下面开始
 - 谁记的小标签：v47 小圆里只写名字第一个字（「老」）→ 改成整个名字的小胶囊（「老婆」，最多 4.5 个字宽）
+- **复制口味又改回点一下就复制**（13:27 Bowen：v47 要点两下才复制出去；格式在别处设一次就行）：copyPlain 直接按 copyFmt() 复制；格式在 设置 →「复制口味的格式」（copyFmtForm：选项 + 开头结尾 + 系列叫法，下面实时显示复制出来的样子，保存写 meta/copyfmt；cfSum 那一行写现在的格式）
 
 ## 已知问题
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超
