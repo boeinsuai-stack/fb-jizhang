@@ -129,10 +129,13 @@ with sync_playwright() as p:
           dispatchEvent(new Event('resize')); out.browser = d.classList.contains('vp-short');      // 浏览器里打开（不是主屏幕 App）→ 照旧
           Object.defineProperty(navigator, 'standalone', { configurable: true, get: () => true }); dispatchEvent(new Event('resize'));
           out.app = [d.classList.contains('vp-short'), getComputedStyle(n).paddingBottom, Math.round(n.getBoundingClientRect().bottom) === innerHeight];
+          out.ios = [d.classList.contains('ios-app'), getComputedStyle(d).boxSizing, Math.round(d.getBoundingClientRect().height) >= innerHeight, getComputedStyle(d).minHeight !== '0px'];
           Object.defineProperty(Screen.prototype, 'height', { configurable: true, get: () => innerHeight }); dispatchEvent(new Event('resize'));
           out.full = [d.classList.contains('vp-short'), getComputedStyle(n).paddingBottom];                // 窗口到屏幕底（以前的 iPhone）→ 照旧垫 34
           delete Screen.prototype.height; delete Screen.prototype.width; delete navigator.standalone; d.style.removeProperty('--sab-raw'); dispatchEvent(new Event('resize')); return out; })()""")
         check("主屏幕 App 窗口比屏幕矮：不再垫底部安全区（导航下面只留 4px）；浏览器里、窗口到底的照旧垫 34", vs["before"] == [False, "38px"] and vs["browser"] is False and vs["app"] == [True, "4px", True] and vs["full"] == [False, "38px"], vs)
+        # 12:16 还空 → WebKit bug 301108：页面比屏幕矮时窗口少一个状态栏高；主屏幕 App 里 html 至少跟屏幕一样高（min(100lvh, 100% + 顶部安全区)），iOS 就把窗口给全
+        check("主屏幕 App：html 加 ios-app，至少一屏高（border-box，不多出能滚的一截）", vs["ios"] == [True, "border-box", True, True], vs.get("ios"))
         st = pg.evaluate("document.getElementById('td-strip').textContent")
         check("库存页上面一行：交货 1 单 › · 要找 8 个人 ›", "交货 1 单" in st and "要找 8 个人" in st and pg.locator("#td-strip a[href='#reserve']").count() == 1 and pg.locator("#td-strip a[href='#customers']").count() == 1, st)
         check("那一行在快速下单上面", pg.evaluate("(() => { const a = document.getElementById('td-strip'), b = document.getElementById('qo-sec'); return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })()"))

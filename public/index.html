@@ -1,6 +1,6 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v47"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v48"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
-<script>/* 窗口没到屏幕底（iOS 26 主屏幕 App）就不再垫底部安全区，见 :root 那段说明 */(function(){function f(){var d=document.documentElement,sa=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),full=Math.max(screen.width,screen.height),port=innerHeight>=innerWidth;d.classList.toggle("vp-short",!!(sa&&port&&innerHeight<full-8));}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);})();</script>
+<script>/* 窗口没到屏幕底（iOS 26 主屏幕 App）就不再垫底部安全区，见 :root 那段说明 */(function(){function f(){var d=document.documentElement,sa=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),full=Math.max(screen.width,screen.height),port=innerHeight>=innerWidth;d.classList.toggle("ios-app",navigator.standalone===true);d.classList.toggle("vp-short",!!(sa&&port&&innerHeight<full-8));}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);addEventListener("load",function(){f();setTimeout(f,600);});if(window.visualViewport)visualViewport.addEventListener("resize",f);})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700&display=swap">
@@ -59,6 +59,12 @@
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
 html.vp-short { --sab: 0px; padding-bottom: 0; }
+/* 2026-12-01 12:16 Bowen：v47 以后底下还空。查到是 WebKit 的已知问题（bug 301108）：iOS 26 主屏幕 App 用 black-translucent 状态栏 + viewport-fit=cover 时，
+   页面比屏幕矮（预定页单子少就是这样）→ 网页窗口就少一个状态栏那么高（这台 47pt），下面那截系统不画东西，导航只能停在那截上面。
+   别人的做法（frappe-ui #1289，iOS 26.2 模拟器里 innerHeight 812 → 874）：主屏幕 App 里让 html 至少跟屏幕一样高，iOS 就把窗口给全；
+   min(100lvh, …) 封顶，免得页面多出一截能滚。窗口给全以后 vp-short 自动取消，导航照常垫 34 给底下那条横杠 */
+@media (display-mode: standalone) { html { box-sizing: border-box; min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); } }
+html.ios-app { box-sizing: border-box; min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
 .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px calc(92px + var(--sab)); display: grid; gap: 24px; }
 main { display: grid; gap: 24px; }
 
@@ -215,8 +221,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 html { touch-action: manipulation; } /* 连着点口味不会把页面放大（双击放大），两指缩放照旧 */
 /* 整盒（2026-12-01 Bowen：有的客人一个口味要一整盒，要点十下）：选了的口味下面一排 [整盒] … [−]，整盒 = 10 根，已经 10 根以上再点 = 再加一盒 */
 .t-box { position: absolute; left: 6px; bottom: 6px; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-size: .8rem; font-weight: 600; line-height: 1; cursor: pointer; }
-.by-dot { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; margin-right: 6px; vertical-align: 3px;
-  font-size: .66rem; font-weight: 600; line-height: 1; color: var(--muted); background: var(--hover); border: 1px solid transparent; }
+.by-dot { display: inline-block; max-width: 4.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; height: 18px; padding: 0 6px; border-radius: 9px; margin-right: 6px; vertical-align: 2px;
+  font-size: .68rem; font-weight: 600; line-height: 16px; color: var(--muted); background: var(--hover); border: 1px solid transparent; }
 .by-dot.ed { background: transparent; border: 1px dashed var(--muted); }
 .tag-ho.ho-u { background: transparent; color: var(--muted); border: 1px dashed var(--muted); font-weight: 500; }
 .rv-note { font-size: .82rem; color: var(--fg); background: var(--hover); border-radius: 6px; padding: 2px 6px; margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; justify-self: start; }
@@ -4988,15 +4994,15 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const a = whoName(x.created_by || x.by), b = x.by && x.by !== (x.created_by || x.by) ? whoName(x.by) : "";
     return '<span class="who">' + esc(a) + "记的</span>" + (b ? ' · <span class="who">' + esc(b) + "改过</span>" : "");
   }
-  /* 谁记的小圆点（2026-12-01 Bowen：预定页要分得清哪单是我记的、哪单是老婆记的，小小的、不刺眼；02:48 又说「X记的」太长、放在名字后面不好看）。
+  /* 谁记的小标签（v47 是小圆 + 名字第一个字，12:16 改成整个名字的小胶囊）（2026-12-01 Bowen：预定页要分得清哪单是我记的、哪单是老婆记的，小小的、不刺眼；02:48 又说「X记的」太长、放在名字后面不好看）。
      金额左边一个小圆，写那个人名字的第一个字：实心 = 她记的，虚线圈 = 我记的、她改过。没有圆 = 自己记的（自己记的占绝大多数）。
      在老婆手机上反过来，圆里是 Bowen 的字 */
   function byTag(x) {
     if (!x) return "";
     const c = x.created_by || x.by || "", e = x.by || "";
     const who = c && c !== meId ? c : e && e !== meId ? e : ""; if (!who) return "";
-    const nm = whoName(who), ch = (Array.from(nm.trim())[0] || "?").toUpperCase(), lab = nm + (who === c ? "记的" : "改过");
-    return '<span class="by-dot' + (who === c ? "" : " ed") + '" role="img" aria-label="' + esc(lab) + '" title="' + esc(lab) + '">' + esc(ch) + "</span>";
+    const nm = whoName(who).trim(), lab = nm + (who === c ? "记的" : "改过"); // 12:16 Bowen：小圆里只写「老」不好，写「老婆」 → 整个名字（太长省略）
+    return '<span class="by-dot' + (who === c ? "" : " ed") + '" role="img" aria-label="' + esc(lab) + '" title="' + esc(lab) + '">' + esc(nm) + "</span>";
   }
   function renderLog() {
     const L = S.log || [];

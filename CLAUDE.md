@@ -504,6 +504,12 @@
 - **快速下单去掉「常用」**：直接是系列（记住上次的，localStorage mk-qo-tab）；「在全部系列里找」时 qoTab = live，搜的字清空回到原来那个系列
 - **整盒**：选了的口味下面一排 [整盒] … [−]，整盒 = BOX = 10 根（订货单一行基本 10 根），10 根以上显示「+1盒」再加 10。html `touch-action: manipulation` 连着点不双击放大。测试 test_inv_mode 34 项
 
+## v48（2026-12-01 12:16 Bowen：底下还空；老婆的标签写「老婆」）
+- **底部空白真正原因 = WebKit bug 301108**：iOS 26 主屏幕 App 用 black-translucent + viewport-fit=cover 时，**页面比屏幕矮**（预定页单子少）→ 网页窗口少一个状态栏高（这台 47pt），下面那截系统不画、fixed 也画不过去（所以 v44 垫底色、v45 封顶、v47 不垫都没用）。
+  做法照 frappe-ui #1289（iOS 26.2 模拟器 innerHeight 812 → 874）：`@media (display-mode: standalone)` 和 `html.ios-app`（navigator.standalone）里 `html { box-sizing: border-box; min-height: min(100lvh, calc(100% + env(safe-area-inset-top))) }`，页面至少一屏高 → iOS 把窗口给全。
+  v47 的 vp-short 留着当后备（窗口给全了就自动取消）。Chrome 复现不了，test_today 只查规则生效；**还是没在真 iPhone 上验证**。另一条路（别人也用）：状态栏改成不透明（black / default），页面从状态栏下面开始
+- 谁记的小标签：v47 小圆里只写名字第一个字（「老」）→ 改成整个名字的小胶囊（「老婆」，最多 4.5 个字宽）
+
 ## 已知问题
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超
 - 一单的几条写入还不是一个 batch（中途关掉 App 理论上可能只存一半）—— v2 下一单只写一条源头，基本解决

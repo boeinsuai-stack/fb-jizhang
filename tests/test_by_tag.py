@@ -1,4 +1,4 @@
-"""预定页「谁记的」小圆点（2026-12-01 Bowen：要分得清哪单是我记的、哪单是老婆记的，小小的、不刺眼；02:48「X记的」太长、位置不好看 → 改成金额左边的小圆）
+"""预定页「谁记的」小圆点（2026-12-01 Bowen：要分得清哪单是我记的、哪单是老婆记的，小小的、不刺眼；02:48「X记的」太长、位置不好看 → 改成金额左边的小圆；12:16 小圆里只写「老」不好 → 写整个名字「老婆」）
 - 只标不是自己记的 / 别人改过的；自己记的没有（自己记的占绝大多数）；圆里是那个人名字的第一个字，实心 = 她记的，虚线 = 她改过
 - 名字用 meta/people 里的显示名；财务页每单原来的「X记的 · Y改过」不变
 用编出来的小数据，旧结构 / 新结构各一遍，GitHub 上也跑。运行：python3 tests/test_by_tag.py"""
@@ -50,12 +50,12 @@ with sync_playwright() as p:
             if (!r) return null; const t = r.querySelector('.l-amt .by-dot'); return t ? t.textContent + '|' + t.getAttribute('aria-label') + (t.classList.contains('ed') ? '|虚线' : '') : ''; }})()""")
         check("5 单预定都在", pg.locator("#resv details.rv").count() == 5, pg.locator("#resv details.rv").count())
         check("自己记的：没有标签", tag("Amy") == "", tag("Amy"))
-        check("老婆记的：金额左边实心小圆「老」", tag("Bea") == "老|老婆记的", tag("Bea"))
-        check("老婆记的、我改过：还是实心「老」", tag("Cal") == "老|老婆记的", tag("Cal"))
-        check("我记的、老婆改过：虚线圈「老」", tag("Dan") == "老|老婆改过|虚线", tag("Dan"))
+        check("老婆记的：金额左边实心小标签「老婆」", tag("Bea") == "老婆|老婆记的", tag("Bea"))
+        check("老婆记的、我改过：还是实心「老婆」", tag("Cal") == "老婆|老婆记的", tag("Cal"))
+        check("我记的、老婆改过：虚线框「老婆」", tag("Dan") == "老婆|老婆改过|虚线", tag("Dan"))
         check("很早的记录（没有记谁）：没有标签", tag("Eve") == "", tag("Eve"))
         st = pg.evaluate("(() => { const t = document.querySelector('#resv .by-dot'), r = t.getBoundingClientRect(), a = t.closest('.l-amt').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), r.right <= a.right, getComputedStyle(t).fontSize]; })()")
-        check("小圆 18×18、在金额那一格里、字小", st[0] == 18 and st[1] == 18 and st[2] and float(st[3][:-2]) <= 11, st)
+        check("小标签高 18、不超过 4.5 个字宽、在金额那一格里、字小", st[1] == 18 and st[0] <= 60 and st[2] and float(st[3][:-2]) <= 11, st)
         check("名字那一行没有多出来的标签", pg.locator("#resv .rv-who .by-dot, #resv .rv-who .tag-by").count() == 0)
         if os.environ.get("SHOT"): pg.screenshot(path=os.environ["SHOT"] + "-" + ("v1" if mode == "旧结构" else "v2") + ".png")
         check("没有报错", not errs, errs[:3])
