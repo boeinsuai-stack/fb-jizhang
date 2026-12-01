@@ -2,7 +2,7 @@
 用编出来的小数据（GitHub 上也跑）。
 一、假 Firebase：口味先读到，订单、流水 1.5 秒后才读到（手机上几类记录先后读出来）→ 中间不能按一半的数据显示库存、客户，复制口味要拦住
 二、真 Firestore SDK + 真本地数据库 + 真 Service Worker，信号很差（Google 的服务器连得上但一直不回应；不用 Playwright 拦请求，拦了会带 no-store）：
-    手机里已经有全部数据 → 2.5 秒内显示出来；标题下写明「现在显示的是这台手机 … 存的数据」
+    手机里已经有全部数据 → 2.5 秒内显示出来；6 秒还没对上，标题下写明「现在显示的是这台手机 … 存的数据」
 运行：python3 tests/test_fast_start.py [public 目录]"""
 import os, re, sys, json, time, socket, shutil, datetime, functools, http.server, subprocess, tempfile, threading, pathlib
 from playwright.sync_api import sync_playwright
@@ -130,6 +130,9 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as prof:
                 if seen_ms is None: seen_ms = int((time.time() - t0) * 1000)
             if seen_ms is not None and time.time() - t0 > 2.5: break
             pg.wait_for_timeout(50)
+        early = pg.evaluate("(document.getElementById('stale-bar') || {}).textContent || ''")
+        if want_bar: check(f"{label}：有网时前几秒先不提「正在跟云端对」（2026-12-02 Bowen：一打开就看到很烦）", not early, early)
+        while want_bar and time.time() - t0 < 7.5: pg.wait_for_timeout(200)  # 6 秒还没对上才写
         bar = pg.evaluate("(document.getElementById('stale-bar') || {}).textContent || ''")
         check(f"信号很差、{label}：{seen_ms} ms 显示出库存（要求 2.5 秒内；以前要 5 秒以上，等云端的部分最长 10 秒）", seen_ms is not None and seen_ms < 2500)
         check(f"信号很差、{label}：显示出来的就是读完的数字 {FINAL}", partial == {FINAL}, str(partial))

@@ -301,7 +301,7 @@
     doc: (p) => fs.doc(p),
     batch: () => fs.batch(),
   };
-  let staleBar = null, staleT = null;
+  let staleBar = null, staleT = null; const bootAt = Date.now(), STALE_GRACE = typeof window.__staleGrace === "number" ? window.__staleGrace : 6000;
   function paintStale() {
     if (!document.body) return;
     clearTimeout(staleT);
@@ -310,6 +310,8 @@
     let t = "";
     if (persistOK === false && !done) t = "这台手机的本地数据库用不了，每次打开都要从云端整份下载（所以慢）";
     else if (!done && Date.now() - at > 10 * 60e3) {
+      /* 2026-12-02 Bowen：一打开就看到「正在跟云端对」很烦 → 有网时前 6 秒不提（多数几秒内就对上了），6 秒还没对上才写；没网照旧马上写 */
+      if (navigator.onLine !== false && Date.now() - bootAt < STALE_GRACE) { staleT = setTimeout(paintStale, STALE_GRACE - (Date.now() - bootAt) + 50); return; }
       t = (navigator.onLine === false ? "没网" : "正在跟云端对") + " · 现在显示的是这台手机" + (at ? " " + hhmm(at) + " 存的数据" : "里存的数据");
     }
     if (!t) { if (staleBar) { staleBar.remove(); staleBar = null; } return; }
@@ -320,7 +322,7 @@
     }
     staleBar.textContent = t;
   }
-  setTimeout(paintStale, 1500); // 开头 1.5 秒内对上了就不显示
+  setTimeout(paintStale, 1500); // 开头对上了就不显示（有网时最早 6 秒才显示，见上）
   window.__fbSyncInfo = () => ({ persistOK, synced_at: syncedAt(), pulled: Object.keys(pulled), seen: [...seen] }); // 测试、排查用
   window.addEventListener("online", () => { paintBadge(); paintStale(); });
   window.addEventListener("offline", () => { paintBadge(); paintStale(); });

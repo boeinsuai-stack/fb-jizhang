@@ -78,7 +78,7 @@ with sync_playwright() as p:
 
         # 1. 抵掉的不在明细里，最下面有记录
         ledger(pg)
-        check("前天抵掉 2 根：明细只剩你拿他的香蕉 ×1", mx(pg) == ["调入 从" + W + "拿的货 " + MD(3) + " Bar Pro Banana ×1"], mx(pg))
+        check("前天抵掉 2 根：明细只剩你拿他的香蕉 ×1", mx(pg) == ["调入 从" + W + "拿的货 " + MD(3) + " Bar Pro 1 根 Banana ×1"], mx(pg))  # 2026-12-02 起明细按系列分组：系列一行写几根，口味不带系列名
         off = T(pg, "#sheet .lg-off li")
         check("最下面「抵掉的」：" + MD(2) + " Bar Pro 抵掉 2 根（你拿他 Grape ×2 / 他拿你 Mango ×2）", off == [MD(2) + " · Bar Pro 抵掉 2 根", "你拿他：Grape ×2", "他拿你：Mango ×2"], off)
         check("按系列只剩：你欠他 Bar Pro 1 根 $36", T(pg, "#sheet .lg-sr") == ["Bar Pro 你欠他 1 根 $36"], T(pg, "#sheet .lg-sr"))
@@ -87,7 +87,7 @@ with sync_playwright() as p:
         pg.evaluate(f"window.__remoteWrite('{col}', 't-3', {json.dumps(dict(TR('t-3', 0, 1, [L('AL-1', 'Mint', 1, 50)], [])[1]), ensure_ascii=False)})"); pg.wait_for_timeout(600)
         ledger(pg)
         m = mx(pg)
-        check("加了别的东西：明细是 香蕉 ×1（你拿他）+ 薄荷 ×1（他拿你），葡萄、芒果不再出现", len(m) == 2 and "Banana ×1" in m[0] and "Ali Mint ×1" in m[1] and "Grape" not in " ".join(m) and "Mango" not in " ".join(m), m)
+        check("加了别的东西：明细是 香蕉 ×1（你拿他）+ 薄荷 ×1（他拿你），葡萄、芒果不再出现", len(m) == 2 and "Banana ×1" in m[0] and "Ali 1 根 Mint ×1" in m[1] and "Grape" not in " ".join(m) and "Mango" not in " ".join(m), m)
         check("抵掉的记录不变", T(pg, "#sheet .lg-off li") == off, T(pg, "#sheet .lg-off li"))
 
         # 3. 今天他再拿 Bar Pro 3 根 @35：先跟还没抵掉的香蕉 1 根抵，剩 2 根照它自己的价 $35
@@ -96,7 +96,7 @@ with sync_playwright() as p:
         off2 = T(pg, "#sheet .lg-off li")
         check("新抵掉的加一条：今天 Bar Pro 抵掉 1 根（香蕉 ×1 / 芒果 ×1），前天那条不变", off2[:3] == off and off2[3:] == [MD(0) + " · Bar Pro 抵掉 1 根", "你拿他：Banana ×1", "他拿你：Mango ×1"], off2)
         m = mx(pg)
-        check("明细只剩他拿你的：芒果 ×2、薄荷 ×1（你拿他的全抵掉了）", len(m) == 1 and "Bar Pro Mango ×2" in m[0] and "Ali Mint ×1" in m[0], m)
+        check("明细只剩他拿你的：芒果 ×2、薄荷 ×1（你拿他的全抵掉了）", len(m) == 1 and "Bar Pro 2 根 Mango ×2" in m[0] and "Ali 1 根 Mint ×1" in m[0], m)
         sr = T(pg, "#sheet .lg-sr")
         check("剩下的照各自的价：Bar Pro 他欠你 2 根 $70（@35）、Ali 1 根 $50", sr == ["Bar Pro 他欠你 2 根 $70", "Ali 他欠你 1 根 $50"], sr)
         check("合计：" + W + " 欠你 $120", W + " 欠你 $120" in pg.inner_text("#sheet .lg-sum"), pg.inner_text("#sheet .lg-sum"))
