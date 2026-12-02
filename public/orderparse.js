@@ -157,7 +157,16 @@
       // 「Lost Mary:」「新系列：One」这种：系列
       const hm = /^(?:系列|series)?\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9 .'&+-]*?)\s*[:：]\s*$/i.exec(head);
       if (hm && !cjkOf(head)) { ctx = serOf(enToks(hm[1])) || title(hm[1]); continue; }
-      for (const piece of cnDigits(line).split(/[,，、;；|\/]/)) {
+      /* 括号里的英文 = 括号说明（2026-12-02 Bowen 的清单：「Berry Bliss (Mixed Berries)」），不算名字；括号里的逗号不拆。只有中文的括号照旧当中文名 */
+      const SEP = "\u0001";
+      const line2 = cnDigits(line).replace(/[(（][^()（）]*[)）]/g, (m) => m.replace(/[,，、;；|\/]/g, SEP));
+      for (const piece0 of line2.split(/[,，、;；|\/]/)) {
+        let fruits = "";
+        const piece = piece0.replace(/[(（]([^()（）]*)[)）]/g, (m, inner) => {
+          const t = inner.split(SEP).join(", ").replace(/\s+/g, " ").trim();
+          if (/[A-Za-z]/.test(t) && !/[㐀-鿿]/.test(t)) { if (!fruits) fruits = t.replace(/\s*,\s*/g, ", "); return " "; }
+          return " " + inner.split(SEP).join(" ") + " ";
+        }).split(SEP).join(" ");
         let rest = qtyOf(piece).rest;
         rest = rest.replace(/\$\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*(?:刀|块|元|aud\b)/gi, " ")         // 价钱
           .replace(/^[\s\-–—•·*#>]*(?:\d{1,3}\s*[.)、．:：]\s*)?/, " ")                                   // 1. / 2) / - / •
@@ -189,7 +198,13 @@
             if (!like && Math.abs(vt.length - toks.length) === 1 && sc[5].length === Math.min(vt.length, toks.length) && sc[5].some((t) => !WEAK.has(t))) like = it;
           } else if (!toks.length && cj && it.name && (it.name === cj)) { have = it; break; }
         }
-        out.push({ series: ctx, variant: toks.length ? title(enTxt) : "", name: cj, raw: piece.trim(), have: have ? have.sku : null, like: !have && like ? like.sku : null });
+        /* 名字的词全在某个已有口味的名字里（Bubble Gum ⊂ Blueberry Raspberry Bubble Gum）：多半是同一个写短了 → part，界面默认不勾 */
+        let part = null;
+        if (!have && !like && toks.length && toks.some((t) => !WEAK.has(t))) {
+          const ps = pool.filter((it) => { const vt = enToks(it.variant || ""); return vt.length > toks.length && toks.every((t) => vt.includes(t)); });
+          if (ps.length === 1) part = ps[0].sku;
+        }
+        out.push({ series: ctx, variant: toks.length ? title(enTxt) : "", name: cj, fruits, part, raw: piece0.split(SEP).join(", ").trim(), have: have ? have.sku : null, like: !have && like ? like.sku : null });
       }
     }
     return { list: out, skipped };

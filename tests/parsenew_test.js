@@ -31,6 +31,15 @@ if (!process.argv[2]) {
   for (const [name, text, want] of cases) { const r = sh(parseNew(text, items)); check(name, JSON.stringify(r) === JSON.stringify(want), JSON.stringify(r)); }
   const r1 = parseNew("Mango Peach\nCola", items);
   check("没写系列又没给默认系列：先不认，列在 skipped", !r1.list.length && r1.skipped.length === 2, JSON.stringify(r1));
+  /* 括号说明（2026-12-02 Bowen 的 Storm 清单）：括号里的英文不算名字，已有的照样认出来；括号里的逗号不拆；只有中文的括号还是中文名 */
+  const r3 = parseNew("【Ali】$60\nDouble Apple (Two Apples) \nPink Lemon（Pink Lemonade, Raspberry）\nLychee Mint (荔枝薄荷)\nSour Pear (Pear Candy)", items);
+  const f3 = r3.list.map((x) => [x.variant, x.name, x.fruits, x.have || ""].join("|"));
+  check("括号里的英文 = 括号说明；已有的照样认成已有；括号里的逗号不拆；中文括号还是中文名",
+    JSON.stringify(f3) === JSON.stringify(["Double Apple||Two Apples|B5", "Pink Lemon||Pink Lemonade, Raspberry|B2", "Lychee Mint|荔枝薄荷||", "Sour Pear||Pear Candy|"]), JSON.stringify(f3));
+  const r4 = parseNew("One\nWatermelon\nCherry", items);
+  check("名字的词全在一个已有口味里、差两个词以上（写短了）→ part，不算已有；只差一个词照旧是很像", r4.list[0].part === "C1" && !r4.list[0].have && !r4.list[0].like && r4.list[1].like === "C4" && r4.list[1].part == null, JSON.stringify(r4.list.map((x) => [x.variant, x.have, x.like, x.part])));
+  const r5 = parseNew("Bar Pro\nStrawberry", items);
+  check("包含它的已有口味不止一个 → 不标 part", r5.list[0].part == null, JSON.stringify(r5.list));
   const r2 = parseNew("Mango Peach\nCola", items, { series: "One" });
   check("给了默认系列（界面上选的）：算这个系列", JSON.stringify(sh(r2)) === JSON.stringify(["One|Mango Peach|||C1", "One|Cola|||"]), JSON.stringify(sh(r2)));
 }
@@ -40,8 +49,9 @@ const sers = [...new Set(items.map((i) => i.series))];
 let seed = 11; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648, pick = (a) => a[Math.floor(rnd() * a.length)];
 const typo = (w) => { if (w.length < 6 || rnd() < 0.6) return w; const i = 1 + Math.floor(rnd() * (w.length - 3)); return w.slice(0, i) + w[i + 1] + w[i] + w.slice(i + 2); };
 const noise = (n) => pick(["", "", "1. ", "- ", "• "]) + pick([n, n, n.toLowerCase(), n.toUpperCase()]).split(" ").map(typo).join(" ") + pick(["", "", " x10", " 2盒", " $70", " 🥭"]);
-// 同一个口味的不同拼法（Chupa Chups / Chuppa Chuppa / Chupa Chupa）算同一个
-const same = (a, b) => { const k = (s) => (s.toLowerCase().match(/[a-z0-9]+/g) || []).map((t) => (/^chup+[aps]*$/.test(t) ? "chupa" : t)).join(" "); return k(a) === k(b); };
+// 同一个口味的不同拼法（Chupa Chups / Chuppa Chuppa / Chupa Chupa）算同一个；词的顺序不同也算同一个
+// （12-01 真实口味：One 有 Blackberry Pomegranate Cherry，Bar Pro / Ali 有 Blackberry Cherry Pomegranate，出题时不能把它当「新的」）
+const same = (a, b) => { const k = (s) => (s.toLowerCase().match(/[a-z0-9]+/g) || []).map((t) => (/^chup+[aps]*$/.test(t) ? "chupa" : t)).sort().join(" "); return k(a) === k(b); };
 let missOld = 0, wrongHave = 0, nOld = 0, nNew = 0, likeN = 0; const bad = [];
 for (let k = 0; k < 500; k++) {
   const sr = pick(sers), pool = items.filter((i) => i.series === sr);

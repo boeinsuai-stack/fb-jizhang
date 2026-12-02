@@ -113,6 +113,10 @@ jobs:
         run: python tests/test_ser_lines.py
       - name: 打开要快（先画眼前这一页、读完一样不重画、6 秒后才提示正在跟云端对）
         run: python tests/test_open_fast.py
+      - name: 客户改名字（只改勾上的单、同名合并）+ 记单时标重点客户
+        run: python tests/test_cust_rename.py
+      - name: 活动（多条话术、图片存本机、复制文字 / 分享图片）
+        run: python tests/test_promo.py
       - name: 合伙人结账只结一部分（编的数据）
         run: python tests/test_settle_partial.py
       - name: 库存页下单/库存分开、整盒（编的数据）

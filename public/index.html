@@ -71,6 +71,16 @@ main { display: grid; gap: 24px; }
 .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 /* 复制口味：Bowen 打开 App 最常做的一件事，放在标题右边，一打开就点得到（以前在快速下单格子下面，要往下找） */
 .hd-copy { padding: 10px 16px; font-size: .95rem; }
+#sb-cols li[data-sbe] { cursor: pointer; }
+.pm-c { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; background: var(--surface); }
+.pm-c + .pm-c, .pm-off .pm-c { margin-top: 10px; } .pm-c.off { opacity: .7; }
+.pm-h { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.pm-t { margin: 0; white-space: pre-wrap; font: inherit; font-size: .9rem; max-height: 9.5em; overflow: auto; background: var(--bg); border-radius: 8px; padding: 8px 10px; }
+.pm-imgs { display: flex; flex-wrap: wrap; gap: 8px; } .pm-imgs:empty { display: none; }
+.pm-img { position: relative; width: 72px; height: 72px; border-radius: 8px; border: 1px solid var(--line); padding: 0; background: var(--bg); overflow: hidden; }
+.pm-img i { position: absolute; inset: 0; background: center / cover no-repeat; }
+.pm-x { position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; border-radius: 12px; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 16px; line-height: 24px; padding: 0; }
+.pm-add { cursor: pointer; } .pm-off summary { margin-top: 10px; color: var(--muted); font-size: .88rem; }
 .hd-btns { align-self: flex-end; margin: 34px 0 4px; display: flex; gap: 8px; } /* 右上角「中转站待更新 ↻」也能点：按钮往下让开（2026-11-21 Bowen：地点离它太近） */
 .eyebrow { margin: 0 0 4px; font-size: .75rem; letter-spacing: .08em; color: var(--muted); }
 h1 { font-family: var(--font-display); font-weight: 700; font-size: 2.4rem; line-height: 1; margin: 0; letter-spacing: .01em; }
@@ -724,6 +734,9 @@ body.has-cart .toast { bottom: calc(136px + var(--sab)); }
 .rk-num b { font-family: var(--font-display); font-size: 1.25rem; }
 .rk-num .dim { color: var(--muted); }
 .cust-sug { margin-bottom: 2px; } .cust-sug .chip small { color: var(--muted); font-size: .76rem; margin-left: 6px; }
+.ren-same { margin-top: 6px; align-items: center; } .ren-same .chip small { color: var(--muted); font-size: .76rem; margin-left: 6px; }
+#f-cren { display: grid; gap: 6px; } #f-cren .field { display: grid; gap: 4px; } .ren-o { padding: 8px 10px; } .ren-merge b { color: var(--fg); }
+.vip-ck { margin-top: 6px; padding: 8px 10px; }
 /* 客人少给 / 多给（2026-11-17）：记在那一单上，下次跟这个客人记单时提醒 */
 .bal-old { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; background: var(--warn-soft); }
 .bal-old.due { border-color: var(--accent); background: var(--accent-soft); }
@@ -896,7 +909,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       <p class="eyebrow">BOWEN · 香氛棒</p>
       <h1 id="view-title">库存</h1>
     </div>
-    <div class="hd-btns"><button class="btn hd-copy" id="hd-place" type="button">地点</button><button class="btn primary hd-copy" id="inv-copy" type="button">复制口味</button><button class="btn hd-copy" id="hd-fu" type="button" hidden>＋ 记要找的人</button><a class="hd-set" id="nav-set" href="#settings" aria-label="设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/></svg><i class="nav-dot" id="set-dot" hidden></i></a></div>
+    <div class="hd-btns"><button class="btn hd-copy" id="hd-place" type="button">地点</button><button class="btn hd-copy" id="hd-promo" type="button">活动</button><button class="btn primary hd-copy" id="inv-copy" type="button">复制口味</button><button class="btn hd-copy" id="hd-fu" type="button" hidden>＋ 记要找的人</button><a class="hd-set" id="nav-set" href="#settings" aria-label="设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/></svg><i class="nav-dot" id="set-dot" hidden></i></a></div>
     <nav class="switch" aria-label="切换系统">
       <a id="nav-inv" href="#inventory" aria-current="page"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.6 12 3.4l8.5 4.2v8.8L12 20.6l-8.5-4.2z"/><path d="M3.5 7.6 12 11.8l8.5-4.2M12 11.8v8.8"/></svg></span>库存</a>
       <a id="nav-rv" href="#reserve"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.8 15l2.2 2 4.2-4.2"/></svg><i class="nav-badge" id="rv-badge" hidden></i></span>预定</a>
@@ -1270,7 +1283,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   const FOLDER_ID = "";
   const FOLDER_URL = "https://drive.google.com/drive/folders/" + FOLDER_ID;
 
-  const S = { items: [], moves: [], orders: [], expenses: [], purchases: [], settles: [], transfers: [], customers: [], followups: [], places: [], pprice: [], copyfmt: null, sync: null, loaded: 0 };
+  const S = { items: [], moves: [], orders: [], expenses: [], purchases: [], settles: [], transfers: [], customers: [], followups: [], places: [], pprice: [], copyfmt: null, promos: null, sync: null, loaded: 0 };
   const STANDALONE = false;
   let db = null, rawDb = null, mcp = null, mcpChecked = false, assets = null, meId = null;
   let movesN = 10;
@@ -1729,9 +1742,11 @@ details.restock > summary::-webkit-details-marker { display: none; }
   const dropNulls = (p) => Object.fromEntries(Object.entries(p).filter((e) => e[1] != null));
   const dlHtml = (id, vals) => '<datalist id="' + id + '">' + vals.map((v) => '<option value="' + esc(v) + '"></option>').join("") + "</datalist>";
   /* the one customer field shown up front: a name, optional */
-  function custNameHtml(o) {
+  /* vip === false：这张表保存时不管重点客户（结算表单），就不放那个勾 */
+  function custNameHtml(o, vip) {
     o = o || {};
-    return '<div class="field"><label for="f-cust">客户（可不填）</label><input id="f-cust" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Marketplace 上的称呼" value="' + esc(o.customer || "") + '"></div>' +
+    return '<div class="field"><label for="f-cust">客户（可不填）</label><input id="f-cust" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Marketplace 上的称呼" value="' + esc(o.customer || "") + '">' +
+      (vip === false ? "" : '<label class="check vip-ck" id="f-ocvip-w" hidden><input type="checkbox" id="f-ocvip"><span>重点客户（以后要定期联系）</span></label>') + "</div>" +
       '<p class="hint" id="f-cust-hint" hidden></p>';
   }
   /* the rest lives in the folded "更多" section。
@@ -1777,7 +1792,25 @@ details.restock > summary::-webkit-details-marker { display: none; }
     /* 打字时就显示「回头客」那行：以前要等输入框失焦（也就是点「保存」那一下）才冒出来，表单变高、按钮下移，第一下保存会点空 */
     $("f-cust").addEventListener("input", () => upd(false));
     $("f-cust").addEventListener("change", () => upd(true)); upd(false);
-    wireCustSug(() => upd(true));
+    wireCustSug(() => { upd(true); vipSync(); });
+    /* 重点客户（2026-12-02 Bowen：一开始就知道是重点客人，记预定时就要能标，不用再去客户页找）：写名字就出现，带出他现在是不是；自己点过就不跟着名字变 */
+    const vc = $("f-ocvip");
+    if (vc) { $("f-cust").addEventListener("input", vipSync); vc.addEventListener("change", () => { vc.dataset.touched = "1"; }); vipSync(); }
+  }
+  function vipSync() {
+    const vc = $("f-ocvip"), w = $("f-ocvip-w"); if (!vc || !w) return;
+    const n = $("f-cust").value.trim(); w.hidden = !n;
+    if (!vc.dataset.touched) { const c = custByName(n); vc.checked = !!(c && c.vip); }
+  }
+  /* 保存订单之后调：勾的跟他现在的不一样才写客户资料（跟自动算的一样就不存，以后照自动算） */
+  async function vipCommit() {
+    const vc = $("f-ocvip"), n = $("f-cust") ? $("f-cust").value.trim() : "";
+    if (!vc || !n || !vc.dataset.touched) return "";
+    const c = custByName(n) || { id: custId(n), name: n, p: {}, vip: false, autoVip: false }, want = vc.checked;
+    if (want === !!c.vip) return "";
+    const p = Object.assign({}, c.p); delete p.vip;
+    await custPatch({ id: c.id, name: c.name, p }, want === !!c.autoVip ? {} : { vip: want });
+    return want ? "，" + c.name + " 标成了重点客户" : "，" + c.name + " 不再是重点客户";
   }
   function readCust(o) {
     const v = (id) => (($(id) || {}).value || "").trim(), prev = (o && o.follow_up) || {};
@@ -1978,9 +2011,10 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const P = readPay(!resv, orderTotal({ lines, lump_total: lump, delivery_fee: fee == null ? 0 : fee }));
       await db.collection("orders").doc(oid).set(Object.assign({ status: resv ? "reserved" : "paid", date, at, lines, delivery_fee: fee == null ? 0 : fee, note: $("f-note").value.trim() }, resv ? dropNulls(readMeet()) : {}, { payment: P.payment }, dropNulls({ pay_cash: P.pay_cash, pay_other: P.pay_other }), dropNulls(readCust(null)),
         lump != null ? { lump_total: lump } : {}, pfrom ? { pick_from: pfrom } : {}, pk.pick_split ? { pick_split: pk.pick_split } : {}, B ? { bal: B } : {}));
-      if (resv) { await afterMeet($("f-cust").value.trim(), readMeet()); if (onDone) onDone(); return "已记预定 " + lines.reduce((a, l) => a + l.qty, 0) + " 根，在「客户」页结算。"; }
-      const msg = "已记一笔卖出" + await commitSale(oid, lines, date, at, pfrom, pk.pick_split);
+      if (resv) { await afterMeet($("f-cust").value.trim(), readMeet()); const vt = await vipCommit(); if (onDone) onDone(); return "已记预定 " + lines.reduce((a, l) => a + l.qty, 0) + " 根" + vt + "，在「客户」页结算。"; }
+      const msg = "已记一笔卖出" + await commitSale(oid, lines, date, at, pfrom, pk.pick_split), vt = await vipCommit();
       if (onDone) onDone();
+      if (vt) return msg.replace(/。?$/, vt + "。");
       return msg;
     }
     async function saveResvEdit(lines, lump, fee, date) {
@@ -2002,8 +2036,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
         const px = S.expenses.find((x) => x.batch_id === id + "-pick");
         if (px && !rel.exGone) await db.doc("expenses/" + px.id).update({ date });
       }
+      const vt = await vipCommit();
       if (onDone) onDone();
-      return "预定已更新" + (freeN ? "；拿到的 " + freeN + " 根留在库存" + owedTail(rel) + "。" : "。");
+      return "预定已更新" + vt + (freeN ? "；拿到的 " + freeN + " 根留在库存" + owedTail(rel) + "。" : "。");
     }
     let bal = null;
     openSheet(edit ? "编辑预定" : reserve ? "记一笔预定" : "记一笔卖出", html, submit, () => {
@@ -2072,7 +2107,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
         const px = S.expenses.find((x) => x.batch_id === id + "-pick");
         if (px) await db.doc("expenses/" + px.id).update({ date });
       }
-      return "订单已更新" + (date !== o.date ? "，出入库和拿货支出的日期也一起改了。" : "。");
+      return "订单已更新" + await vipCommit() + (date !== o.date ? "，出入库和拿货支出的日期也一起改了。" : "。");
     }, () => {
       bal = wireBal(o, () => $("f-cust").value, () => !isReserved(o));
       const upd = () => { lumpSync(); const fee = Number($("f-fee").value) || 0; $("f-total").textContent = lines.length ? totalText(readLines(), fee) : money(fee); mixSync(lines.length ? formTotalNum(readLines(), fee) : fee); bal.setTotal(lines.length ? formTotalNum(readLines(), fee) : fee); };
@@ -2297,7 +2332,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       '<div class="field"><label for="f-series">系列</label><select id="f-series">' + allSeries().map((sr) => "<option" + ((it ? it.series : (invFilter.startsWith("s:") ? invFilter.slice(2) : SERIES[0])) === sr ? " selected" : "") + ">" + esc(sr) + "</option>").join("") + '<option value="__new">＋ 新系列…</option></select></div>' +
       '<div class="field" id="f-series-new-wrap" hidden><label for="f-series-new">新系列名字</label><input id="f-series-new" placeholder="例如 Lost Mary"></div>' +
       '<div class="field"><label for="f-variant">英文名</label><input id="f-variant" value="' + v("variant") + '" placeholder="例如 Mango ice"></div>' +
-      '<div class="field"><label for="f-fruits">里面是什么水果（复制口味时写在名字后面的括号里，名字看不出来时才填）</label><input id="f-fruits" value="' + v("fruits") + '" placeholder="例如 FTP 填 Blackberry Dragon Fruit"></div>' +
+      '<div class="field"><label for="f-fruits">括号说明（复制口味时写在名字后面的括号里，例如 Berry Bliss (Mixed Berries)；名字看不出是什么味道时才填）</label><input id="f-fruits" value="' + v("fruits") + '" placeholder="例如 Mixed Berries"></div>' +
       '<div class="field"><label for="f-name">中文名</label><input id="f-name" value="' + v("name") + '" placeholder="例如 芒果冰"></div>' +
       '<div class="field"><label for="f-ref">参考口味（内部）</label><input id="f-ref" value="' + v("ref_flavor") + '"></div>' +
       '<div class="grid2"><div class="field"><label for="f-price">售价 $</label><input id="f-price" type="number" min="0" step="0.01" inputmode="decimal" value="' + v("price_aud") + '"></div>' +
@@ -2335,7 +2370,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   function pasteFlavors(ser0) {
     const sers = allSeries(), def = ser0 || (invFilter.startsWith("s:") ? invFilter.slice(2) : "") || sers[0] || "";
     let res = { list: [], skipped: [] }, timer = null;
-    const html = '<div class="field"><label for="f-nf">把新口味的清单粘贴进来</label><textarea id="f-nf" rows="6" placeholder="一行一个，例如：&#10;One&#10;Peach Ice 蜜桃冰&#10;Grape Bubblegum&#10;Ali&#10;Sour Apple"></textarea></div>' +
+    const html = '<div class="field"><label for="f-nf">把口味清单粘贴进来（新的会加上；已有的带括号说明，就更新括号）</label><textarea id="f-nf" rows="6" placeholder="一行一个，例如：&#10;One&#10;Peach Ice 蜜桃冰&#10;Grape Bubblegum&#10;Ali&#10;Sour Apple"></textarea></div>' +
       '<div class="field"><label for="f-nfser">没写系列的算哪个系列</label><select id="f-nfser">' + sers.map((sr) => "<option" + (sr === def ? " selected" : "") + ">" + esc(sr) + "</option>").join("") + '<option value="__new">＋ 新系列…</option></select></div>' +
       '<div class="field" id="f-nfnew-wrap" hidden><label for="f-nfnew">新系列名字</label><input id="f-nfnew" placeholder="例如 Lost Mary" autocomplete="off"></div>' +
       '<div id="f-nfres"></div>';
@@ -2346,26 +2381,30 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const nser = isNew ? titleCase($("f-nfnew").value.trim().replace(/\s+/g, " ")) : $("f-nfser").value;
       res = window.FBParse ? FBParse.parseNew($("f-nf").value, pool, { series: nser || null }) : { list: [], skipped: [] };
       const box = $("f-nfres"), nw = res.list.filter((x) => !x.have), old = res.list.filter((x) => x.have);
+      const frUp = (x) => { const it = x.have && itemBy(x.have); return !!(it && x.fruits && x.fruits !== String(it.fruits || "").trim()); }, upN = old.filter(frUp).length;
       if (!res.list.length) { box.innerHTML = !$("f-nf").value.trim() ? "" : res.skipped.length && isNew && !nser ? '<p class="hint warn">先填上新系列的名字。</p>' : '<p class="hint warn">没认出口味。一行写一个口味名。</p>'; return; }
       const by = {}; nw.forEach((x) => { (by[x.series] = by[x.series] || []).push(x); });
-      box.innerHTML = '<p class="nf-sum">新口味 <b>' + nw.length + "</b> 个" + (old.length ? " · 已经有的 " + old.length + " 个不加" : "") + "</p>" +
+      box.innerHTML = '<p class="nf-sum">新口味 <b>' + nw.length + "</b> 个" + (old.length ? " · 已经有的 " + old.length + " 个不加" : "") + (upN ? " · <b>" + upN + "</b> 个更新括号说明" : "") + "</p>" +
         Object.entries(by).map(([sr, xs]) => { const its = S.items.filter((i) => i.series === sr), isNew = !its.length;
           return '<div class="nf-g"><div class="nf-gh"><b>' + esc(sr) + "</b>" + (isNew ? '<span class="pill warn">新系列</span>' : "") + "</div>" +
             '<div class="grid2"><div class="field"><label>售价 $</label><input type="number" min="0" step="0.01" inputmode="decimal" data-nfp="' + esc(sr) + '" value="' + esc(modeOf(its.map((i) => i.price_aud))) + '"></div>' +
             '<div class="field"><label>拿货价 $/根</label><input type="number" min="0" step="0.01" inputmode="decimal" data-nfc="' + esc(sr) + '" value="' + esc(modeOf(its.map((i) => i.cost_aud))) + '"></div></div>' +
-            xs.map((x) => { const k = res.list.indexOf(x), lk = x.like ? itemBy(x.like) : null;
-              return '<div class="nf-r"><label class="nf-ck"><input type="checkbox" data-nfk="' + k + '" checked><b>' + esc(x.variant || x.name) + "</b></label>" +
+            xs.map((x) => { const k = res.list.indexOf(x), lk = x.like ? itemBy(x.like) : null, pt = x.part ? itemBy(x.part) : null;
+              return '<div class="nf-r"><label class="nf-ck"><input type="checkbox" data-nfk="' + k + '"' + (pt ? "" : " checked") + "><b>" + esc(x.variant || x.name) + "</b>" + (x.fruits ? ' <small class="nf-fr">(' + esc(x.fruits) + ")</small>" : "") + "</label>" +
                 (x.variant ? '<input class="nf-cn" data-nfn="' + k + '" value="' + esc(x.name) + '" placeholder="中文名（可不填）" aria-label="' + esc(x.variant) + ' 的中文名">' : "") +
-                (lk ? '<small class="nf-like">很像已有的 ' + esc(pickLabel(lk)) + "，是同一个就取消勾</small>" : "") + "</div>"; }).join("") + "</div>"; }).join("") +
+                (lk ? '<small class="nf-like">很像已有的 ' + esc(pickLabel(lk)) + "，是同一个就取消勾</small>" : "") +
+                (pt ? '<small class="nf-like">名字都在已有的 ' + esc(pickLabel(pt)) + " 里，多半是写短了，没勾；真是新口味就勾上</small>" : "") + "</div>"; }).join("") + "</div>"; }).join("") +
         (old.length ? '<div class="nf-g nf-old"><div class="nf-gh"><b>已经有的（不加）</b></div>' + old.map((x) => { const it = itemBy(x.have), k = res.list.indexOf(x);
-          return '<div class="nf-r">' + (it && it.status === "停售" ? '<label class="nf-ck"><input type="checkbox" data-nfon="' + k + '" checked><span>' + esc(it.series + " " + pickLabel(it)) + ' <small>停售中 · 改回在售</small></span></label>' : '<span class="muted">' + esc(it ? it.series + " " + pickLabel(it) : x.raw) + "</span>") + "</div>"; }).join("") + "</div>" : "") +
+          return '<div class="nf-r">' + (it && it.status === "停售" ? '<label class="nf-ck"><input type="checkbox" data-nfon="' + k + '" checked><span>' + esc(it.series + " " + pickLabel(it)) + ' <small>停售中 · 改回在售</small></span></label>' : '<span class="muted">' + esc(it ? it.series + " " + pickLabel(it) : x.raw) + "</span>") +
+            (frUp(x) ? '<label class="nf-ck nf-frup"><input type="checkbox" data-nffr="' + k + '" checked><span>括号说明 → <b>(' + esc(x.fruits) + ")</b>" + (String(it.fruits || "").trim() ? " <small>原来是 (" + esc(String(it.fruits).trim()) + ")</small>" : "") + "</span></label>" : "") + "</div>"; }).join("") + "</div>" : "") +
         (res.skipped.length ? '<p class="hint warn">不知道是哪个系列：' + esc(res.skipped.join("、")) + (isNew ? "。先填上新系列的名字。" : "") + "</p>" : "");
     };
     openSheet("粘贴新口味", html, async () => {
       needDb();
       const pick = res.list.map((x, k) => ({ x, k })).filter(({ x, k }) => !x.have && (document.querySelector('[data-nfk="' + k + '"]') || {}).checked);
       const on = res.list.map((x, k) => ({ x, k })).filter(({ x, k }) => x.have && (document.querySelector('[data-nfon="' + k + '"]') || {}).checked);
-      if (!pick.length && !on.length) throw userError(res.list.length ? "没有勾要加的口味。" : "先把新口味的清单粘贴进来。");
+      const fr = res.list.map((x, k) => ({ x, k })).filter(({ x, k }) => x.have && x.fruits && (document.querySelector('[data-nffr="' + k + '"]') || {}).checked);
+      if (!pick.length && !on.length && !fr.length) throw userError(res.list.length ? "没有勾要加的口味。" : "先把新口味的清单粘贴进来。");
       const num = (v) => { const n = numOrNull(v); if (n != null && n < 0) throw userError("价格不能是负数。"); return n; };
       let next = S.items.reduce((a, i) => Math.max(a, skuNum(i.sku) === 9999 ? 0 : skuNum(i.sku)), 0);
       const now = new Date().toISOString(), cnt = {};
@@ -2373,11 +2412,12 @@ details.restock > summary::-webkit-details-marker { display: none; }
         const sku = "XF-" + pad(++next), cn = ((document.querySelector('[data-nfn="' + k + '"]') || {}).value || x.name || "").trim();
         await db.collection("items").doc(sku).set({ sku, created_at: now, series: x.series, name: cn || x.variant, variant: x.variant, ref_flavor: "",
           price_aud: num((document.querySelector('[data-nfp="' + CSS.escape(x.series) + '"]') || {}).value), floor_price_aud: null,
-          cost_aud: num((document.querySelector('[data-nfc="' + CSS.escape(x.series) + '"]') || {}).value), photo_links: [], status: "在售", notes: "", fruits: "", last_updated: today() });
+          cost_aud: num((document.querySelector('[data-nfc="' + CSS.escape(x.series) + '"]') || {}).value), photo_links: [], status: "在售", notes: "", fruits: x.fruits || "", last_updated: today() });
         cnt[x.series] = (cnt[x.series] || 0) + 1;
       }
       for (const { x } of on) await db.doc("items/" + x.have).update({ status: "在售", last_updated: today() });
-      return [pick.length ? "加了 " + pick.length + " 个新口味（" + Object.entries(cnt).map(([sr, n]) => sr + " " + n).join("、") + "）" : "", on.length ? on.length + " 个改回在售" : ""].filter(Boolean).join("，") + "。库存从 0 开始，到货点「进货」。";
+      for (const { x } of fr) await db.doc("items/" + x.have).update({ fruits: x.fruits, last_updated: today() });
+      return [pick.length ? "加了 " + pick.length + " 个新口味（" + Object.entries(cnt).map(([sr, n]) => sr + " " + n).join("、") + "）" : "", on.length ? on.length + " 个改回在售" : "", fr.length ? fr.length + " 个更新了括号说明" : ""].filter(Boolean).join("，") + (pick.length ? "。库存从 0 开始，到货点「进货」。" : "。");
     }, () => {
       $("f-nf").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 200); });
       $("f-nfser").addEventListener("change", () => { run(); if ($("f-nfser").value === "__new") $("f-nfnew").focus(); });
@@ -2484,15 +2524,17 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const n = on.reduce((a, i) => a + av(i), 0); tot[sr] = n; all += n;
       if (!its.length && !SERIES.includes(sr)) return "";
       return '<div class="sb-col"><h3><span>' + esc(sr) + "</span><b>" + n + " 根</b></h3>" + (its.length ? "<ul>" + its.map((i) => { const z = !on.includes(i), q = z ? 0 : av(i), r = RV[i.sku] || 0;
-        return "<li" + (z ? ' class="zero"' : q <= 1 ? ' class="low"' : "") + '><span title="' + esc(nm(i.sku)) + '">' + esc(nm(i.sku)) + "</span><b>" + q + (r ? "<i>订" + r + "</i>" : "") + "</b></li>"; }).join("") + "</ul>" : '<p class="sb-empty">没货</p>') + "</div>";
+        return "<li" + (z ? ' class="zero"' : q <= 1 ? ' class="low"' : "") + ' data-sbe="' + esc(i.sku) + '"><span title="' + esc(nm(i.sku)) + '">' + esc(nm(i.sku)) + "</span><b>" + q + (r ? "<i>订" + r + "</i>" : "") + "</b></li>"; }).join("") + "</ul>" : '<p class="sb-empty">没货</p>') + "</div>";
     }).join("");
     $("sb-total").textContent = S.loaded ? all : "–";
     $("sb-sers").textContent = S.loaded ? sers.filter((x) => tot[x]).map((x) => x + " " + tot[x]).join(" · ") : "";
     const anyR = ON.some((i) => RV[i.sku]);
-    $("sb-cols").innerHTML = S.loaded ? cols + (anyR ? '<p class="sb-foot" style="grid-column:1/-1">数字是扣掉预定后还能卖的；「订2」= 另外有 2 根被预定占着。</p>' : "") : '<p class="sb-empty" style="padding:8px 16px">正在读取…</p>';
+    $("sb-cols").innerHTML = S.loaded ? cols + '<p class="sb-foot" style="grid-column:1/-1">' + (anyR ? "数字是扣掉预定后还能卖的；「订2」= 另外有 2 根被预定占着。" : "") + "点口味可以改它：名字、括号说明、价钱、停售。</p>" : '<p class="sb-empty" style="padding:8px 16px">正在读取…</p>';
   }
   const sbSet = (open) => { $("sb-toggle").setAttribute("aria-expanded", String(open)); $("sb-cols").hidden = !open; $("sb-chev").textContent = open ? "收起" : "展开"; };
   try { if (localStorage.getItem("mk-sb") === "0") sbSet(false); } catch (_) {}
+  /* 点口味 = 编辑这个口味（2026-12-02 Bowen：不知道在哪改括号说明——以前要到「管理香型」里点开才有「编辑」） */
+  $("sb-cols").addEventListener("click", (e) => { const li = e.target.closest("[data-sbe]"); if (li && itemBy(li.dataset.sbe)) itemForm(li.dataset.sbe); });
   $("sb-toggle").addEventListener("click", () => { const open = $("sb-toggle").getAttribute("aria-expanded") !== "true"; sbSet(open); try { localStorage.setItem("mk-sb", open ? "1" : "0"); } catch (_) {} });
 
   /* ---------- 补货（2026-11-22 Bowen 重做）：一次补一个系列 N 盒（一盒 10 根、一盒一个口味），口味看供货商当时有什么。
@@ -4040,7 +4082,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const html = '<p class="hint">' + esc((o.note ? o.note + " · " : "") + linesText(o)) + "</p>" +
       '<div class="chips" role="radiogroup" aria-label="付款方式">' + PAY.concat([MIX]).map((x) => '<label class="chip"><input type="radio" name="f-payr" value="' + esc(x) + '"' + (o.payment === x ? " checked" : "") + "> " + esc(x) + "</label>").join("") + "</div>" +
       mixRowHtml(o.payment === MIX ? o : null) +
-      (String(o.customer || "").trim() ? "" : custNameHtml(o)) + balHtml(o) +
+      (String(o.customer || "").trim() ? "" : custNameHtml(o, false)) + balHtml(o) +
       '<p class="total">合计<b>' + (t == null ? "–" : money(t)) + '</b></p><p id="f-baltot" hidden></p>';
     const custNow = () => String(o.customer || "").trim() || ($("f-cust") ? $("f-cust").value.trim() : "");
     let bal = null;
@@ -4060,7 +4102,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       '<div class="field"><label for="f-fee">配送费 $</label><input id="f-fee" type="number" min="0" step="0.01" inputmode="decimal" value="' + esc(o.delivery_fee || "") + '"></div>' +
       payPick(o) +
       lumpHtml(o.lump_total != null, o.lump_total) +
-      (String(o.customer || "").trim() ? "" : custNameHtml(o)) + balHtml(o) +
+      (String(o.customer || "").trim() ? "" : custNameHtml(o, false)) + balHtml(o) +
       '<p class="total">合计<b id="f-total">–</b></p><p id="f-baltot" hidden></p>';
     const read = () => lines.map((l, k) => numOrNull($("f-price-" + k).value));
     const custNow = () => String(o.customer || "").trim() || ($("f-cust") ? $("f-cust").value.trim() : "");
@@ -5577,7 +5619,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
   function copyFmtForm() {
     const f = copyFmt(), first = plainFlavours(f), sers = first.sers && first.sers.length ? first.sers : allSeries();
     const chk = (id, on, t) => '<label class="chip"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + "> " + t + "</label>";
-    const html = '<div class="chips">' + chk("cf-series", f.series, "【系列】标题") + chk("cf-price", f.price, "价钱") + chk("cf-fruits", f.fruits, "水果") + chk("cf-cn", f.cn, "中文名") + "</div>" +
+    const html = '<div class="chips">' + chk("cf-series", f.series, "【系列】标题") + chk("cf-price", f.price, "价钱") + chk("cf-fruits", f.fruits, "括号说明") + chk("cf-cn", f.cn, "中文名") + "</div>" +
+      '<p class="hint">每个口味括号里写什么：库存 → 点口味 →「编辑」→ 括号说明；一次改好几个：<button type="button" class="linkbtn" id="cf-fr">粘贴带括号的口味清单</button></p>' +
       '<div class="field"><label for="cf-head">开头一行</label><input id="cf-head" value="' + esc(f.head) + '" placeholder="不写就空着"></div>' +
       '<div class="field"><label for="cf-foot">结尾一行</label><input id="cf-foot" value="' + esc(f.foot) + '" placeholder="不写就空着"></div>' +
       '<div class="field"><span class="lbl">系列在复制里叫什么</span>' + sers.map((sr) => '<div class="cf-al"><span>' + esc(sr) + '</span><input data-cfa="' + esc(sr) + '" value="' + esc(f.alias[sr] || "") + '" placeholder="' + esc(sr) + '"></div>').join("") + "</div>" +
@@ -5591,6 +5634,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     }, () => {
       const fill = () => { $("cf-prev").textContent = plainFlavours(read()).text || "（现在没有能卖的口味）"; };
       fill(); sheetOn("input", fill); sheetOn("change", fill);
+      $("cf-fr").addEventListener("click", () => pasteFlavors(""));
       $("sheet-form").querySelector(".sheet-actions").classList.add("stick");
     });
   }
@@ -5627,10 +5671,126 @@ details.restock > summary::-webkit-details-marker { display: none; }
     });
   }
   $("inv-copy").addEventListener("click", copyPlain);
+
+  /* ---------- 活动（2026-12-02 Bowen：要跟客户推销的话术编好，每次点一下复制；能放图片、一键发出去） ----------
+     好几条，每条：标题、文字（全部自己写）、图片、在用 / 停了。文字存 meta/promos（两台手机一样）；
+     图片只存在这台手机（IndexedDB fb-promo，Bowen 选的：简单、不占云端），meta 里只记图片编号，另一台手机显示「N 张图在另一台手机上」。
+     发出去：「复制文字」+「发图片」（iPhone 分享 → Messenger 选聊天）；点一张图 = 复制这张图（在聊天输入框长按粘贴）。Facebook 不让 App 直接替你发消息 */
+  const PIMG = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((res, rej) => { try { const r = indexedDB.open("fb-promo", 1); r.onupgradeneeded = () => r.result.createObjectStore("img"); r.onsuccess = () => res(r.result); r.onerror = () => { dbp = null; rej(r.error); }; } catch (e) { dbp = null; rej(e); } }));
+    const run = (mode, fn) => open().then((d) => new Promise((res, rej) => { const t = d.transaction("img", mode), q = fn(t.objectStore("img")); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }));
+    return { get: (id) => run("readonly", (st) => st.get(id)).catch(() => null), put: (id, b) => run("readwrite", (st) => st.put(b, id)), del: (id) => run("readwrite", (st) => st.delete(id)).catch(() => {}) };
+  })();
+  const promoList = () => (S.promos && Array.isArray(S.promos.list) ? S.promos.list : []);
+  const PURL = new Map(); // 图片编号 → blob: 网址（这次打开里画过的不重读）
+  async function promoUrl(id) { if (PURL.has(id)) return PURL.get(id); const b = await PIMG.get(id); const u = b ? URL.createObjectURL(b) : null; if (u) PURL.set(id, u); return u; }
+  async function promoThumbs(root) {
+    for (const el of root.querySelectorAll("[data-pimg]")) { const u = await promoUrl(el.dataset.pimg); if (u) { el.style.backgroundImage = 'url("' + u + '")'; el.classList.add("ok"); } else (el.closest("[data-pthumb]") || el).hidden = true; }
+    for (const box of root.querySelectorAll("[data-pmiss]")) { const ids = box.dataset.pmiss.split(",").filter(Boolean); let miss = 0; for (const id of ids) if (!(await PIMG.get(id))) miss++; box.hidden = !miss; box.textContent = miss ? miss + " 张图在另一台手机上（图片只存在加图的那台手机）" : ""; }
+  }
+  async function promoSave(list) { needDb(); await db.doc("meta/promos").set({ list, at: new Date().toISOString() }); S.promos = { list }; }
+  function promoBoard() {
+    const L = promoList(), on = L.filter((x) => x.on !== false), off = L.filter((x) => x.on === false);
+    const card = (x) => { const imgs = Array.isArray(x.imgs) ? x.imgs : [];
+      return '<div class="pm-c' + (x.on === false ? " off" : "") + '"><div class="pm-h"><b>' + esc(x.title || "（没写标题）") + "</b>" + (x.on === false ? '<span class="pill">停了</span>' : "") + "</div>" +
+        (x.text ? '<pre class="pm-t">' + esc(x.text) + "</pre>" : '<p class="hint">还没写文字。</p>') +
+        (imgs.length ? '<div class="pm-imgs">' + imgs.map((id) => '<button type="button" class="pm-img" data-pthumb data-pcopy="' + esc(id) + '" aria-label="复制这张图"><i data-pimg="' + esc(id) + '"></i></button>').join("") + '</div><p class="hint pm-miss" data-pmiss="' + esc(imgs.join(",")) + '" hidden></p>' : "") +
+        '<div class="row-actions"><button type="button" class="btn small primary" data-pmtext="' + esc(x.id) + '"' + (x.text ? "" : " disabled") + ">复制文字</button>" +
+        (imgs.length ? '<button type="button" class="btn small" data-pmshare="' + esc(x.id) + '">发图片（' + imgs.length + " 张）</button>" : "") +
+        '<button type="button" class="btn small ghost" data-pmedit="' + esc(x.id) + '">编辑</button></div></div>'; };
+    const html = (L.length ? on.map(card).join("") + (off.length ? '<details class="pm-off"><summary>停了的 ' + off.length + " 条</summary>" + off.map(card).join("") + "</details>" : "") :
+        '<p class="hint">还没有活动。点下面「＋ 新活动」写一条：比如新品、哪几个口味在打折、买几根送一根。</p>') +
+      '<button type="button" class="btn" id="pm-new">＋ 新活动</button>' + (L.some((x) => (x.imgs || []).length) ? '<p class="hint">点一张图 = 复制这张图，在聊天输入框里长按粘贴。</p>' : "");
+    openSheet("活动", html, null, () => {
+      $("sheet-save").hidden = true; const cl = $("sheet-form").querySelector("[data-close]"); if (cl) cl.textContent = "关闭";
+      promoThumbs($("sheet-form"));
+      for (const p of L) if ((p.imgs || []).length && !PFILES.has(p.id)) promoFiles(p).then((fs) => PFILES.set(p.id, fs)); // 先读好：分享要在点的那一下调用
+
+      sheetOn("click", (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        if (b.id === "pm-new") promoForm(null);
+        else if (b.dataset.pmedit) promoForm(b.dataset.pmedit);
+        else if (b.dataset.pmtext) promoCopyText(b.dataset.pmtext);
+        else if (b.dataset.pmshare) promoShare(b.dataset.pmshare);
+        else if (b.dataset.pcopy) promoCopyImg(b.dataset.pcopy);
+      });
+    }, { focus: false });
+  }
+  async function promoCopyText(id) {
+    const x = promoList().find((p) => p.id === id); if (!x || !x.text) return;
+    try { await navigator.clipboard.writeText(x.text); toast("已复制「" + (x.title || "活动") + "」的文字，去聊天里粘贴。"); }
+    catch (_) { toast("复制不了：在编辑里长按文字选中复制。"); }
+  }
+  /* 系统分享（iPhone：分享单 → Messenger → 选聊天）。要在点按钮的同一下调用 navigator.share，所以图片先读好 */
+  async function promoFiles(x) { const fs = []; let k = 0; for (const id of x.imgs || []) { const b = await PIMG.get(id); if (b) fs.push(new File([b], (x.title || "活动").replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 20) + "-" + (++k) + ".jpg", { type: b.type || "image/jpeg" })); } return fs; }
+  const PFILES = new Map();
+  async function promoShare(id) {
+    const x = promoList().find((p) => p.id === id); if (!x) return;
+    let files = PFILES.get(id);
+    if (!files) { files = await promoFiles(x); PFILES.set(id, files); }
+    if (!files.length) { toast("这几张图在另一台手机上，这台手机发不了。"); return; }
+    if (!navigator.share || !(navigator.canShare && navigator.canShare({ files }))) { toast("这个浏览器不能直接分享图片：点一张图复制，再去聊天里粘贴。"); return; }
+    try { await navigator.share({ files }); } catch (e) { if (e && e.name === "AbortError") return; toast("分享没成功：点一张图复制，再去聊天里粘贴。"); }
+  }
+  /* 复制一张图：iPhone 只认 PNG，而且要在点的那一下交出 ClipboardItem（里面放 Promise） */
+  function promoCopyImg(id) {
+    const png = PIMG.get(id).then((b) => { if (!b) throw new Error("no"); return createImageBitmap(b); }).then((bmp) => { const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0); return new Promise((res, rej) => c.toBlob((x) => (x ? res(x) : rej(new Error("png"))), "image/png")); });
+    try {
+      if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) throw new Error("no clipboard");
+      navigator.clipboard.write([new ClipboardItem({ "image/png": png })]).then(() => toast("图片已复制，在聊天输入框里长按粘贴。"), () => toast("复制不了这张图：用「发图片」分享出去。"));
+    } catch (_) { toast("复制不了这张图：用「发图片」分享出去。"); }
+  }
+  function promoForm(id) {
+    const L = promoList(), x = id ? L.find((p) => p.id === id) : null;
+    let imgs = x && Array.isArray(x.imgs) ? x.imgs.slice() : [];
+    const fresh = new Map(); // 这次新加、还没保存的图：编号 → Blob
+    const html = '<div class="field"><label for="pm-title">标题（自己看的）</label><input id="pm-title" value="' + esc(x ? x.title || "" : "") + '" placeholder="例如 Storm 新品 / 买三送一"></div>' +
+      '<div class="field"><label for="pm-text">文字（复制给客人的，全部自己写）</label><textarea id="pm-text" rows="8" placeholder="例如：&#10;🔥 This week: Storm \$90&#10;Hot: Berry Bliss, Red Energy&#10;Buy 3 get 1 free">' + esc(x ? x.text || "" : "") + "</textarea></div>" +
+      '<div class="field"><span class="lbl">图片（只存在这台手机）</span><div class="pm-imgs" id="pm-imgs"></div><p class="hint pm-miss" id="pm-miss" hidden></p>' +
+        '<div class="row-actions"><label class="btn small pm-add">＋ 加图片<input type="file" id="pm-file" accept="image/*" multiple hidden></label><button type="button" class="btn small ghost" id="pm-paste">粘贴图片</button></div></div>' +
+      '<label class="check"><input type="checkbox" id="pm-on"' + (!x || x.on !== false ? " checked" : "") + "><span>在用（停了的收在下面，不删）</span></label>" +
+      (x ? '<button type="button" class="btn ghost danger small" id="pm-del">删掉这条活动</button>' : "");
+    const paint = async () => {
+      const box = $("pm-imgs"); if (!box) return;
+      box.innerHTML = imgs.map((k, i) => '<div class="pm-img ed" data-pthumb><i data-pimg="' + esc(k) + '"></i><button type="button" class="pm-x" data-pmrm="' + i + '" aria-label="去掉这张">×</button></div>').join("");
+      for (const el of box.querySelectorAll("[data-pimg]")) { const k = el.dataset.pimg, b = fresh.get(k); const u = b ? (PURL.get(k) || (PURL.set(k, URL.createObjectURL(b)), PURL.get(k))) : await promoUrl(k); if (u) { el.style.backgroundImage = 'url("' + u + '")'; el.classList.add("ok"); } }
+      let miss = 0; for (const k of imgs) if (!fresh.has(k) && !(await PIMG.get(k))) miss++;
+      const m = $("pm-miss"); if (m) { m.hidden = !miss; m.textContent = miss ? miss + " 张图在另一台手机上，这里看不到（保存不会删掉它们）" : ""; }
+    };
+    const add = async (blobs) => { for (const f of blobs) { const b = await shrink(f), k = rid("pi"); fresh.set(k, b); imgs.push(k); } paint(); };
+    openSheet(x ? "改活动" : "新活动", html, async () => {
+      needDb();
+      const title = $("pm-title").value.trim(), text = $("pm-text").value.replace(/\s+$/, "");
+      if (!title && !text && !imgs.length) throw userError("写点文字或者加张图。");
+      for (const [k, b] of fresh) if (imgs.includes(k)) { try { await PIMG.put(k, b); } catch (e) { throw userError("图片存不进这台手机（" + ((e && e.message) || e) + "）。"); } }
+      const gone = x && Array.isArray(x.imgs) ? x.imgs.filter((k) => !imgs.includes(k)) : [];
+      const me = { id: x ? x.id : rid("pm"), title, text, imgs, on: $("pm-on").checked, at: new Date().toISOString() };
+      const list = x ? L.map((p) => (p.id === x.id ? me : p)) : [me].concat(L);
+      await promoSave(list);
+      for (const k of gone) PIMG.del(k);
+      PFILES.delete(me.id); setTimeout(promoBoard, 0);
+      return (x ? "改好了：" : "加了一条活动：") + (title || "（没写标题）") + "。";
+    }, () => {
+      paint();
+      $("pm-file").addEventListener("change", (e) => { const fs = Array.from(e.target.files || []); e.target.value = ""; if (fs.length) add(fs); });
+      $("pm-paste").addEventListener("click", async () => {
+        try { const items = await navigator.clipboard.read(); const bs = []; for (const it of items) { const t = it.types.find((y) => y.startsWith("image/")); if (t) bs.push(await it.getType(t)); }
+          if (bs.length) add(bs); else toast("剪贴板里没有图片：先在相册里「拷贝」图片。"); }
+        catch (_) { toast("读不到剪贴板里的图片：用「＋ 加图片」从相册选。"); }
+      });
+      sheetOn("click", (e) => { const r = e.target.closest("[data-pmrm]"); if (r) { imgs.splice(Number(r.dataset.pmrm), 1); paint(); } });
+      const del = $("pm-del"); if (del) del.addEventListener("click", async () => {
+        if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "确定删掉？再点一下"; setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = "删掉这条活动"; } }, 4000); return; }
+        try { await promoSave(promoList().filter((p) => p.id !== x.id)); for (const k of x.imgs || []) PIMG.del(k); closeSheet(); toast("删掉了：" + (x.title || "活动")); setTimeout(promoBoard, 0); } catch (e) { toast(e.userMsg || errText(e)); }
+      });
+    }, { focus: false });
+  }
+  $("hd-promo").addEventListener("click", () => { if (!S.loaded && !S.promos) { toast("数据还没读完，稍等。"); return; } promoBoard(); });
   $("cf-edit").addEventListener("click", copyFmtForm);
   /* 设置页那一行：现在的格式一句话 */
   function cfSum() {
-    const f = copyFmt(), on = [f.series && "【系列】标题", f.price && "价钱", f.fruits && "水果", f.cn && "中文名"].filter(Boolean), al = Object.entries(f.alias).filter(([k, v]) => v && v !== k);
+    const f = copyFmt(), on = [f.series && "【系列】标题", f.price && "价钱", f.fruits && "括号说明", f.cn && "中文名"].filter(Boolean), al = Object.entries(f.alias).filter(([k, v]) => v && v !== k);
     $("cf-sum").textContent = "写：" + (on.join("、") || "只有口味") + (f.head.trim() ? "；开头「" + f.head.trim() + "」" : "") + (f.foot.trim() ? "；结尾「" + f.foot.trim() + "」" : "") + (al.length ? "；" + al.map(([k, v]) => k + " 叫 " + v).join("、") : "");
   }
   cfSum();
@@ -5938,10 +6098,49 @@ details.restock > summary::-webkit-details-marker { display: none; }
       sheetOn("click", (e) => { if (followUpClick(e)) return; const b = e.target.closest("button"); if (b) custAct(b); });
     }, { focus: false });
   }
+  /* 改客户名字（2026-12-02 Bowen：早期只记了名字开头，重名的很多，要改回全名）。
+     客户是按订单上的名字认的（custId = 名字小写），所以改名 = 把勾上的那几单的 customer 改掉；
+     不是同一个人的单子取消勾选（一个名字底下可能是几个人）。全部改了：资料、要找的记录一起搬过去；新名字已经有这个人 → 合并 */
+  const renName = () => ($("f-cname") ? $("f-cname").value : "").trim().replace(/\s+/g, " ");
+  function renPaint(c) {
+    const box = $("f-cren"), nn = renName();
+    if (!nn || nn === c.name) { box.hidden = true; box.innerHTML = ""; return; }
+    const keep = new Set(Array.from(box.querySelectorAll("[data-ren]")).filter((x) => !x.checked).map((x) => x.dataset.ren));
+    const t = customerBook().find((x) => x.id === custId(nn) && x.id !== c.id);
+    box.hidden = false;
+    box.innerHTML = (t ? '<p class="hint ren-merge">已经有 <b>' + esc(t.name) + "</b>（" + (t.orders.length ? t.orders.length + " 单，上次 " + fmtD(t.last) : "没有单") + "）：会合并成一个客户。</p>" : "") +
+      (c.orders.length ? '<div class="field"><span class="lbl">哪几单是这个人的（不是的取消勾选，那几单还是「' + esc(c.name) + "」）</span>" +
+        c.orders.map((o) => '<label class="check ren-o"><input type="checkbox" data-ren="' + esc(o.id) + '"' + (keep.has(o.id) ? "" : " checked") + "><span>" + fmtD(o.date) + (isReserved(o) ? " · 预定" : "") + " · " + esc(linesText(o) || "只收配送费") +
+          (orderTotal(o) != null ? " · " + money(orderTotal(o)) : "") + (o.place ? " · " + esc(o.place) : "") + "</span></label>").join("") + "</div>" : "") +
+      '<p class="hint">全部勾上：资料、要找的记录一起改名' + (t ? "、并到 " + esc(t.name) + " 那里" : "") + "。只勾几单：资料留在「" + esc(c.name) + "」。</p>";
+  }
+  async function renameCust(c, nn, sel, prof) {
+    const ids = new Set(sel), all = sel.length === c.orders.length;
+    if (c.orders.length && !sel.length) throw userError("勾一下哪几单是这个人的（一单都不是就把名字改回去）。");
+    for (const o of c.orders) if (ids.has(o.id)) await db.doc("orders/" + o.id).update({ customer: nn });
+    if (!all) { await db.collection("customers").doc(c.id).set(prof); return sel.length + " 单改成了 " + nn + "，剩下 " + (c.orders.length - sel.length) + " 单还是 " + c.name + "。"; }
+    for (const f of S.followups) if (f.kind !== "ask" && f.customer && custId(f.customer) === c.id) await db.doc("followups/" + f.id).update({ customer: nn });
+    const nid = custId(nn), t = S.customers.find((x) => x.id === nid && nid !== c.id) || null;
+    let doc = Object.assign({}, prof, { name: nn, key: normName(nn) });
+    if (t) { /* 合并：那个人自己的资料优先，没填的用这边的；备注两边都留 */
+      const tp = Object.assign({}, t); delete tp.id;
+      for (const [k, v] of Object.entries(tp)) if (v != null && v !== "" && k !== "note") doc[k] = v;
+      doc.name = nn; doc.key = normName(nn);
+      const notes = [tp.note, prof.note].filter(Boolean); doc.note = notes.length ? [...new Set(notes)].join(" / ") : null;
+      if (tp.created_at && prof.created_at) doc.created_at = tp.created_at < prof.created_at ? tp.created_at : prof.created_at;
+    }
+    await db.collection("customers").doc(nid).set(doc);
+    if (nid !== c.id && S.customers.some((x) => x.id === c.id)) await db.doc("customers/" + c.id).delete();
+    return (t ? "合并好了：" + c.name + " 的 " + sel.length + " 单并到 " + nn + "。" : "改好了：" + c.name + " → " + nn + (sel.length ? "（" + sel.length + " 单）" : "") + "。");
+  }
   function customerForm(id) {
     const c = customerBook().find((x) => x.id === id); if (!c) return;
     const p = c.p, v = (k, fb) => esc(p[k] != null ? p[k] : fb || "");
+    const sameFirst = customerBook().filter((x) => x.id !== c.id && normName(x.name).split(" ")[0] === normName(c.name).split(" ")[0]).sort((a, b) => (b.last || "").localeCompare(a.last || "")).slice(0, 8);
     openSheet("客户资料 · " + c.name,
+      '<div class="field"><label for="f-cname">名字</label><input id="f-cname" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" value="' + esc(c.name) + '">' +
+        (sameFirst.length ? '<div class="chips ren-same"><span class="lbl">名字一样开头的：</span>' + sameFirst.map((x) => '<button type="button" class="chip" data-ren-pick="' + esc(x.name) + '">' + esc(x.name) + "<small>" + (x.orders.length ? x.orders.length + " 单" : "没有单") + "</small></button>").join("") + "</div>" : "") + "</div>" +
+      '<div id="f-cren" hidden></div>' +
       '<div class="field"><label>客户类型</label><div class="chips" role="radiogroup" aria-label="客户类型"><label class="chip"><input type="radio" name="f-ctype" value="retail"' + (p.type === "wholesale" ? "" : " checked") + '> 零售</label><label class="chip"><input type="radio" name="f-ctype" value="wholesale"' + (p.type === "wholesale" ? " checked" : "") + "> 批发（记单时自动按盒报价）</label></div>" +
         '<label class="check"><input type="checkbox" id="f-cvip"' + (c.vip ? " checked" : "") + "><span>重点客户" + (c.autoVip ? "（一次买过 " + c.box + " 根）" : "") + "</span></label></div>" +
       (() => { const L = placeList(); if (c.place && !L.includes(c.place)) L.unshift(c.place);
@@ -5968,9 +6167,15 @@ details.restock > summary::-webkit-details-marker { display: none; }
         const vipC = $("f-cvip").checked, vip = vipC === (ty !== "wholesale" && c.box >= BOX_MIN) ? null : vipC; // 跟自动算的一样就不存（以后买了一盒自动变重点）
         const place = (document.querySelector('input[name="f-cplr"]:checked') || {}).value || null, call = readCall();
         if (every !== (p.every == null ? null : Number(p.every))) delete keep.next; // 节奏改了：按新的节奏重新算哪天提醒
-        await db.collection("customers").doc(c.id).set(Object.assign({ name: c.name, key: normName(c.name), type: ty, suburb: p.suburb || null, contact: val("f-ccontact") || null, note: val("f-cnote") || null, every, created_at: p.created_at || new Date().toISOString() }, keep, dropNulls({ vip, place, call })));
-        return "已保存 " + c.name + " 的资料。";
-      }, () => { $("f-every").addEventListener("change", () => { const n = $("f-everyn"); n.hidden = (document.querySelector('input[name="f-everyr"]:checked') || {}).value !== "n"; if (!n.hidden) n.focus(); }); });
+        const prof = Object.assign({ name: c.name, key: normName(c.name), type: ty, suburb: p.suburb || null, contact: val("f-ccontact") || null, note: val("f-cnote") || null, every, created_at: p.created_at || new Date().toISOString() }, keep, dropNulls({ vip, place, call }));
+        const nn = renName();
+        if (!nn) throw userError("名字不能空着。");
+        if (nn === c.name) { await db.collection("customers").doc(c.id).set(prof); return "已保存 " + c.name + " 的资料。"; }
+        return renameCust(c, nn, Array.from(document.querySelectorAll("#f-cren [data-ren]:checked")).map((x) => x.dataset.ren), prof);
+      }, () => {
+        const paint = () => renPaint(c); $("f-cname").addEventListener("input", paint);
+        sheetOn("click", (e) => { const b = e.target.closest("[data-ren-pick]"); if (b) { $("f-cname").value = b.dataset.renPick; paint(); } });
+        $("f-every").addEventListener("change", () => { const n = $("f-everyn"); n.hidden = (document.querySelector('input[name="f-everyr"]:checked') || {}).value !== "n"; if (!n.hidden) n.focus(); }); });
   }
   $("c-list").addEventListener("click", (e) => { const b = e.target.closest("[data-cu]"); if (b) custSheet(b.dataset.cu); });
   function custAct(b) {
@@ -6311,7 +6516,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     view = VIEWS[h] ? h : "inventory";
     try { localStorage.setItem("mk-view", view); } catch (_) {}
     for (const [k, [vid, nid]] of Object.entries(VIEWS)) { $(vid).hidden = k !== view; if (k === view) $(nid).setAttribute("aria-current", "page"); else $(nid).removeAttribute("aria-current"); }
-    $("view-title").textContent = VIEWS[view][2]; $("inv-copy").hidden = view !== "inventory"; $("hd-place").hidden = !["inventory", "customers", "reserve"].includes(view); $("hd-fu").hidden = view !== "customers";
+    $("view-title").textContent = VIEWS[view][2]; $("inv-copy").hidden = view !== "inventory"; $("hd-promo").hidden = view !== "inventory"; $("hd-place").hidden = !["inventory", "customers", "reserve"].includes(view); $("hd-fu").hidden = view !== "customers";
     render();
   }
   window.addEventListener("hashchange", route);
@@ -6555,6 +6760,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     /* 见面地点：本地没有 ≠ 没有（没网时别把上次的清空） */
     db.doc("meta/pprice").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.pprice = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
     db.doc("meta/copyfmt").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.copyfmt = s.exists ? s.data() || null : null; cfSum(); }, () => {});
+    db.doc("meta/promos").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.promos = s.exists ? s.data() || null : null; PFILES.clear(); if (!$("sheet").hidden && $("sheet-title").textContent === "活动") promoBoard(); }, () => {});
     db.doc("meta/places").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.places = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
     window.claude.use("downloads").then((d) => { downloads = d; $("xl-btn").disabled = !d; }).catch(() => { $("xl-btn").disabled = true; });
     mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null;
