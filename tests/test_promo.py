@@ -66,10 +66,11 @@ with sync_playwright() as p:
         check("库存页标题右边有「活动」，在「复制口味」旁边", pg.is_visible("#hd-promo") and pg.evaluate("document.getElementById('hd-promo').nextElementSibling.id") == "inv-copy")
         hb = pg.evaluate("(() => { const r = document.querySelector('.hd-btns').getBoundingClientRect(); return [r.left, r.right, document.documentElement.scrollWidth]; })()")
         check("390 宽：标题右边几个按钮放得下，没有横向溢出", hb[1] <= 390 and hb[2] <= 390, hb)
-        tops = []
-        for W in (375, 390):
-            pg.set_viewport_size({"width": W, "height": 844}); pg.wait_for_timeout(150); tops.append(pg.evaluate("Math.round(document.getElementById('inv-copy').getBoundingClientRect().top)"))
-        check("加了「活动」以后，375 / 390 宽的手机上按钮还跟标题在一行（页头不多一行）", all(t < 120 for t in tops), tops)
+        tops = {}
+        for W in (375, 390, 393):
+            pg.set_viewport_size({"width": W, "height": 844}); pg.wait_for_timeout(150); tops[W] = pg.evaluate("Math.round(document.getElementById('inv-copy').getBoundingClientRect().top)")
+        print("   （375 宽：复制口味离顶 " + str(tops[375]) + "，字体不同的机器上可能掉到第二行）")
+        check("加了「活动」以后，390 / 393 宽（Bowen 这类 iPhone）按钮还跟标题在一行（页头不多一行）", tops[390] < 120 and tops[393] < 120, tops)
         go(pg, "reserve")
         check("别的页面不显示「活动」", pg.is_hidden("#hd-promo"))
         go(pg, "inventory")

@@ -70,7 +70,7 @@ main { display: grid; gap: 24px; }
 
 .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 /* 复制口味：Bowen 打开 App 最常做的一件事，放在标题右边，一打开就点得到（以前在快速下单格子下面，要往下找） */
-.hd-btns .hd-copy { padding: 10px 9px; font-size: .9rem; } .hd-btns #inv-copy { padding: 10px 11px; } /* 2026-12-02 加了「活动」：四个按钮要在 375 / 390 宽的手机上跟标题排在一行（不然页头多一行、内容往下掉） */
+.hd-btns .hd-copy { padding: 10px 9px; font-size: .9rem; } .hd-btns #inv-copy { padding: 10px 11px; } @media (max-width: 385px) { .hd-btns .hd-copy { padding: 10px 7px; } .hd-btns #inv-copy { padding: 10px 9px; } } /* 2026-12-02 加了「活动」：四个按钮要在 375 / 390 宽的手机上跟标题排在一行（不然页头多一行、内容往下掉） */
 #sb-cols li[data-sbe] { cursor: pointer; }
 .cx-short { margin: 8px 0 2px; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .pm-c { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; background: var(--surface); }
