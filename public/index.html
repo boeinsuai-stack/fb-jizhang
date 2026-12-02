@@ -70,7 +70,7 @@ main { display: grid; gap: 24px; }
 
 .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 /* 复制口味：Bowen 打开 App 最常做的一件事，放在标题右边，一打开就点得到（以前在快速下单格子下面，要往下找） */
-.hd-copy { padding: 10px 16px; font-size: .95rem; }
+.hd-btns .hd-copy { padding: 10px 9px; font-size: .9rem; } .hd-btns #inv-copy { padding: 10px 11px; } /* 2026-12-02 加了「活动」：四个按钮要在 375 / 390 宽的手机上跟标题排在一行（不然页头多一行、内容往下掉） */
 #sb-cols li[data-sbe] { cursor: pointer; }
 .cx-short { margin: 8px 0 2px; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .pm-c { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; background: var(--surface); }
@@ -82,7 +82,7 @@ main { display: grid; gap: 24px; }
 .pm-img i { position: absolute; inset: 0; background: center / cover no-repeat; }
 .pm-x { position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; border-radius: 12px; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 16px; line-height: 24px; padding: 0; }
 .pm-add { cursor: pointer; } .pm-off summary { margin-top: 10px; color: var(--muted); font-size: .88rem; }
-.hd-btns { align-self: flex-end; margin: 34px 0 4px; display: flex; gap: 8px; } /* 右上角「中转站待更新 ↻」也能点：按钮往下让开（2026-11-21 Bowen：地点离它太近） */
+.hd-btns { align-self: flex-end; margin: 34px 0 4px; display: flex; gap: 4px; } /* 右上角「中转站待更新 ↻」也能点：按钮往下让开（2026-11-21 Bowen：地点离它太近） */
 .eyebrow { margin: 0 0 4px; font-size: .75rem; letter-spacing: .08em; color: var(--muted); }
 h1 { font-family: var(--font-display); font-weight: 700; font-size: 2.4rem; line-height: 1; margin: 0; letter-spacing: .01em; }
 /* 底部导航：手机单手就能换页，滑到哪都在 */
@@ -863,7 +863,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
 .td-strip a { flex: 1; display: flex; align-items: center; gap: 6px; padding: 7px 12px; font-size: .92rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: inherit; text-decoration: none; }
 .td-strip a b { color: var(--accent); } .td-strip a .pt-more { margin-left: auto; color: var(--muted); }
 /* 设置挪到标题右上角（底部导航换成 预定） */
-.hd-set { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--muted); border: 1px solid var(--line); background: var(--surface); }
+.hd-set { position: relative; display: grid; place-items: center; width: 36px; height: 40px; border-radius: 12px; color: var(--muted); border: 1px solid var(--line); background: var(--surface); }
 .hd-set svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .hd-set[aria-current="page"] { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
 .hd-set .nav-dot { top: 5px; right: 5px; }
