@@ -26,7 +26,7 @@
   **不要改回 CDN**：<script> 跨域加载是不透明响应，Service Worker 存不住，没网时 App 会空白
 - `public/sw.js`：安装时预存 App + vendor；**SHELL 里的文件（App 本身）先用存的**（2026-11-16，以前网络优先 3 秒超时，信号差白屏 3 秒 × 2）；带 `cache:"reload"/"no-store"` 的照旧走网络；其他本站文件网络优先 3 秒；vendor 缓存优先；字体先用缓存。
   新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版
-- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-02 线上 fb-app-v49）
+- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-03 线上 fb-app-v50）
 
 ## v2 数据结构：每件事只记一次（分支 v2，2026-11-10；上线 = 店主在设置页迁移后 meta/schema.version = 2）
 - `public/v2.js`：`migrate(旧各集合)` → v2；`project(v2)` → App 原来的样子（流水、支出、结账反向指针），**内存里现算，不存**；`createStore(db, getItems, onChange)` = 读写翻译层
@@ -534,7 +534,7 @@
 - **订货清单的规矩不能直接套到客人消息上**：第一版直接用 parseOrder，真实口味表盲测 1537 处没标猜的认错（上面写过的系列管下面几行、有一处写「盒」就全按盒）
 - 盲测 `node tests/parsesale_test.js [fixture]`（真实口味表 3000 份 13905 种：直接对 87%、猜的一点能换 10%、要点一下 3%、没标猜的认错 0）；界面 tests/test_paste_order.py。**还没用真实客人清单验过**
 
-## 客户改名字、记单标重点客户、口味括号说明、活动（feat-1202，2026-12-02 晚）
+## v50：客户改名字、记单标重点客户、口味括号说明、活动（feat-1202，2026-12-02 晚；12-03 00:37 Bowen「同步到app」）
 ### 客户改名字（Bowen：早期只记了名字开头，重名的很多，要改回全名；编辑客户资料没有改名字）
 - 客户是按订单上的名字认的（customerBook 按 custId(名字小写) 分组，customers 文档 id 也是 custId），没有单独的客户编号 → 改名 = 改订单的 customer
 - 客户资料（customerForm）最上面「名字」`#f-cname`；下面「名字一样开头的」`[data-ren-pick]`（同一个首词的别的客户，点了填进去 = 合并到他）
