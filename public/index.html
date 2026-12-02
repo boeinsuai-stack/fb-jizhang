@@ -72,6 +72,7 @@ main { display: grid; gap: 24px; }
 /* 复制口味：Bowen 打开 App 最常做的一件事，放在标题右边，一打开就点得到（以前在快速下单格子下面，要往下找） */
 .hd-copy { padding: 10px 16px; font-size: .95rem; }
 #sb-cols li[data-sbe] { cursor: pointer; }
+.cx-short { margin: 8px 0 2px; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .pm-c { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; background: var(--surface); }
 .pm-c + .pm-c, .pm-off .pm-c { margin-top: 10px; } .pm-c.off { opacity: .7; }
 .pm-h { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -1111,6 +1112,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     <section class="cx-find">
       <h2 class="cu-h">找客人</h2>
       <input id="cq" type="search" placeholder="打名字找客人" aria-label="找客人" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div class="chips cx-short" id="cx-short-w" hidden><button type="button" class="chip" id="cx-short" aria-pressed="false"></button></div>
       <div class="list" id="c-list"><div class="empty">正在读取…</div></div>
     </section>
   </main>
@@ -6031,7 +6033,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
   const custId = (name) => { const k = String(name == null ? "" : name); let v = CIDX.get(k); if (v === undefined) { v = "c_" + Array.from(normName(k)).map((ch) => (/[a-z0-9]/.test(ch) ? ch : "-" + ch.codePointAt(0).toString(16) + "-")).join(""); if (CIDX.size > 5000) CIDX.clear(); CIDX.set(k, v); } return v; };
   const daysAgo = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ""); if (!m) return null; const t = new Date(); return Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(+m[1], +m[2] - 1, +m[3])) / 864e5); };
   const agoText = (d) => { const n = daysAgo(d); return n == null ? "" : n <= 0 ? "今天" : n === 1 ? "昨天" : n + " 天前"; };
-  let custQuery = "";
+  let custQuery = "", custShort = (() => { try { return sessionStorage.getItem("mk-cx-short") === "1"; } catch (_) { return false; } })();
+  /* 只写了名字的（2026-12-02 Bowen：早期只记了名字开头，要一个个改回全名）：名字里没有空格的 */
+  const shortName = (n) => !/\s/.test(String(n || "").trim());
   const BOX_MIN = 8, BOX_EVERY = 14; // 一单 8 根以上算重点；没有自己的节奏的，买完两周后提醒（真实记录：用得最快的一天 0.5 根左右，一盒 3 周左右用完）
   function customerBook() {
     const P = {}; for (const p of S.customers) P[p.id] = p;
@@ -6059,15 +6063,18 @@ details.restock > summary::-webkit-details-marker { display: none; }
     if (!S.loaded) { $("c-list").innerHTML = '<div class="empty">正在读取…</div>'; return; }
     const all = customerBook(), ql = custQuery.trim().toLowerCase();
     const lastAct = (c) => [c.last || "", ((c.enq[0] || {}).created_at || "").slice(0, 10)].sort().pop();
-    let list = all.filter((c) => !ql || [c.name, c.suburb, c.place, c.p.contact, c.p.note, c.flavours.map((f) => f[0]).join(" ")].join(" ").toLowerCase().includes(ql));
+    const shortN = all.filter((c) => shortName(c.name) && c.orders.length).length, sh = custShort && shortN > 0;
+    $("cx-short-w").hidden = !shortN && !custShort; $("cx-short").setAttribute("aria-pressed", String(sh));
+    $("cx-short").textContent = sh ? "只写了名字的 · 还剩 " + shortN + " 个 ✕" : "只写了名字的 " + shortN + " 个 · 改成全名 ›";
+    let list = all.filter((c) => (!sh || (shortName(c.name) && c.orders.length)) && (!ql || [c.name, c.suburb, c.place, c.p.contact, c.p.note, c.flavours.map((f) => f[0]).join(" ")].join(" ").toLowerCase().includes(ql)));
     list.sort((a, b) => lastAct(b).localeCompare(lastAct(a)) || b.spent - a.spent);
-    const more = ql ? Math.max(0, list.length - 40) : Math.max(0, list.length - CX_RECENT);
-    list = list.slice(0, ql ? 40 : CX_RECENT);
-    if (!list.length) { $("c-list").innerHTML = '<div class="empty">' + (all.length ? "没找到。" : "还没有客户。记单时写上客户名字，这里就会出现。") + "</div>"; return; }
+    const cap = ql || sh ? 40 : CX_RECENT, more = Math.max(0, list.length - cap);
+    list = list.slice(0, cap);
+    if (!list.length) { $("c-list").innerHTML = '<div class="empty">' + (sh ? "都改成全名了。" : all.length ? "没找到。" : "还没有客户。记单时写上客户名字，这里就会出现。") + "</div>"; return; }
     $("c-list").innerHTML = list.map((c) => { const n = c.paid.length, cb = custBal(c.name);
       return '<button class="cx-c" type="button" data-cu="' + esc(c.id) + '"><b>' + esc(c.name) + "</b><span>" + esc([c.last ? "上次 " + fmtD(c.last) : "", n ? "买过 " + n + " 次" : c.enq.length ? "问过，还没成交" : ""].filter(Boolean).join(" · ")) + "</span>" +
         (c.resv.length ? '<span class="pill warn">有预定</span>' : "") + (cb.amt ? '<span class="pill ' + (cb.amt > 0 ? "warn" : "ok") + '">' + (cb.amt > 0 ? "少给你 " : "多给了 ") + money(Math.abs(cb.amt)) + "</span>" : "") + "<i>›</i></button>"; }).join("") +
-      (more ? '<p class="cx-none">' + (ql ? "还有 " + more + " 个，再多打几个字。" : "还有 " + more + " 个客户，打名字找。") + "</p>" : "");
+      (sh ? '<p class="cx-none">点名字 →「编辑资料」→ 最上面改名字；改好的自己从这里消失。' + (more ? "（先列最近的 40 个）" : "") + "</p>" : more ? '<p class="cx-none">' + (ql ? "还有 " + more + " 个，再多打几个字。" : "还有 " + more + " 个客户，打名字找。") + "</p>" : "");
   }
   /* 一个客人的资料：买过什么、记一单 / 记预定 / 记跟进 / 编辑资料（以前在客户列表里点开） */
   function custSheet(id) {
@@ -6193,6 +6200,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     else if (b.dataset.cuSale || b.dataset.cuResv) { const x = c(); if (x) saleForm([], !!b.dataset.cuResv, null, { customer: x.name, suburb: x.suburb, source: x.paid.length ? "回头客" : x.source }); }
   }
   $("cq").addEventListener("input", (e) => { custQuery = e.target.value; renderCustomers(); });
+  $("cx-short").addEventListener("click", () => { custShort = !custShort; try { sessionStorage.setItem("mk-cx-short", custShort ? "1" : "0"); } catch (_) {} renderCustomers(); });
 
   /* ---------- data health check: records that should move together but don't (no transactions, so a write can half-finish) ---------- */
   function healthIssues() {

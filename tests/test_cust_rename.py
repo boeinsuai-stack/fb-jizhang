@@ -72,6 +72,11 @@ with sync_playwright() as p:
         print("== " + mode)
         pg.goto(URL + "#customers"); pg.wait_for_selector("#c-list .cx-c", timeout=15000); pg.wait_for_timeout(300)
         m0 = money(pg)
+        # 0) 客户页「只写了名字的 N 个」：一个个改回全名用
+        check("找客人下面：「只写了名字的 3 个 · 改成全名」（ben/Ben 算一个、Zed、Amy）", "只写了名字的 3 个" in pg.inner_text("#cx-short"), pg.inner_text("#cx-short"))
+        pg.click("#cx-short"); pg.wait_for_timeout(200)
+        lst = pg.evaluate("[...document.querySelectorAll('#c-list .cx-c b')].map(b => b.textContent)")
+        check("点了只列只写了名字的（有单的），全名的 Ben Carter 不在里面", sorted(x.lower() for x in lst) == ["amy", "ben", "zed"], lst)
 
         # 1) ben（3 单，其中 o-b3 记成 Ben，大小写不同也是同一个名字）→ Ben Lowe，只改两单
         open_cust(pg, "ben")
@@ -93,6 +98,8 @@ with sync_playwright() as p:
         check("只改了几单：要找的记录还是 ben", pg.evaluate("window.__GM.S.followups.find(f => f.id === 'f-ben').customer") == "ben")
         bk = pg.evaluate("window.__GM.customerBook().map(c => c.name + ':' + c.orders.length).sort()")
         check("客户页：Ben Lowe 2 单、ben 1 单", "Ben Lowe:2" in bk and "ben:1" in bk, bk)
+        go(pg, "customers"); pg.fill("#cq", ""); pg.wait_for_timeout(250)
+        check("筛选还开着：「还剩 3 个」（ben 还剩 1 单，所以还在）", "还剩 3 个" in pg.inner_text("#cx-short"), pg.inner_text("#cx-short"))
 
         # 2) 剩下的 ben（1 单）其实是 Ben Carter：点候选 → 合并
         open_cust(pg, "ben")
@@ -108,6 +115,8 @@ with sync_playwright() as p:
         check("全部改了：要找的记录跟着改成 Ben Carter", pg.evaluate("window.__GM.S.followups.find(f => f.id === 'f-ben').customer") == "Ben Carter")
         bk = pg.evaluate("window.__GM.customerBook().map(c => c.name).sort()")
         check("客户页没有 ben 了", not any(n.lower() == "ben" for n in bk), bk)
+        go(pg, "customers"); pg.fill("#cq", ""); pg.wait_for_timeout(250)
+        check("改成全名的自己从筛选里消失：还剩 2 个", "还剩 2 个" in pg.inner_text("#cx-short") and "ben" not in [x.lower() for x in pg.evaluate("[...document.querySelectorAll('#c-list .cx-c b')].map(b => b.textContent)")], pg.inner_text("#cx-short"))
 
         # 3) 名字不能空；勾都取消 → 提示
         open_cust(pg, "Zed")

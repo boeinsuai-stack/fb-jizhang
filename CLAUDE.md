@@ -534,6 +534,30 @@
 - **订货清单的规矩不能直接套到客人消息上**：第一版直接用 parseOrder，真实口味表盲测 1537 处没标猜的认错（上面写过的系列管下面几行、有一处写「盒」就全按盒）
 - 盲测 `node tests/parsesale_test.js [fixture]`（真实口味表 3000 份 13905 种：直接对 87%、猜的一点能换 10%、要点一下 3%、没标猜的认错 0）；界面 tests/test_paste_order.py。**还没用真实客人清单验过**
 
+## 客户改名字、记单标重点客户、口味括号说明、活动（feat-1202，2026-12-02 晚）
+### 客户改名字（Bowen：早期只记了名字开头，重名的很多，要改回全名；编辑客户资料没有改名字）
+- 客户是按订单上的名字认的（customerBook 按 custId(名字小写) 分组，customers 文档 id 也是 custId），没有单独的客户编号 → 改名 = 改订单的 customer
+- 客户资料（customerForm）最上面「名字」`#f-cname`；下面「名字一样开头的」`[data-ren-pick]`（同一个首词的别的客户，点了填进去 = 合并到他）
+- 名字改了 → `#f-cren`（renPaint）列这个人的每一单（日期 · 口味 · 金额 · 地点，方便对着 Messenger 认人），默认全勾；**一个名字底下可能是几个人**，不是的取消勾选
+- `renameCust(c, nn, sel, prof)`：勾上的单 update customer；全部勾上 → 要找的记录（followups，kind 不是 ask）跟着改、资料搬到新 id（新名字已经有人 = 合并：那个人的字段优先、备注两边都留、created_at 取早的），删掉旧资料；只勾几单 → 资料留在旧名字，新名字不建资料
+- 真实数据（12-02）：231 个名字里 138 个只有一个词；19 个首名既有光名字又有全名（ben / Ben X / Ben Y …）
+- 客户页「找客人」下面 `#cx-short`「只写了名字的 N 个 · 改成全名 ›」：只列名字里没空格、有单的，最多 40 个，改好的自己消失（sessionStorage mk-cx-short）
+### 记单时标重点客户（Bowen：一开始就知道是重点客人，记预定那里没有按钮，要专门去客户页找）
+- `custNameHtml(o, vip)`：名字框下面 `#f-ocvip-w`「重点客户（以后要定期联系）」，写了名字才出现，带出他现在是不是（custByName().vip）；自己点过就不跟着名字变（data-touched）
+- 保存订单后 `vipCommit()`：点过、而且跟他现在的不一样才写资料（custPatch；跟自动算的一样就不存 vip，跟客户资料一个规矩）。记卖出 / 记预定 / 编辑预定 / 编辑订单都有；结算表单 `custNameHtml(o, false)` 不放
+### 口味括号说明（Bowen：不知道在哪编辑括号里的说明）
+- 字段还是 items.fruits（复制口味时写在名字后面括号里）；编辑香型那一格改叫「括号说明」，设置「复制口味的格式」选项叫「括号说明」并有「粘贴带括号的口味清单」`#cf-fr`
+- 以前要 库存 → 切到库存 → 管理香型 → 点开 → 编辑 才改得到；现在库存一览（`#sb-cols li[data-sbe]`）点口味 = itemForm，下面写「点口味可以改它」
+- **parseNew 认括号**（以前括号里的字并进名字：「Berry Bliss (Mixed Berries)」→ 新口味「Berry Bliss Mixed Berries」，Bowen 的 Storm 清单粘进去会多出 5 个重复口味）：括号里有英文、没中文 = fruits（括号里的逗号不拆）；只有中文的括号照旧当中文名。
+  返回多 `fruits`、`part`（名字的词全在某个已有口味里、差两个词以上、只有一个这样的口味 → 多半是写短了，界面默认不勾）。粘贴新口味：已有的括号不一样 → `[data-nffr]`「括号说明 → (…)」默认勾，保存 update fruits；新口味带 fruits
+- parsenew_test 盲测出题改成词顺序不同也算同一个（12-01 口味表 One 的 Blackberry Pomegranate Cherry vs Ali 的 Blackberry Cherry Pomegranate 以前被出成「新的」）
+### 活动（Bowen：推销的话术编好，每次点一下复制；能放图片、一键发到 Facebook）
+- 库存页标题右边「活动」`#hd-promo` → `promoBoard()`：好几条，每条 标题 / 文字（全部自己写，Bowen 选的，不自动算热卖）/ 图片 / 在用·停了（停了的收在「停了的 N 条」）；「复制文字」「发图片（N 张）」「编辑」；点一张图 = 复制这张图
+- 文字存 `meta/promos = {list:[{id, title, text, imgs:[图片编号], on, at}], at}`（两台手机一样；中转站跟着 meta 带上，镜像 mirror_shell 也抄）
+- **图片只存在加图的那台手机**（IndexedDB `fb-promo` / store `img`，Bowen 选的）：shrink 成 1600px JPEG；另一台手机写「N 张图在另一台手机上」、发不了；去掉 / 删掉活动时本机的图跟着删
+- 发图片 = `navigator.share({files})`（iPhone 分享单 → Messenger 选聊天）：要在点的那一下调用，所以打开活动页时先把图片读好（PFILES）；复制一张图 = `ClipboardItem({"image/png": Promise})`（iPhone 只认 PNG）；「粘贴图片」= clipboard.read()。**Facebook 不让 App 替你发消息**，所以没有自动发
+- 测试 `tests/test_cust_rename.py`（改名 / 合并 / 只改几单 / 筛选 / 重点客户，旧/新结构）、`tests/test_promo.py`（分享、剪贴板用 stub；另一台手机看不到图）、test_paste_flavors（括号）、parsenew_test（括号、part）
+
 ## 已知问题
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超
 - 一单的几条写入还不是一个 batch（中途关掉 App 理论上可能只存一半）—— v2 下一单只写一条源头，基本解决
