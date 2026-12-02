@@ -26,7 +26,7 @@
   **不要改回 CDN**：<script> 跨域加载是不透明响应，Service Worker 存不住，没网时 App 会空白
 - `public/sw.js`：安装时预存 App + vendor；**SHELL 里的文件（App 本身）先用存的**（2026-11-16，以前网络优先 3 秒超时，信号差白屏 3 秒 × 2）；带 `cache:"reload"/"no-store"` 的照旧走网络；其他本站文件网络优先 3 秒；vendor 缓存优先；字体先用缓存。
   新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版
-- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-11-25 线上 fb-app-v48）
+- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-02 线上 fb-app-v49）
 
 ## v2 数据结构：每件事只记一次（分支 v2，2026-11-10；上线 = 店主在设置页迁移后 meta/schema.version = 2）
 - `public/v2.js`：`migrate(旧各集合)` → v2；`project(v2)` → App 原来的样子（流水、支出、结账反向指针），**内存里现算，不存**；`createStore(db, getItems, onChange)` = 读写翻译层
@@ -510,6 +510,29 @@
   v47 的 vp-short 留着当后备（窗口给全了就自动取消）。Chrome 复现不了，test_today 只查规则生效；**还是没在真 iPhone 上验证**。另一条路（别人也用）：状态栏改成不透明（black / default），页面从状态栏下面开始
 - 谁记的小标签：v47 小圆里只写名字第一个字（「老」）→ 改成整个名字的小胶囊（「老婆」，最多 4.5 个字宽）
 - **复制口味又改回点一下就复制**（13:27 Bowen：v47 要点两下才复制出去；格式在别处设一次就行）：copyPlain 直接按 copyFmt() 复制；格式在 设置 →「复制口味的格式」（copyFmtForm：选项 + 开头结尾 + 系列叫法，下面实时显示复制出来的样子，保存写 meta/copyfmt；cfSum 那一行写现在的格式）
+
+## v49（2026-12-02 12:28 Bowen：全部同步到 App）
+### 合伙人往来按系列分开写（12-02 00:32 截图：一笔的口味连成一串看不清）
+- `lnArr` 每行多 `s`（系列）`f`（口味名）；订货行 `poLn`；`byDay` 合并时保留 s/f
+- `serLis(lines)`：系列一行 `.lg-sg`（这一组几根）+ 每个口味一行 `.lg-l.lg-f`（不带系列名）；没有 s 的照旧 `l.k`
+- 往来记录（renderPartnerPage）清单 `.lg-in` 放在 `.lg-wide`（grid-column 1/-1）占满整行；换货「我给 / 他给」各一组；对账单「明细 · 按日期」、预定、订货同样分组
+- **类名不能用 `lg-g`**（test_offset 用 lg-g 查「没有大色框」）。复制给合伙人的文字（statementText）没改。测试 tests/test_ser_lines.py
+### 打开更快（打开要等两三秒、不能马上复制口味、上面写「正在跟云端对」）
+- 12-01 真实数据（333 单 / 1058 流水）旧代码 CPU 4× 降速：一次 render 1 秒多（renderInventory 504 ms、renderFuResv 407、renderHealth 104、itemBy 线性查找 105、口味行每行 filter 全部流水）
+- render 只画眼前这一页；导航角标 / 库存页「交货 · 要找」/ 体检 / 名字 / 备份 / 库存模式那一半 → `later()` 小任务一件一件做（gen 计数，新 render 取消旧的）。
+  库存页拆 `renderInventory`（快速下单）+ `renderInvStock`（库存模式；下单模式时 invStockStale，切过去马上画）；预定页、设置页照旧顺带画库存页（test_v2_failsafe 用 sb-total 判断读完）
+- itemBy / avgCost 按数组建索引（S.items / S.moves 换了数组才重建）、custId 缓存、口味行流水只在点开时算
+- Firebase 读完跟快照一样（SNAPF 逐个 JSON 比）→ `skipRender` 不整页重画；`rr()` 合成一拍一次
+- shim「正在跟云端对」有网时前 6 秒不显示（`window.__staleGrace` 测试可改）；`window.__fbRenderN` 测试用
+- 结果：4× 主线程卡住合计 1220 → 403 ms、最长一次 699 → 87 ms；8× 3083 → 1543 ms。**真 iPhone 上 Firebase 本地数据库启动那段没法在这里量**。测试 test_open_fast、test_fast_start（6 秒后才查提示）
+### 粘贴客人的清单一次下单（12-02 12:12：客人把口味清单发过来，要一键粘贴批量下单）
+- 库存页「下单」搜索框右边「粘贴清单」`#qo-paste` → `pasteOrderSheet()`：点开读剪贴板（iPhone 弹「粘贴」），读不到自己粘贴；边打边认
+- 识别 `FBParse.parseSale(text, items, {series, stock})`（orderparse.js）：去掉不在口味名里的聊天词（hi / mate / can / get / thanks…）、价钱（$60、60刀）、表情；`and` / `&` / `+` 当分隔；【系列】当系列行。
+  调 parseOrder 用 `inlineCtx: false`（一行里顺手写的系列只管这一行）、`unit: "pc"`（数字都是根数，写 box 才 ×10）、`keepSegs`（每段单独一行，猜的跟写明的同一款不合并、列出来让人点）
+- 没写系列、几个系列都有：别的系列名字一模一样（Chupa Strawberry = Storm）就用它；只有一个系列有货就先用它（标「猜的」，`alts` 一点换）；都有货 / 都没货 → unknown「点一下选是哪个」（根数带着）
+- 弹出页按系列分组，每行 − / ＋、剩几根 / 没货·差几根找合伙人拿 / 停售 / 没写根数按 1 / 猜的系列 + 换成别的系列 / 原文。「记预定」/「直接下单」= 换掉购物车、打开平常的记单表 saleForm
+- **订货清单的规矩不能直接套到客人消息上**：第一版直接用 parseOrder，真实口味表盲测 1537 处没标猜的认错（上面写过的系列管下面几行、有一处写「盒」就全按盒）
+- 盲测 `node tests/parsesale_test.js [fixture]`（真实口味表 3000 份 13905 种：直接对 87%、猜的一点能换 10%、要点一下 3%、没标猜的认错 0）；界面 tests/test_paste_order.py。**还没用真实客人清单验过**
 
 ## 已知问题
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超
