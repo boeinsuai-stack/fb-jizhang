@@ -43,6 +43,8 @@ run python3 tests/test_fifo_gap.py
 run python3 tests/test_copy_flavours.py
 run node tests/orderparse_test.js
 run node tests/parsenew_test.js
+run node tests/parsesale_test.js
+if [ -n "$F" ]; then run node tests/parsesale_test.js "$F"; fi
 run python3 tests/test_paste_flavors.py
 run python3 tests/test_stock_zero.py
 run python3 tests/test_rcv_stepper.py
@@ -50,6 +52,7 @@ run python3 tests/test_picker.py
 run python3 tests/test_by_tag.py
 run python3 tests/test_ser_lines.py
 run python3 tests/test_open_fast.py
+run python3 tests/test_paste_order.py
 run python3 tests/test_settle_partial.py
 run python3 tests/test_inv_mode.py
 run python3 tests/test_po_quick.py

@@ -395,6 +395,14 @@ label.chip:has(input:checked) { background: var(--accent-soft); color: var(--acc
 .qo-top { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
 .qo-top h2 { margin: 0; }
 #qo-q { background: var(--surface); }
+.qo-row { display: flex; gap: 8px; align-items: center; } .qo-row #qo-q { flex: 1; min-width: 0; } .qo-row .btn { flex: none; white-space: nowrap; }
+.ps-sum { margin: 10px 0 4px; font-size: .9rem; } .ps-sum b { font-variant-numeric: tabular-nums; }
+.ps-g { margin-top: 10px; } .ps-gh { display: flex; justify-content: space-between; font-size: .8rem; font-weight: 700; color: var(--muted); padding: 0 2px 4px; }
+.ps-r { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.ps-r .ps-n b { display: block; } .ps-r .ps-n small { color: var(--muted); }
+.ps-tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ps-alt { font-size: .78rem; padding: 3px 9px; }
+.ps-unk { margin-top: 12px; } .ps-unk .ps-raw { font-size: .9rem; } .ps-unk .ps-u { padding: 8px 0; border-top: 1px solid var(--line); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(106px, 1fr)); gap: 8px; }
 .tiles > .empty { grid-column: 1 / -1; border: 1px dashed var(--line); border-radius: 10px; }
 .tile { position: relative; min-width: 0; }
@@ -914,7 +922,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
           <button class="chip" type="button" data-qt="Ali" aria-pressed="false">Ali</button>
         </div>
       </div>
-      <input id="qo-q" type="search" placeholder="搜口味（英文、中文都行）" aria-label="搜口味">
+      <div class="qo-row"><input id="qo-q" type="search" placeholder="搜口味（英文、中文都行）" aria-label="搜口味"><button class="btn small" type="button" id="qo-paste">粘贴清单</button></div>
       <div class="tiles" id="qo-tiles"><div class="empty">正在读取…</div></div>
     </section>
     <section class="stockbox inv-stock" aria-label="库存一览">
@@ -5153,6 +5161,69 @@ details.restock > summary::-webkit-details-marker { display: none; }
   }
   setInvMode((() => { try { return sessionStorage.getItem(IM_KEY); } catch (_) { return ""; } })());
   $("inv-seg").addEventListener("click", (e) => { const b = e.target.closest("[data-im]"); if (b) { setInvMode(b.dataset.im); if (b.dataset.im === "stock" && invStockStale) { renderInvStock(); if (!STANDALONE) renderLog(); } window.scrollTo(0, 0); } });
+  /* 粘贴客人的口味清单，一次下单（2026-12-02 Bowen：客人要很多口味，把清单发过来，要一键粘贴批量下单）
+     识别用 FBParse.parseSale（夹聊天、价钱、and、没写系列都认）；同一个口味几个系列都有又没写系列：只有一个系列有货就先用它（标「猜的」，下面一点就换），
+     都有货 / 都没货就列出来让你点。认好了「记预定」/「直接下单」= 换掉购物车、打开平常的记单表（客户、价钱、找谁拿照旧在那里填） */
+  function pasteOrderSheet() {
+    const D = derive(), RV = reservedQty(), avail = (sku) => Math.max(0, (D.st[sku] || 0) - (RV[sku] || 0));
+    const pool = S.items.filter((i) => !isGeneric(i) && !/合伙人拿货|partner pickup/i.test((i.name || "") + " " + (i.variant || "")));
+    const stock = Object.fromEntries(pool.map((i) => [i.sku, avail(i.sku)]));
+    const price = (sku) => numOrNull((itemBy(sku) || {}).price_aud);
+    let sel = [], unk = [], timer = null; // sel: [{ sku, qty, noQty, assumed, alts, raw }]
+    const old = Object.values(cart).reduce((a, q) => a + q, 0);
+    const html = '<div class="field"><label for="f-ps">把客人发来的清单粘贴进来</label><textarea id="f-ps" rows="6" placeholder="例如：&#10;Hi mate can I get&#10;bar pro grape ice x2&#10;mango magic 1, peach ice 2&#10;（聊天的话、价钱、表情都没关系）"></textarea></div>' +
+      '<div id="f-psres"></div>' + (old ? '<p class="hint">购物车里原来的 ' + old + " 根会换成这份清单。</p>" : "");
+    const label = (sku) => { const i = itemBy(sku); return i ? enOf(i) : sku; };
+    const stTag = (l) => { const a = avail(l.sku), i = itemBy(l.sku);
+      return (i && i.status === "停售" ? '<span class="pill bad">停售</span>' : "") + (a >= l.qty ? '<span class="pill">剩 ' + a + "</span>" : '<span class="pill warn">' + (a ? "只剩 " + a + " · " : "没货 · ") + "差 " + (l.qty - a) + " 根找合伙人拿</span>"); };
+    const paint = () => {
+      const box = $("f-psres");
+      if (!$("f-ps").value.trim()) { box.innerHTML = ""; return; }
+      if (!sel.length && !unk.length) { box.innerHTML = '<p class="hint warn">没认出口味。一行写一个口味，最好带上系列（Bar Pro / Ali …）。</p>'; return; }
+      const n = sel.reduce((a, l) => a + l.qty, 0), priced = sel.every((l) => price(l.sku) != null), sum = sel.reduce((a, l) => a + l.qty * (price(l.sku) || 0), 0);
+      const short = sel.reduce((a, l) => a + Math.max(0, l.qty - avail(l.sku)), 0), guess = sel.filter((l) => l.assumed).length;
+      const groups = {}; sel.forEach((l, k) => { const sr = seriesOf(itemBy(l.sku)); (groups[sr] = groups[sr] || []).push([l, k]); });
+      box.innerHTML = '<p class="ps-sum">认出 <b>' + sel.length + "</b> 种 · <b>" + n + "</b> 根" + (priced ? " · " + money(sum) : "") +
+          (short ? ' · <span class="cb-pick">' + short + " 根找合伙人拿</span>" : "") + (guess ? ' · <span class="cb-pick">' + guess + " 种是猜的系列，看一眼</span>" : "") + (unk.length ? ' · <span class="cb-pick">' + unk.length + " 段没认出</span>" : "") + "</p>" +
+        Object.entries(groups).sort((a, b) => serRank(a[0]) - serRank(b[0])).map(([sr, ls]) => '<div class="ps-g"><div class="ps-gh"><span>' + esc(sr) + "</span><span>" + ls.reduce((a, [l]) => a + l.qty, 0) + " 根</span></div>" +
+          ls.map(([l, k]) => { const i = itemBy(l.sku);
+            return '<div class="ps-r" data-psk="' + k + '"><div class="ps-n"><b>' + esc(label(l.sku)) + "</b>" + (i && i.variant && i.name && i.name !== i.variant ? "<small>" + esc(i.name) + "</small>" : "") + "</div>" +
+              rcvStep("f-psq-" + k, label(l.sku), '<input id="f-psq-' + k + '" type="number" min="0" step="1" inputmode="numeric" value="' + l.qty + '" aria-label="' + esc(label(l.sku)) + ' 几根">') +
+              '<div class="ps-tags">' + stTag(l) + (l.noQty ? '<span class="pill warn">没写根数，按 1</span>' : "") +
+                (l.assumed ? '<span class="pill warn">猜的系列</span>' + (l.alts || []).map((a) => '<button type="button" class="chip ps-alt" data-psalt="' + k + '" data-sku="' + esc(a) + '">换成 ' + esc(seriesOf(itemBy(a))) + "（剩 " + avail(a) + "）</button>").join("") : "") +
+                '<small class="muted">原文：' + esc(l.raw) + "</small></div></div>"; }).join("") + "</div>").join("") +
+        (unk.length ? '<div class="ps-unk"><div class="ps-gh"><span>没认出 · 点一下选是哪个</span></div>' + unk.map((u, k) => '<div class="ps-u"><div class="ps-raw">' + esc(u.raw) + "</div>" +
+          (u.alts.length ? '<div class="ps-tags">' + u.alts.map((a) => '<button type="button" class="chip ps-alt" data-psu="' + k + '" data-sku="' + esc(a.sku) + '" data-q="' + a.qty + '">' + esc(seriesOf(itemBy(a.sku)) + " " + label(a.sku)) + " ×" + a.qty + "（剩 " + avail(a.sku) + "）</button>").join("") + "</div>"
+            : '<small class="muted">没有对得上的口味，用下单页的格子自己点。</small>') + "</div>").join("") + "</div>" : "");
+    };
+    const run = () => {
+      const r = window.FBParse ? FBParse.parseSale($("f-ps").value, pool.map((i) => ({ sku: i.sku, series: seriesOf(i), variant: i.variant, name: i.name, status: i.status })), { series: qoTab !== "live" ? qoTab : null, stock }) : { lines: [], unknown: [] };
+      sel = r.lines.map((l) => Object.assign({}, l)); unk = r.unknown.slice(); paint();
+    };
+    const addSel = (sku, qty) => { const x = sel.find((l) => l.sku === sku); if (x) { x.qty += qty; } else sel.push({ sku, qty, noQty: false, assumed: false, alts: [], raw: "" }); };
+    const take = () => {
+      if (!sel.some((l) => l.qty > 0)) throw userError($("f-ps").value.trim() ? "还没有认出的口味。没认出的点一下选是哪个，或者用格子自己点。" : "先把客人的清单粘贴进来。");
+      cartS = cart = {}; for (const l of sel) if (l.qty > 0) cart[l.sku] = (cart[l.sku] || 0) + l.qty; saveCart(); renderQuick(derive());
+      return cartLines();
+    };
+    openSheet("粘贴清单下单", html, async () => { const ls = take(); setTimeout(() => saleForm(ls, true, doneCart), 0); return ""; }, () => {
+      $("sheet-save").textContent = "记预定";
+      const direct = document.createElement("button"); direct.type = "button"; direct.className = "btn"; direct.id = "ps-sale"; direct.textContent = "直接下单";
+      $("sheet-save").insertAdjacentElement("beforebegin", direct);
+      direct.addEventListener("click", () => { try { const ls = take(); closeSheet(); saleForm(ls, false, doneCart); } catch (x) { const err = $("sheet-err"); err.textContent = (x && x.userMsg) || errText(x); err.hidden = false; } });
+      $("f-ps").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 200); });
+      sheetOn("click", (e) => {
+        const st = e.target.closest("[data-rstep]");
+        if (st && st.dataset.for.startsWith("f-psq-")) { const k = +st.dataset.for.slice(6), l = sel[k]; if (!l) return; l.qty = Math.max(0, l.qty + Number(st.dataset.rstep)); l.noQty = false; if (!l.qty) sel.splice(k, 1); paint(); return; }
+        const a = e.target.closest("[data-psalt]"); if (a) { const l = sel[+a.dataset.psalt]; if (!l) return; const was = l.sku; l.alts = l.alts.filter((x) => x !== a.dataset.sku).concat(was); l.sku = a.dataset.sku; l.assumed = false; const dup = sel.findIndex((y, j) => y !== l && y.sku === l.sku); if (dup >= 0) { sel[dup].qty += l.qty; sel.splice(sel.indexOf(l), 1); } paint(); return; }
+        const u = e.target.closest("[data-psu]"); if (u) { unk.splice(+u.dataset.psu, 1); addSel(u.dataset.sku, Number(u.dataset.q) || 1); paint(); }
+      });
+      sheetOn("change", (e) => { const t = e.target; if (!t.id || !t.id.startsWith("f-psq-")) return; const k = +t.id.slice(6), l = sel[k]; if (!l) return; l.qty = Math.max(0, Math.round(Number(t.value) || 0)); l.noQty = false; if (!l.qty) sel.splice(k, 1); paint(); });
+      // 一键：点开就读剪贴板（iPhone 会弹「粘贴」，点一下）；读不到就自己粘贴
+      try { if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then((t) => { if (t && t.trim() && !$("f-ps").value.trim()) { $("f-ps").value = t; run(); } }, () => {}); } catch (_) {}
+    }, { focus: false });
+  }
+  $("qo-paste").addEventListener("click", () => { if (!S.loaded) { toast("正在读取，一两秒后再点。"); return; } pasteOrderSheet(); });
   const doneCart = () => {
     if (view === "partner") { if (ptDir === "take") cartP = {}; else if (ptDir === "give") cartG = {}; else { cartXo = {}; cartXi = {}; ptSide = "o"; } saveCart(); renderPartnerPage(); return; }
     cartS = cart = {}; saveCart(); renderQuick(derive());

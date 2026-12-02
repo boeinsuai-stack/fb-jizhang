@@ -10,7 +10,8 @@
      这样定的标 assumed，界面上提醒确认；还是定不了的放 unknown
    parseOrder(text, items, opts) → { lines: [{ sku, qty, noQty, assumed, seg, boxes }], unknown: [原文片段], unit: "box"|"pc", bare: 有没有没写单位的数字 }
    （qty 一律是根数；boxes = 按盒写的那部分是几盒）
-   items = [{ sku, series, variant, name }]（不要放「合伙人拿货」这种占位口味） */
+   items = [{ sku, series, variant, name }]（不要放「合伙人拿货」这种占位口味）
+   parseSale：客人发来的清单（见下面） */
 (function (root) {
   const CJK = /[㐀-鿿]/;
   const WEAK = new Set(["ice", "iced", "blast", "mist", "bliss", "magic", "soda", "tea", "surge", "rush"]);
@@ -75,7 +76,7 @@
     opts = opts || {};
     const sers = [...new Set(items.map((i) => i.series).filter(Boolean))].map((sr) => ({ sr, t: enToks(sr) })).sort((a, b) => b.t.length - a.t.length);
     const findSer = (toks) => { for (const s of sers) for (let i = 0; i + s.t.length <= toks.length; i++) if (s.t.every((t, j) => toks[i + j] === t)) return { sr: s.sr, at: i, n: s.t.length }; return null; };
-    const segs = [], unknown = [];
+    const segs = [], unknown = [], unknownQ = [];
     let ctx = null, carry = null;
     const lines = String(text || "").replace(/\r/g, "").split("\n");
     for (const line of lines) {
@@ -94,7 +95,7 @@
           if (sr) ctx = sr; else if (qty != null) carry = { qty, unit };
           continue;
         }
-        if (sr) ctx = sr;
+        if (sr && opts.inlineCtx !== false) ctx = sr; // 客人清单（parseSale）：一行里顺手写的系列只管这一行，不管下面几行
         const q = qty != null ? { qty, unit } : carry; carry = null;
         segs.push({ seg: { toks, cjk: cj }, sr, ctx, qty: q ? q.qty : null, unit: q ? q.unit : null, raw: raw.trim() });
       }
@@ -124,15 +125,16 @@
       let m = first[k], assumed = false;
       // 没写系列、上文也没有：先在这段文字的主要系列里找（Bar Pro 清单里的「skittles」= Fruity Skittles）
       if (!g.sr && !g.ctx && major) { const mm = match(g.seg, inSer(major)); if (mm && mm !== "tie") { assumed = !(m && m !== "tie" && m.length === 1 && m[0].series === major); m = mm; } }
-      if (!m || m === "tie") { unknown.push(g.raw); return; }
+      if (!m || m === "tie") { unknown.push(g.raw); unknownQ.push({ raw: g.raw, qty: g.qty, unit: g.unit }); return; }
       let it = m[0];
       if (m.length > 1) { it = m.find((c) => c.series === (g.sr || g.ctx)) || m.find((c) => c.series === major) || m.find((c) => c.series === opts.series) || null; assumed = true; }
-      if (!it) { unknown.push(g.raw); return; }
+      if (!it) { unknown.push(g.raw); unknownQ.push({ raw: g.raw, qty: g.qty, unit: g.unit }); return; }
       const noQty = g.qty == null, n = noQty ? 1 : g.qty, byBox = (g.unit || unit) === "box", qty = byBox ? n * per : n;
-      if (!res[it.sku]) { res[it.sku] = { sku: it.sku, qty: 0, noQty: false, assumed: false, seg: g.raw, boxes: 0 }; order.push(it.sku); }
-      res[it.sku].qty += qty; if (byBox) res[it.sku].boxes += n; res[it.sku].noQty = res[it.sku].noQty || noQty; res[it.sku].assumed = res[it.sku].assumed || assumed;
+      const key = opts.keepSegs ? "#" + k : it.sku; // keepSegs：每一段单独一行（客人清单里猜的那段不能合进写明的那段）
+      if (!res[key]) { res[key] = { sku: it.sku, qty: 0, noQty: false, assumed: false, seg: g.raw, boxes: 0 }; order.push(key); }
+      res[key].qty += qty; if (byBox) res[key].boxes += n; res[key].noQty = res[key].noQty || noQty; res[key].assumed = res[key].assumed || assumed;
     });
-    return { lines: order.map((k) => res[k]).filter((l) => l.qty > 0), unknown, unit, bare };
+    return { lines: order.map((k) => res[k]).filter((l) => l.qty > 0), unknown, unknownQ, unit, bare, per };
   }
 
   /* 粘贴新口味（2026-11-28）：一段文字 → 要新增的口味 [{ series, variant, name, raw, have, like }]
@@ -192,6 +194,71 @@
     }
     return { list: out, skipped };
   }
-  const api = { parseOrder, parseNew };
+  /* 客人发来的口味清单（2026-12-02 Bowen：客人一次要很多口味，把清单发过来，要一键粘贴下单）
+     跟订货清单的区别：客人会夹聊天（Hi mate can I get… thanks）、价钱（他复制了你发的口味清单再改）、「and」连着写、
+     很少写系列 → 同一个口味好几个系列都有时，看哪个系列有货：只有一个系列有货就先用它（标「猜的」，可以一键换），都有或都没有就让你点。
+     parseSale(text, items, { series, stock }) → { lines: [{ sku, qty, noQty, assumed, raw, alts: [sku] }], unknown: [{ raw, alts: [{ sku, qty }] }] }
+     items 要带 status（停售的也认，界面上标出来）；stock = { sku: 现在能卖几根 } */
+  const SALE_STOP = ["hi", "hey", "hello", "hiya", "gday", "mate", "bro", "thanks", "thank", "thx", "ty", "cheers", "please", "pls", "plz", "can", "could", "would", "will",
+    "i", "id", "im", "ill", "get", "got", "like", "want", "need", "have", "take", "grab", "of", "the", "a", "an", "some", "also", "just", "for", "me", "us", "my",
+    "today", "tonight", "tmr", "tomorrow", "pickup", "pick", "up", "order", "yes", "yeah", "ok", "okay", "sure", "so", "these", "those", "this", "that", "them", "it", "pieces", "piece", "sticks", "stick", "flavours", "flavors", "flavour", "flavor", "is", "are", "do", "you", "still", "available", "left", "in", "stock"];
+  function parseSale(text, items, opts) {
+    opts = opts || {};
+    const stock = opts.stock || {}, avail = (sku) => Number(stock[sku]) || 0;
+    const vocab = new Set(); for (const it of items) for (const t of enToks([it.variant, it.series].join(" "))) vocab.add(t);
+    const stop = new Set(SALE_STOP.filter((w) => !vocab.has(w)));
+    const joiner = ["and", "n"].filter((w) => !vocab.has(w));
+    const clean = String(text || "").replace(/\r/g, "").split("\n").map((line) => {
+      let l = line.replace(/【([^】]+)】/g, " $1 ").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, " ")      // 表情
+        .replace(/\$\s*\d+(?:\.\d+)?/g, " ").replace(/\d+(?:\.\d+)?\s*(?:刀|块|元|aud|dollars?)\b/gi, " ") // 价钱
+        .replace(/[!?.~]+(?=\s|$)/g, " ");
+      for (const w of joiner) l = l.replace(new RegExp("\\s(?:" + w + "|&|\\+)\\s", "gi"), ", ");
+      l = l.replace(/[a-z’'`]+/gi, (w) => (stop.has(lower(w)) ? " " : w));
+      return /[a-z㐀-鿿]/i.test(l) ? l.replace(/\s+/g, " ").trim() : (/\d/.test(l) ? l.trim() : "");
+    }).join("\n");
+    const sers = [...new Set(items.map((i) => i.series).filter(Boolean))];
+    const inSer = (sr) => items.filter((i) => i.series === sr);
+    const by = Object.fromEntries(items.map((i) => [i.sku, i]));
+    const serT = new Set(sers.flatMap((sr) => enToks(sr)));
+    const segToks = (raw) => enToks(raw).filter((t) => !/^x?\d+(x|pcs?|bx)?$/.test(t) && !/^(x|pcs?|box|boxes|bx)$/.test(t) && !serT.has(t)).join(" ");
+    const altsOf = (raw) => { // 这一段在每个系列里单独认一遍，认得出的都是候选
+      const out = [];
+      for (const sr of sers) { const r = parseOrder(raw, inSer(sr), {}); if (r.lines.length === 1 && !r.unknown.length) out.push({ sku: r.lines[0].sku, qty: r.lines[0].qty, noQty: r.lines[0].noQty }); }
+      return out;
+    };
+    const base = parseOrder(clean, items, { series: opts.series, inlineCtx: false, unit: "pc", keepSegs: true }); // 客人写的数字都是根数，写了 box 的才按盒
+    const lines = [], unknown = [], segs = [];
+    const add = (l) => segs.push(l);
+    for (const l of base.lines) {
+      const alts = l.assumed ? altsOf(l.seg).map((a) => a.sku).filter((k) => k !== l.sku) : [];
+      // 猜的系列这一款没货、别的系列只有一个有货 → 换成有货的那个（照样标猜的）
+      let sku = l.sku;
+      const bare = segToks(l.seg), exact = alts.filter((k) => enToks(by[k].variant).join(" ") === bare);
+      if (l.assumed && bare !== enToks(by[sku].variant).join(" ") && exact.length) {
+        // 猜的名字对不上、别的系列有一模一样的名字：「Chupa Strawberry」= Storm 那款，不是 Bar Pro 的 Chupa Chupa Strawberry
+        const ex = exact.length === 1 ? exact : exact.filter((k) => avail(k) > 0).length === 1 ? exact.filter((k) => avail(k) > 0) : null;
+        if (!ex) { unknown.push({ raw: l.seg, alts: exact.concat(alts.filter((k) => !exact.includes(k)), [sku]).map((k) => ({ sku: k, qty: l.qty, noQty: l.noQty })) }); continue; } // 好几个系列一模一样：让你点
+        alts.splice(alts.indexOf(ex[0]), 1, sku); sku = ex[0];
+      }
+      if (l.assumed && avail(sku) < 1) { const inS = alts.filter((k) => avail(k) > 0); if (inS.length === 1) { alts.splice(alts.indexOf(inS[0]), 1, sku); sku = inS[0]; } }
+      add({ sku, qty: l.qty, noQty: l.noQty, assumed: l.assumed, raw: l.seg, alts });
+    }
+    for (const { raw, qty, unit } of base.unknownQ) {
+      const n = qty == null ? null : (unit || base.unit) === "box" ? qty * base.per : qty;
+      const al = altsOf(raw).map((a) => (n == null ? a : Object.assign(a, { qty: n, noQty: false })));
+      const inS = al.filter((a) => avail(a.sku) > 0);
+      if (al.length && inS.length === 1) add({ sku: inS[0].sku, qty: inS[0].qty, noQty: inS[0].noQty, assumed: true, raw, alts: al.map((a) => a.sku).filter((k) => k !== inS[0].sku) });
+      else unknown.push({ raw, alts: al });
+    }
+    /* 同一个口味：一段写明了、另一段是猜的（「Skittles 1」猜成 Fruity Skittles，清单里又写了 Bar Pro Fruity Skittles）→ 猜的那段不合进去，列出来让你点 */
+    for (const l of segs) {
+      const sure = segs.some((y) => y !== l && y.sku === l.sku && !y.assumed);
+      if (l.assumed && sure) { unknown.push({ raw: l.raw, alts: [l.sku].concat(l.alts || []).map((k) => ({ sku: k, qty: l.qty, noQty: l.noQty })) }); continue; }
+      const x = lines.find((y) => y.sku === l.sku);
+      if (x) { x.qty += l.qty; x.noQty = x.noQty || l.noQty; x.assumed = x.assumed || l.assumed; x.alts = [...new Set(x.alts.concat(l.alts || []))]; } else lines.push(Object.assign({}, l, { alts: (l.alts || []).slice() }));
+    }
+    return { lines, unknown };
+  }
+  const api = { parseOrder, parseNew, parseSale };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.FBParse = api;
 })(typeof window !== "undefined" ? window : globalThis);
