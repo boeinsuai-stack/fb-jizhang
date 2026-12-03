@@ -81,7 +81,7 @@ main { display: grid; gap: 24px; }
 .pm-img { position: relative; width: 72px; height: 72px; border-radius: 8px; border: 1px solid var(--line); padding: 0; background: var(--bg); overflow: hidden; }
 .pm-img i { position: absolute; inset: 0; background: center / cover no-repeat; }
 .pm-x { position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; border-radius: 12px; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 16px; line-height: 24px; padding: 0; }
-.pm-add { cursor: pointer; } .pm-off summary { margin-top: 10px; color: var(--muted); font-size: .88rem; }
+.pm-add { cursor: pointer; } .pm-all { width: 100%; } .pm-off summary { margin-top: 10px; color: var(--muted); font-size: .88rem; }
 .hd-btns { align-self: flex-end; margin: 34px 0 4px; display: flex; gap: 4px; } /* 右上角「中转站待更新 ↻」也能点：按钮往下让开（2026-11-21 Bowen：地点离它太近） */
 .eyebrow { margin: 0 0 4px; font-size: .75rem; letter-spacing: .08em; color: var(--muted); }
 h1 { font-family: var(--font-display); font-weight: 700; font-size: 2.4rem; line-height: 1; margin: 0; letter-spacing: .01em; }
@@ -5685,10 +5685,10 @@ details.restock > summary::-webkit-details-marker { display: none; }
     return { get: (id) => run("readonly", (st) => st.get(id)).catch(() => null), put: (id, b) => run("readwrite", (st) => st.put(b, id)), del: (id) => run("readwrite", (st) => st.delete(id)).catch(() => {}) };
   })();
   const promoList = () => (S.promos && Array.isArray(S.promos.list) ? S.promos.list : []);
-  const PURL = new Map(); // 图片编号 → blob: 网址（这次打开里画过的不重读）
+  const PURL = new Map(), PLOCAL = new Set(), PKNOWN = new Set(); // 图片编号 → blob: 网址（这次打开里画过的不重读）；这台手机上有的 / 查过的图片编号
   async function promoUrl(id) { if (PURL.has(id)) return PURL.get(id); const b = await PIMG.get(id); const u = b ? URL.createObjectURL(b) : null; if (u) PURL.set(id, u); return u; }
   async function promoThumbs(root) {
-    for (const el of root.querySelectorAll("[data-pimg]")) { const u = await promoUrl(el.dataset.pimg); if (u) { el.style.backgroundImage = 'url("' + u + '")'; el.classList.add("ok"); } else (el.closest("[data-pthumb]") || el).hidden = true; }
+    for (const el of root.querySelectorAll("[data-pimg]")) { const u = await promoUrl(el.dataset.pimg); PKNOWN.add(el.dataset.pimg); if (u) { PLOCAL.add(el.dataset.pimg); el.style.backgroundImage = 'url("' + u + '")'; el.classList.add("ok"); } else (el.closest("[data-pthumb]") || el).hidden = true; }
     for (const box of root.querySelectorAll("[data-pmiss]")) { const ids = box.dataset.pmiss.split(",").filter(Boolean); let miss = 0; for (const id of ids) if (!(await PIMG.get(id))) miss++; box.hidden = !miss; box.textContent = miss ? miss + " 张图在另一台手机上（图片只存在加图的那台手机）" : ""; }
   }
   async function promoSave(list) { needDb(); await db.doc("meta/promos").set({ list, at: new Date().toISOString() }); S.promos = { list }; }
@@ -5698,12 +5698,13 @@ details.restock > summary::-webkit-details-marker { display: none; }
       return '<div class="pm-c' + (x.on === false ? " off" : "") + '"><div class="pm-h"><b>' + esc(x.title || "（没写标题）") + "</b>" + (x.on === false ? '<span class="pill">停了</span>' : "") + "</div>" +
         (x.text ? '<pre class="pm-t">' + esc(x.text) + "</pre>" : '<p class="hint">还没写文字。</p>') +
         (imgs.length ? '<div class="pm-imgs">' + imgs.map((id) => '<button type="button" class="pm-img" data-pthumb data-pcopy="' + esc(id) + '" aria-label="复制这张图"><i data-pimg="' + esc(id) + '"></i></button>').join("") + '</div><p class="hint pm-miss" data-pmiss="' + esc(imgs.join(",")) + '" hidden></p>' : "") +
-        '<div class="row-actions"><button type="button" class="btn small primary" data-pmtext="' + esc(x.id) + '"' + (x.text ? "" : " disabled") + ">复制文字</button>" +
+        (x.text && imgs.length ? '<button type="button" class="btn primary pm-all" data-pmall="' + esc(x.id) + '">一起复制（文字 + ' + imgs.length + " 张图）</button>" : "") +
+        '<div class="row-actions"><button type="button" class="btn small' + (x.text && imgs.length ? "" : " primary") + '" data-pmtext="' + esc(x.id) + '"' + (x.text ? "" : " disabled") + ">复制文字</button>" +
         (imgs.length ? '<button type="button" class="btn small" data-pmshare="' + esc(x.id) + '">发图片（' + imgs.length + " 张）</button>" : "") +
         '<button type="button" class="btn small ghost" data-pmedit="' + esc(x.id) + '">编辑</button></div></div>'; };
     const html = (L.length ? on.map(card).join("") + (off.length ? '<details class="pm-off"><summary>停了的 ' + off.length + " 条</summary>" + off.map(card).join("") + "</details>" : "") :
         '<p class="hint">还没有活动。点下面「＋ 新活动」写一条：比如新品、哪几个口味在打折、买几根送一根。</p>') +
-      '<button type="button" class="btn" id="pm-new">＋ 新活动</button>' + (L.some((x) => (x.imgs || []).length) ? '<p class="hint">点一张图 = 复制这张图，在聊天输入框里长按粘贴。</p>' : "");
+      '<button type="button" class="btn" id="pm-new">＋ 新活动</button>' + (L.some((x) => (x.imgs || []).length) ? '<p class="hint">「一起复制」= 文字和图片一次放进剪贴板，去聊天输入框长按「粘贴」。点一张图 = 只复制这张图。</p>' : "");
     openSheet("活动", html, null, () => {
       $("sheet-save").hidden = true; const cl = $("sheet-form").querySelector("[data-close]"); if (cl) cl.textContent = "关闭";
       promoThumbs($("sheet-form"));
@@ -5713,6 +5714,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
         const b = e.target.closest("button"); if (!b) return;
         if (b.id === "pm-new") promoForm(null);
         else if (b.dataset.pmedit) promoForm(b.dataset.pmedit);
+        else if (b.dataset.pmall) promoCopyAll(b.dataset.pmall);
         else if (b.dataset.pmtext) promoCopyText(b.dataset.pmtext);
         else if (b.dataset.pmshare) promoShare(b.dataset.pmshare);
         else if (b.dataset.pcopy) promoCopyImg(b.dataset.pcopy);
@@ -5733,15 +5735,38 @@ details.restock > summary::-webkit-details-marker { display: none; }
     if (!files) { files = await promoFiles(x); PFILES.set(id, files); }
     if (!files.length) { toast("这几张图在另一台手机上，这台手机发不了。"); return; }
     if (!navigator.share || !(navigator.canShare && navigator.canShare({ files }))) { toast("这个浏览器不能直接分享图片：点一张图复制，再去聊天里粘贴。"); return; }
-    try { await navigator.share({ files }); } catch (e) { if (e && e.name === "AbortError") return; toast("分享没成功：点一张图复制，再去聊天里粘贴。"); }
+    /* 文字也交给分享单：Facebook 政策（开发者政策 2.3）不许别的 App 预先填文字，Messenger 多半会扔掉；收下了就一次发完 */
+    try { await navigator.share(x.text ? { files, text: x.text } : { files }); } catch (e) { if (e && e.name === "AbortError") return; toast("分享没成功：点一张图复制，再去聊天里粘贴。"); }
   }
   /* 复制一张图：iPhone 只认 PNG，而且要在点的那一下交出 ClipboardItem（里面放 Promise） */
+  const pngOf = (id) => PIMG.get(id).then((b) => { if (!b) throw new Error("no"); return createImageBitmap(b); }).then((bmp) => { const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0); return new Promise((res, rej) => c.toBlob((x) => (x ? res(x) : rej(new Error("png"))), "image/png")); });
+  const canClip = () => !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write);
   function promoCopyImg(id) {
-    const png = PIMG.get(id).then((b) => { if (!b) throw new Error("no"); return createImageBitmap(b); }).then((bmp) => { const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0); return new Promise((res, rej) => c.toBlob((x) => (x ? res(x) : rej(new Error("png"))), "image/png")); });
     try {
-      if (!window.ClipboardItem || !navigator.clipboard || !navigator.clipboard.write) throw new Error("no clipboard");
-      navigator.clipboard.write([new ClipboardItem({ "image/png": png })]).then(() => toast("图片已复制，在聊天输入框里长按粘贴。"), () => toast("复制不了这张图：用「发图片」分享出去。"));
+      if (!canClip()) throw new Error("no clipboard");
+      navigator.clipboard.write([new ClipboardItem({ "image/png": pngOf(id) })]).then(() => toast("图片已复制，在聊天输入框里长按粘贴。"), () => toast("复制不了这张图：用「发图片」分享出去。"));
     } catch (_) { toast("复制不了这张图：用「发图片」分享出去。"); }
+  }
+  /* 一起复制（2026-12-03 Bowen：图片和文字能不能一起粘到聊天框）：一次往剪贴板放好几样——iPhone 支持（照片里拷贝几张图、到备忘录一次粘贴）。
+     文字放第一样：iOS 的 App 读剪贴板里的字（UIPasteboard.string）只看第一样；图片一张一样，都是 PNG。
+     Messenger 粘贴时收不收两样，查不到，要 Bowen 在手机上试。电脑上的 Chrome 一次只认一样 → 退成「文字 + 第一张图」放在同一样里，再不行只复制文字 */
+  function promoCopyAll(id) {
+    const x = promoList().find((p) => p.id === id); if (!x) return;
+    const all = Array.isArray(x.imgs) ? x.imgs : [], mine = all.filter((k) => PLOCAL.has(k) || !PKNOWN.has(k)); // 还没查过的先当有
+    const tb = () => new Blob([x.text || ""], { type: "text/plain" });
+    const fallText = (why) => navigator.clipboard.writeText(x.text || "").then(() => toast((why || "这台手机复制不了图片") + "：只复制了文字。"), () => toast("复制不了：在编辑里长按文字选中复制。"));
+    if (!canClip()) { fallText(); return; }
+    if (!mine.length) { fallText("图片在另一台手机上"); return; }
+    let items;
+    try { items = [new ClipboardItem({ "text/plain": tb() })].concat(mine.map((k) => new ClipboardItem({ "image/png": pngOf(k) }))); }
+    catch (_) { fallText(); return; }
+    const miss = all.length - mine.length;
+    navigator.clipboard.write(items).then(
+      () => toast("已复制：文字 + " + mine.length + " 张图" + (miss ? "（另外 " + miss + " 张在另一台手机上）" : "") + "。去聊天输入框长按「粘贴」。"),
+      () => {
+        try { navigator.clipboard.write([new ClipboardItem({ "text/plain": tb(), "image/png": pngOf(mine[0]) })]).then(() => toast("这台手机一次只能放一样：复制了文字 + 第一张图。"), () => fallText()); }
+        catch (_) { fallText(); }
+      });
   }
   function promoForm(id) {
     const L = promoList(), x = id ? L.find((p) => p.id === id) : null;

@@ -556,6 +556,10 @@
 - 文字存 `meta/promos = {list:[{id, title, text, imgs:[图片编号], on, at}], at}`（两台手机一样；中转站跟着 meta 带上，镜像 mirror_shell 也抄）
 - **图片只存在加图的那台手机**（IndexedDB `fb-promo` / store `img`，Bowen 选的）：shrink 成 1600px JPEG；另一台手机写「N 张图在另一台手机上」、发不了；去掉 / 删掉活动时本机的图跟着删
 - 发图片 = `navigator.share({files})`（iPhone 分享单 → Messenger 选聊天）：要在点的那一下调用，所以打开活动页时先把图片读好（PFILES）；复制一张图 = `ClipboardItem({"image/png": Promise})`（iPhone 只认 PNG）；「粘贴图片」= clipboard.read()。**Facebook 不让 App 替你发消息**，所以没有自动发
+- **一起复制**（feat-promo-both，2026-12-03 Bowen：图片和文字能不能一起粘到聊天框）：有字有图的活动最上面「一起复制（文字 + N 张图）」`data-pmall` → `promoCopyAll`：
+  一次 `clipboard.write([文字一样, 图1 PNG, 图2 PNG…])`（WebKit 支持一次写好几样，像照片里拷贝几张图）。**文字放第一样**：iOS App 读剪贴板的字（UIPasteboard.string）只看第一样。
+  不在这台手机的图跳过（PKNOWN 查过的 / PLOCAL 本机有的）；电脑 Chrome 一次只认一样 → 退成一样里放文字 + 第一张图；都不行只复制文字。
+  「发图片」的 navigator.share 也带上 text（Facebook 开发者政策 2.3 不许预填文字，Messenger 多半扔掉）。**Messenger 粘贴时收不收两样查不到，要 Bowen 在手机上试**；不行的退路：把文字印在图上（一张图）
 - 测试 `tests/test_cust_rename.py`（改名 / 合并 / 只改几单 / 筛选 / 重点客户，旧/新结构）、`tests/test_promo.py`（分享、剪贴板用 stub；另一台手机看不到图）、test_paste_flavors（括号）、parsenew_test（括号、part）
 
 ## 已知问题

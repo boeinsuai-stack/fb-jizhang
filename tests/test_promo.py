@@ -46,9 +46,11 @@ promos = lambda pg: pg.evaluate("(window.__GM.S.promos && window.__GM.S.promos.l
 idb_keys = lambda pg: pg.evaluate("""new Promise((res) => { const r = indexedDB.open('fb-promo', 1); r.onupgradeneeded = () => r.result.createObjectStore('img');
   r.onsuccess = () => { const t = r.result.transaction('img', 'readonly').objectStore('img').getAllKeys(); t.onsuccess = () => res(t.result); t.onerror = () => res(null); }; r.onerror = () => res(null); })""")
 # 分享：浏览器里没有 iPhone 的分享单，换成记下来交给它的文件
-SHARE_STUB = """window.__shared = []; navigator.canShare = (d) => !!(d && d.files && d.files.length); navigator.share = (d) => { window.__shared.push((d.files || []).map((f) => f.type + ':' + f.name)); return Promise.resolve(); };
-window.__clipImg = []; const _w = navigator.clipboard && navigator.clipboard.write && navigator.clipboard.write.bind(navigator.clipboard);
-navigator.clipboard.write = async (items) => { for (const it of items) for (const t of it.types) { const b = await it.getType(t); window.__clipImg.push(t + ':' + b.size); } };
+SHARE_STUB = """window.__shared = []; window.__sharedText = []; navigator.canShare = (d) => !!(d && d.files && d.files.length); navigator.share = (d) => { window.__shared.push((d.files || []).map((f) => f.type + ':' + f.name)); window.__sharedText.push(d.text || null); return Promise.resolve(); };
+window.__clipImg = []; window.__clipW = []; window.__clipMulti = true;
+/* 记下每次写剪贴板：每一样里有哪些类型（文字记内容，图片记大小）。__clipMulti = false 时照电脑 Chrome：一次只认一样 */
+navigator.clipboard.write = async (items) => { if (items.length > 1 && !window.__clipMulti) { window.__clipW.push('拒绝多样'); throw new DOMException('Support for multiple ClipboardItems is not implemented.', 'NotAllowedError'); }
+  const rec = []; for (const it of items) { const r = []; for (const t of it.types) { const b = await it.getType(t); window.__clipImg.push(t + ':' + b.size); r.push(t === 'text/plain' ? t + ':' + (await b.text()) : t + ':' + b.size); } rec.push(r); } window.__clipW.push(rec); };
 navigator.clipboard.read = async () => { const b = await (await fetch('/__nothing__').catch(() => null), Promise.resolve(window.__pasteBlob || null)); return b ? [{ types: [b.type], getType: async () => b }] : []; };"""
 
 with sync_playwright() as p:
@@ -105,12 +107,29 @@ with sync_playwright() as p:
         # 复制文字
         pg.click("#sheet-form [data-pmtext]"); pg.wait_for_timeout(300)
         check("「复制文字」：剪贴板里就是写的那段", pg.evaluate("navigator.clipboard.readText()") == TXT and "已复制" in pg.inner_text("#toast"))
-        # 发图片
+        # 一起复制（2026-12-03）：文字放第一样，后面每张图一样（PNG）
+        check("有字有图：最上面「一起复制（文字 + 2 张图）」", "一起复制（文字 + 2 张图）" in pg.inner_text("#sheet-form .pm-c"))
+        pg.evaluate("window.__clipW = []"); pg.click("#sheet-form [data-pmall]")
+        try: pg.wait_for_function("window.__clipW.length > 0", timeout=4000)
+        except Exception: pass
+        pg.wait_for_timeout(200); cw = pg.evaluate("window.__clipW")
+        ok = len(cw) == 1 and len(cw[0]) == 3 and cw[0][0] == ["text/plain:" + TXT] and all(len(r) == 1 and r[0].startswith("image/png:") for r in cw[0][1:])
+        check("「一起复制」：剪贴板一次放三样——第一样是文字，后面两样是图（PNG）", ok, cw)
+        check("一起复制的提示：写明文字 + 2 张图、去聊天输入框粘贴", "文字 + 2 张图" in pg.inner_text("#toast") and "粘贴" in pg.inner_text("#toast"), pg.inner_text("#toast"))
+        # 电脑 Chrome 这种一次只认一样的：退成「文字 + 第一张图」放同一样里
+        pg.evaluate("window.__clipW = []; window.__clipMulti = false"); pg.click("#sheet-form [data-pmall]")
+        try: pg.wait_for_function("window.__clipW.length > 1", timeout=4000)
+        except Exception: pass
+        pg.wait_for_timeout(300); cw = pg.evaluate("window.__clipW")
+        check("一次只能放一样的浏览器：退成一样里放文字 + 第一张图", len(cw) == 2 and cw[0] == "拒绝多样" and len(cw[1]) == 1 and sorted(t.split(":")[0] for t in cw[1][0]) == ["image/png", "text/plain"] and "一次只能放一样" in pg.inner_text("#toast"), [cw, pg.inner_text("#toast")])
+        pg.evaluate("window.__clipMulti = true")
+        # 发图片（文字也交给分享单）
         pg.click("#sheet-form [data-pmshare]"); pg.wait_for_timeout(400)
         sh = pg.evaluate("window.__shared")
         check("「发图片」：打开系统分享，交出 2 张 jpg", len(sh) == 1 and len(sh[0]) == 2 and all(x.startswith("image/jpeg:Storm") for x in sh[0]), sh)
+        check("「发图片」：文字也一起交给分享单（Messenger 收不收看它）", pg.evaluate("window.__sharedText") == [TXT], pg.evaluate("window.__sharedText"))
         # 点一张图 = 复制这张图（PNG）
-        pg.click("#sheet-form .pm-img >> nth=0")
+        pg.evaluate("window.__clipImg = []"); pg.click("#sheet-form .pm-img >> nth=0")
         try: pg.wait_for_function("window.__clipImg.length > 0", timeout=4000)
         except Exception: pass
         pg.wait_for_timeout(200); ci = pg.evaluate("window.__clipImg")
@@ -119,7 +138,7 @@ with sync_playwright() as p:
         # 第二条：只有文字；新的在上面
         pg.click("#pm-new"); pg.wait_for_selector("#pm-text"); pg.fill("#pm-title", "买三送一"); pg.fill("#pm-text", "Buy 3 get 1 free"); save(pg)
         titles = pg.evaluate("[...document.querySelectorAll('#sheet-form .pm-c .pm-h b')].map(b => b.textContent)")
-        check("第二条：新的在上面；只有文字的不出「发图片」", titles == ["买三送一", "Storm 新品"] and pg.locator("#sheet-form .pm-c").first.locator("[data-pmshare]").count() == 0, titles)
+        check("第二条：新的在上面；只有文字的不出「发图片」「一起复制」", titles == ["买三送一", "Storm 新品"] and pg.locator("#sheet-form .pm-c").first.locator("[data-pmshare], [data-pmall]").count() == 0, titles)
         # 停用
         pg.click('#sheet-form .pm-c:has(b:text-is("买三送一")) [data-pmedit]'); pg.wait_for_selector("#pm-on"); pg.uncheck("#pm-on"); save(pg)
         check("改成停了：收在「停了的 1 条」里，不删", "停了的 1 条" in pg.inner_text("#sheet-form") and len(promos(pg)) == 2 and [x["on"] for x in promos(pg)] == [False, True])
@@ -144,6 +163,8 @@ with sync_playwright() as p:
         check("另一台手机：图片看不到，写「1 张图在另一台手机上」", "1 张图在另一台手机上" in t2 and p2.locator("#sheet-form .pm-img:visible").count() == 0, t2[-200:])
         p2.click("#sheet-form [data-pmshare]"); p2.wait_for_timeout(300)
         check("另一台手机点「发图片」：提示发不了，不打开分享", p2.evaluate("window.__shared.length") == 0 and "另一台手机" in p2.inner_text("#toast"))
+        p2.click("#sheet-form [data-pmall]"); p2.wait_for_timeout(400)
+        check("另一台手机点「一起复制」：图在另一台手机上，只复制文字", p2.evaluate("navigator.clipboard.readText()") == L[1]["text"] and "另一台手机" in p2.inner_text("#toast") and "只复制了文字" in p2.inner_text("#toast"), p2.inner_text("#toast"))
         ctx2.close()
 
         # 删掉一条（点两下）
