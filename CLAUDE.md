@@ -26,7 +26,7 @@
   **不要改回 CDN**：<script> 跨域加载是不透明响应，Service Worker 存不住，没网时 App 会空白
 - `public/sw.js`：安装时预存 App + vendor；**SHELL 里的文件（App 本身）先用存的**（2026-11-16，以前网络优先 3 秒超时，信号差白屏 3 秒 × 2）；带 `cache:"reload"/"no-store"` 的照旧走网络；其他本站文件网络优先 3 秒；vendor 缓存优先；字体先用缓存。
   新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版
-- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-03 线上 fb-app-v50）
+- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-03 线上 fb-app-v51）
 
 ## v2 数据结构：每件事只记一次（分支 v2，2026-11-10；上线 = 店主在设置页迁移后 meta/schema.version = 2）
 - `public/v2.js`：`migrate(旧各集合)` → v2；`project(v2)` → App 原来的样子（流水、支出、结账反向指针），**内存里现算，不存**；`createStore(db, getItems, onChange)` = 读写翻译层
@@ -556,7 +556,7 @@
 - 文字存 `meta/promos = {list:[{id, title, text, imgs:[图片编号], on, at}], at}`（两台手机一样；中转站跟着 meta 带上，镜像 mirror_shell 也抄）
 - **图片只存在加图的那台手机**（IndexedDB `fb-promo` / store `img`，Bowen 选的）：shrink 成 1600px JPEG；另一台手机写「N 张图在另一台手机上」、发不了；去掉 / 删掉活动时本机的图跟着删
 - 发图片 = `navigator.share({files})`（iPhone 分享单 → Messenger 选聊天）：要在点的那一下调用，所以打开活动页时先把图片读好（PFILES）；复制一张图 = `ClipboardItem({"image/png": Promise})`（iPhone 只认 PNG）；「粘贴图片」= clipboard.read()。**Facebook 不让 App 替你发消息**，所以没有自动发
-- **一起复制**（feat-promo-both，2026-12-03 Bowen：图片和文字能不能一起粘到聊天框）：有字有图的活动最上面「一起复制（文字 + N 张图）」`data-pmall` → `promoCopyAll`：
+- **一起复制**（v51，feat-promo-both，2026-12-03 Bowen：图片和文字能不能一起粘到聊天框）：有字有图的活动最上面「一起复制（文字 + N 张图）」`data-pmall` → `promoCopyAll`：
   一次 `clipboard.write([文字一样, 图1 PNG, 图2 PNG…])`（WebKit 支持一次写好几样，像照片里拷贝几张图）。**文字放第一样**：iOS App 读剪贴板的字（UIPasteboard.string）只看第一样。
   不在这台手机的图跳过（PKNOWN 查过的 / PLOCAL 本机有的）；电脑 Chrome 一次只认一样 → 退成一样里放文字 + 第一张图；都不行只复制文字。
   「发图片」的 navigator.share 也带上 text（Facebook 开发者政策 2.3 不许预填文字，Messenger 多半扔掉）。**Messenger 粘贴时收不收两样查不到，要 Bowen 在手机上试**；不行的退路：把文字印在图上（一张图）
