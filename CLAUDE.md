@@ -562,6 +562,15 @@
   「发图片」的 navigator.share 也带上 text（Facebook 开发者政策 2.3 不许预填文字，Messenger 多半扔掉）。**Messenger 粘贴时收不收两样查不到，要 Bowen 在手机上试**；不行的退路：把文字印在图上（一张图）
 - 测试 `tests/test_cust_rename.py`（改名 / 合并 / 只改几单 / 筛选 / 重点客户，旧/新结构）、`tests/test_promo.py`（分享、剪贴板用 stub；另一台手机看不到图）、test_paste_flavors（括号）、parsenew_test（括号、part）
 
+## 复制口味的格式、活动存在这台手机（fix-copyfmt-cache，2026-12-04）
+- Bowen：粘贴一点都不稳定——写了系列标题、开头一行、最后一行，切换 App 回来点复制，有时候没有这些。
+- 原因：v49 起打开先用快照（fb-snap）马上能复制，可快照只有账本那几类；格式 meta/copyfmt（活动 meta/promos 也一样）要等 Firebase 读完才到，这几秒里点复制 = 默认格式（没有开头结尾），活动显示「还没有活动」。
+  测试复现：旧代码 4/12（第二次打开时让 meta/copyfmt 晚 4 秒到，马上点复制）
+- 现在：Firebase 每次给到（或这台手机自己改了）就存进 localStorage `fb-meta:<uid>`（`metaGot(k)`，META_C = copyfmt、promos），打开时同步读出来（`metaKnown`）。
+  key 每次现取 fb-last-user（`metaKeyNow`），快照的 snapKey 是脚本开头定死的、第一次登录那次不存。
+- 这台手机从没读到过格式（新手机 / 清过数据）：`copyPlain` 先交一个 `ClipboardItem({"text/plain": Promise})`（iPhone 要在点的那一下交剪贴板），`fmtReady()` 等格式到了再填内容（最多 8 秒，到不了按默认并提示）
+- tests/mockfb.js 的 `__MOCK_SLOW` 现在也认文档路径（如 "meta/copyfmt"）。测试 `tests/test_copyfmt_cache.py` 12/12（旧/新结构）
+
 ## 已知问题
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超
 - 一单的几条写入还不是一个 batch（中途关掉 App 理论上可能只存一半）—— v2 下一单只写一条源头，基本解决

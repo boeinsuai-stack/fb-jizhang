@@ -118,8 +118,8 @@
     let opts = {}; if (a[0] && typeof a[0] === "object" && !a[0].next) opts = a.shift();
     const cb = a[0], err = a[1];
     const l = Object.assign({ cb, err, seen: new Map(), cacheOnly: opts.source === "cache" }, spec);
-    // __MOCK_SLOW = { 集合: 毫秒 }：这个集合第一次给结果要等这么久（模拟手机上几类记录先后读出来）
-    const slow = ((window.__MOCK_SLOW || {})[spec.q ? spec.q.c : ""]) || 0; if (slow) l.holdUntil = Date.now() + slow;
+    // __MOCK_SLOW = { 集合 或 文档路径（如 "meta/copyfmt"）: 毫秒 }：第一次给结果要等这么久（模拟手机上几类记录先后读出来）
+    const slow = ((window.__MOCK_SLOW || {})[spec.q ? spec.q.c : spec.doc]) || 0; if (slow) l.holdUntil = Date.now() + slow;
     listeners.push(l); setTimeout(() => { l.holdUntil = 0; if (!l.off) deliver(l); }, slow);
     return () => { l.off = true; };
   }

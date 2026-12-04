@@ -5608,8 +5608,15 @@ details.restock > summary::-webkit-details-marker { display: none; }
      格式在 设置 →「复制口味的格式」（copyFmtForm） */
   async function copyPlain() {
     if (!S.loaded) { toast("数据还没读完，稍等再复制。"); return; } // 读到一半复制出来的数字不对（2026-11-16）
-    const { text, n } = plainFlavours();
+    let { text, n } = plainFlavours();
     if (!n) { toast("现在没有能卖的口味。"); return; }
+    if (!metaKnown.copyfmt && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      /* 这台手机还没读到过「复制口味的格式」：iPhone 要在点的那一下交出剪贴板，所以先交一个「等格式到了再填」的（ClipboardItem 里放 Promise） */
+      let late = false;
+      const body = fmtReady().then((ok) => { late = !ok; const r = plainFlavours(); text = r.text; n = r.n; return new Blob([r.text], { type: "text/plain" }); });
+      try { await navigator.clipboard.write([new ClipboardItem({ "text/plain": body })]); toast(late ? "复制口味的格式还没读到（没网？），这次按默认格式复制了 " + n + " 个口味。" : "已复制 " + n + " 个能卖的口味。"); return; }
+      catch (_) { await body.catch(() => {}); }
+    }
     try { await navigator.clipboard.writeText(text); toast("已复制 " + n + " 个能卖的口味。"); }
     catch (_) {
       openSheet("复制口味", '<div class="field"><label for="c-text">浏览器不让自动复制，长按选中复制</label><textarea id="c-text" class="cf-text" rows="6"></textarea></div>', async () => {
@@ -5631,7 +5638,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       return { head: $("cf-head").value, foot: $("cf-foot").value, series: $("cf-series").checked, price: $("cf-price").checked, fruits: $("cf-fruits").checked, cn: $("cf-cn").checked, alias: a }; };
     openSheet("复制口味的格式", html, async () => {
       needDb(); const nf = read();
-      await db.doc("meta/copyfmt").set(Object.assign({}, nf, { at: new Date().toISOString() })); S.copyfmt = nf; cfSum(); // 两台手机一样
+      await db.doc("meta/copyfmt").set(Object.assign({}, nf, { at: new Date().toISOString() })); S.copyfmt = nf; metaGot("copyfmt"); cfSum(); // 两台手机一样
       return "格式存好了，以后点「复制口味」就照这个。";
     }, () => {
       const fill = () => { $("cf-prev").textContent = plainFlavours(read()).text || "（现在没有能卖的口味）"; };
@@ -5691,7 +5698,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     for (const el of root.querySelectorAll("[data-pimg]")) { const u = await promoUrl(el.dataset.pimg); PKNOWN.add(el.dataset.pimg); if (u) { PLOCAL.add(el.dataset.pimg); el.style.backgroundImage = 'url("' + u + '")'; el.classList.add("ok"); } else (el.closest("[data-pthumb]") || el).hidden = true; }
     for (const box of root.querySelectorAll("[data-pmiss]")) { const ids = box.dataset.pmiss.split(",").filter(Boolean); let miss = 0; for (const id of ids) if (!(await PIMG.get(id))) miss++; box.hidden = !miss; box.textContent = miss ? miss + " 张图在另一台手机上（图片只存在加图的那台手机）" : ""; }
   }
-  async function promoSave(list) { needDb(); await db.doc("meta/promos").set({ list, at: new Date().toISOString() }); S.promos = { list }; }
+  async function promoSave(list) { needDb(); await db.doc("meta/promos").set({ list, at: new Date().toISOString() }); S.promos = { list }; metaGot("promos"); }
   function promoBoard() {
     const L = promoList(), on = L.filter((x) => x.on !== false), off = L.filter((x) => x.on === false);
     const card = (x) => { const imgs = Array.isArray(x.imgs) ? x.imgs : [];
@@ -6682,6 +6689,22 @@ details.restock > summary::-webkit-details-marker { display: none; }
      Firebase 读完以后整份换成真的（一次换完，不会一半新一半旧）。换之前不让保存（needDb），免得按旧数据记账 */
   const SNAPF = ["items", "orders", "moves", "expenses", "purchases", "settles", "transfers", "customers", "followups", "places", "pprice"];
   const snapKey = (() => { try { const u = JSON.parse(localStorage.getItem("fb-last-user") || "null"); return u && u.uid ? "fb-snap:" + u.uid : ""; } catch (_) { return ""; } })();
+  /* 复制口味的格式、活动 也存一份在这台手机（2026-12-04 Bowen：粘贴不稳定——写了系列标题、开头、结尾，切回 App 马上点复制，有时候没有这些）。
+     快照（fb-snap）只有账本那几类，格式（meta/copyfmt）、活动（meta/promos）要等 Firebase 读完才到；这几秒里点复制 = 默认格式、活动显示「还没有活动」。
+     现在读到一次就存进 localStorage fb-meta:<uid>，下次打开马上有；Firebase 读到新的照样换掉再存 */
+  const META_C = ["copyfmt", "promos"], metaKnown = {};
+  /* 每次现取：第一次登录时脚本开头还没有 fb-last-user（快照的 snapKey 是开头定死的，第一次打开不存） */
+  const metaKeyNow = () => { try { const u = JSON.parse(localStorage.getItem("fb-last-user") || "null"); return u && u.uid ? "fb-meta:" + u.uid : ""; } catch (_) { return ""; } };
+  let fmtWait = [];
+  (() => { const mk = metaKeyNow(); if (!mk) return; try { const m = JSON.parse(localStorage.getItem(mk) || "null"); if (m && m.v === 1) for (const k of META_C) if (k in m) { S[k] = m[k]; metaKnown[k] = true; } } catch (_) {} })();
+  function metaGot(k) {
+    metaKnown[k] = true;
+    const metaKey = metaKeyNow();
+    if (metaKey) try { const m = JSON.parse(localStorage.getItem(metaKey) || "null") || {}; m.v = 1; m[k] = S[k] == null ? null : S[k]; localStorage.setItem(metaKey, JSON.stringify(m)); } catch (_) {}
+    if (k === "copyfmt") { const w = fmtWait; fmtWait = []; w.forEach((f) => f(true)); }
+  }
+  /* 格式读到了没有：这台手机存过或者 Firebase 给过 → 马上；都没有 → 等（最多 8 秒，没网 / 没登录就按默认） */
+  const fmtReady = () => (metaKnown.copyfmt ? Promise.resolve(true) : new Promise((res) => { fmtWait.push(res); setTimeout(() => res(false), 8000); }));
   const snapSchema = () => { try { return (JSON.parse(localStorage.getItem("fb-schema") || "null") || {}).version === 2 ? 2 : 1; } catch (_) { return 1; } };
   let snapOn = false, snapT = null; const R = {};
   function saveSnap() {
@@ -6708,6 +6731,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     rawDb = window.claude && window.claude.use ? await window.claude.use("db") : null;
     db = rawDb;
     if (!db) {
+      { const w = fmtWait; fmtWait = []; w.forEach((f) => f(false)); } // 没登录：复制口味不用等格式
       $("banner").textContent = "现在读不到数据，请先登录。";
       $("banner").hidden = false;
       ["inv-sale", "inv-in", "inv-new", "fin-sale", "fin-exp", "pt-new", "pt-settle"].forEach((id) => { $(id).disabled = true; });
@@ -6792,8 +6816,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
     db.doc("meta/sync").onSnapshot((s) => { S.sync = s.exists ? s.data() : null; renderBackup(); }, onErr);
     /* 见面地点：本地没有 ≠ 没有（没网时别把上次的清空） */
     db.doc("meta/pprice").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.pprice = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
-    db.doc("meta/copyfmt").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.copyfmt = s.exists ? s.data() || null : null; cfSum(); }, () => {});
-    db.doc("meta/promos").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.promos = s.exists ? s.data() || null : null; PFILES.clear(); if (!$("sheet").hidden && $("sheet-title").textContent === "活动") promoBoard(); }, () => {});
+    db.doc("meta/copyfmt").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.copyfmt = s.exists ? s.data() || null : null; metaGot("copyfmt"); cfSum(); }, () => {});
+    db.doc("meta/promos").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.promos = s.exists ? s.data() || null : null; metaGot("promos"); PFILES.clear(); if (!$("sheet").hidden && $("sheet-title").textContent === "活动") promoBoard(); }, () => {});
     db.doc("meta/places").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.places = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
     window.claude.use("downloads").then((d) => { downloads = d; $("xl-btn").disabled = !d; }).catch(() => { $("xl-btn").disabled = true; });
     mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null;
