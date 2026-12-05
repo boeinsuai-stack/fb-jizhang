@@ -119,6 +119,8 @@ jobs:
         run: python tests/test_promo.py
       - name: 复制口味的格式、活动存在这台手机（打开马上点复制也有开头结尾）
         run: python tests/test_copyfmt_cache.py
+      - name: 复制口味的系列标题（【系列】口数 | $价钱、按定好的顺序）
+        run: python tests/test_series_puffs.py
       - name: 合伙人结账只结一部分（编的数据）
         run: python tests/test_settle_partial.py
       - name: 库存页下单/库存分开、整盒（编的数据）

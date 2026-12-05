@@ -72,7 +72,10 @@ main { display: grid; gap: 24px; }
 /* 复制口味：Bowen 打开 App 最常做的一件事，放在标题右边，一打开就点得到（以前在快速下单格子下面，要往下找） */
 .hd-btns .hd-copy { padding: 10px 9px; font-size: .9rem; } .hd-btns #inv-copy { padding: 10px 11px; } @media (max-width: 385px) { .hd-btns .hd-copy { padding: 10px 7px; } .hd-btns #inv-copy { padding: 10px 9px; } } /* 2026-12-02 加了「活动」：四个按钮要在 375 / 390 宽的手机上跟标题排在一行（不然页头多一行、内容往下掉） */
 #sb-cols li[data-sbe] { cursor: pointer; }
-.cx-short { margin: 8px 0 2px; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.cx-short { margin: 8px 0 2px; }
+.cf-al.cf-row { display: grid; grid-template-columns: auto minmax(44px, .8fr) minmax(0, 1.2fr) 56px; gap: 5px; align-items: center; margin-top: 6px; } .cf-row input { min-width: 0; padding-left: 8px; padding-right: 6px; } .cf-mv { display: flex; gap: 2px; } .cf-mv .btn { padding: 4px 7px; min-width: 28px; }
+.cf-sr { overflow-wrap: anywhere; font-size: .88rem; }
+.cf-sr small { color: var(--muted); font-size: .72rem; } .cf-paste { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; margin-bottom: 6px; } .cf-paste textarea { min-height: 44px; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .pm-c { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; background: var(--surface); }
 .pm-c + .pm-c, .pm-off .pm-c { margin-top: 10px; } .pm-c.off { opacity: .7; }
 .pm-h { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -658,10 +661,11 @@ body.has-cart .toast { bottom: calc(136px + var(--sab)); }
 .ord-what { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ord-what .pay { margin: 0; }
 .ord-pick { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding: 6px 10px; border-radius: 8px; background: var(--hover); font-size: .84rem; color: var(--muted); }
-.serp { display: grid; grid-template-columns: minmax(0, 1fr) 96px 96px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
-.serp.head { font-size: .74rem; color: var(--muted); border-bottom: 0; padding-bottom: 0; }
-.serp b { overflow-wrap: anywhere; }
-.serp small { display: block; font-size: .72rem; color: var(--warn); font-weight: 400; }
+/* 系列价格表（2026-12-05 改名 .sprow：以前跟订货单「整系列每根」的 .serp 同名，后面那条把这张表盖成一个个竖着叠的框，表头对不上） */
+.sprow { display: grid; grid-template-columns: minmax(0, 1fr) 72px 72px 60px; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.sprow.head { font-size: .74rem; color: var(--muted); border-bottom: 0; padding-bottom: 0; }
+.sprow b { overflow-wrap: anywhere; } .sprow input { min-width: 0; padding-left: 8px; padding-right: 6px; }
+.sprow small { display: block; font-size: .72rem; color: var(--warn); font-weight: 400; }
 .ol-pick.done { color: var(--accent); background: var(--accent-soft); }
 .ol-pick { font-style: normal; font-size: .74rem; font-weight: 600; color: var(--warn); background: var(--warn-soft); border-radius: 999px; padding: 1px 7px; margin-left: 6px; white-space: nowrap; }
 .pick-tag.done { color: var(--accent); background: var(--accent-soft); }
@@ -1285,7 +1289,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   const FOLDER_ID = "";
   const FOLDER_URL = "https://drive.google.com/drive/folders/" + FOLDER_ID;
 
-  const S = { items: [], moves: [], orders: [], expenses: [], purchases: [], settles: [], transfers: [], customers: [], followups: [], places: [], pprice: [], copyfmt: null, promos: null, sync: null, loaded: 0 };
+  const S = { items: [], moves: [], orders: [], expenses: [], purchases: [], settles: [], transfers: [], customers: [], followups: [], places: [], pprice: [], copyfmt: null, promos: null, series: null, sync: null, loaded: 0 };
   const STANDALONE = false;
   let db = null, rawDb = null, mcp = null, mcpChecked = false, assets = null, meId = null;
   let movesN = 10;
@@ -2887,16 +2891,22 @@ details.restock > summary::-webkit-details-marker { display: none; }
   $("inv-new").addEventListener("click", () => itemForm(null));
   $("inv-serprice").addEventListener("click", seriesPriceForm);
   /* set the selling price and the partner pick-up price for every flavour of a series at once */
+  async function savePuffs(pm) {
+    const cur = (S.series && S.series.puffs) || {}, keys = new Set(Object.keys(cur).concat(Object.keys(pm)));
+    if (![...keys].some((k) => String(cur[k] || "") !== String(pm[k] || ""))) return false;
+    const doc = Object.assign({}, S.series || {}, { puffs: pm, at: new Date().toISOString() });
+    await db.doc("meta/series").set(doc); S.series = doc; metaGot("series"); return true;
+  }
   function seriesPriceForm() {
     const sers = allSeries();
     const common = (sr, key) => { const vs = [...new Set(S.items.filter((i) => !isGeneric(i) && seriesOf(i) === sr).map((i) => numOrNull(i[key])))]; return vs.length === 1 ? { v: vs[0], mixed: false } : { v: null, mixed: vs.length > 1 }; };
     const cur = sers.map((sr) => ({ sr, p: common(sr, "price_aud"), c: common(sr, "cost_aud") }));
     const cell = (id, x, label) => '<input id="' + id + '" type="number" min="0" step="0.01" inputmode="decimal" aria-label="' + label + '" placeholder="' + (x.mixed ? "不统一" : "未设") + '" value="' + (x.v == null ? "" : esc(x.v)) + '">';
     const open = pickups().filter((g) => !g.sid);
-    const html = '<div class="serp head"><span>系列</span><span>售价 $/根</span><span>拿货价 $/根</span></div>' +
-      cur.map((x, k) => '<div class="serp"><b>' + esc(x.sr) + (x.p.mixed || x.c.mixed ? "<small>现在各口味价格不一样，填了就统一</small>" : "") + (lastBuy()[x.sr] ? '<small class="sp-last">最近进货 ' + money(lastBuy()[x.sr].u) + "（" + fmtD(lastBuy()[x.sr].date) + "）</small>" : "") + "</b>" + cell("f-sp-" + k, x.p, x.sr + " 售价") + cell("f-sc-" + k, x.c, x.sr + " 拿货价") + "</div>").join("") +
+    const html = '<div class="sprow head"><span>系列</span><span>售价 $/根</span><span>拿货价 $/根</span><span>口数</span></div>' +
+      cur.map((x, k) => '<div class="sprow"><b>' + esc(x.sr) + (x.p.mixed || x.c.mixed ? "<small>现在各口味价格不一样，填了就统一</small>" : "") + (lastBuy()[x.sr] ? '<small class="sp-last">最近进货 ' + money(lastBuy()[x.sr].u) + "（" + fmtD(lastBuy()[x.sr].date) + "）</small>" : "") + "</b>" + cell("f-sp-" + k, x.p, x.sr + " 售价") + cell("f-sc-" + k, x.c, x.sr + " 拿货价") + '<input id="f-spk-' + k + '" class="sp-puffs" aria-label="' + esc(x.sr) + ' 口数" placeholder="如 9K" value="' + esc(puffsOf(x.sr)) + '">' + "</div>").join("") +
       (open.length ? '<label class="check"><input type="checkbox" id="f-sp-open" checked> 还没结账的 ' + open.length + " 笔合伙人拿货也按新拿货价重算</label>" : "") +
-      '<p class="hint">改哪个数就只改哪一项。改的是这个系列所有口味的默认价：以后下单自动带售价，找合伙人拿货按拿货价算成本。已经结账的账不受影响。</p>';
+      '<p class="hint">口数（几 K）是这个系列的特征，复制口味时写在系列标题里：【Ali】9K | $60。改哪个数就只改哪一项。改的是这个系列所有口味的默认价：以后下单自动带售价，找合伙人拿货按拿货价算成本。已经结账的账不受影响。</p>';
     openSheet("系列价格", html, async () => {
       needDb();
       const jobs = [], newCost = {};
@@ -2924,9 +2934,11 @@ details.restock > summary::-webkit-details-marker { display: none; }
           else if (all) jobs.push(db.collection("expenses").doc(bid + "-cost").set({ date: g.date, at: g.at || new Date().toISOString(), amount: total, category: "进货成本", note: "合伙人拿货 " + qtyText(g.qty), batch_id: bid }));
         }
       }
-      if (!jobs.length) return "没有要改的。";
+      const pm = Object.assign({}, (S.series && S.series.puffs) || {}); cur.forEach((x, k) => { const v = $("f-spk-" + k).value.trim(); if (v) pm[x.sr] = v; else delete pm[x.sr]; });
+      const pd = await savePuffs(pm);
+      if (!jobs.length) return pd ? "口数存好了。" : "没有要改的。";
       await Promise.all(jobs);
-      return "系列价格已更新" + (redone ? "，" + redone + " 笔没结账的拿货也重算了。" : "。");
+      return "系列价格已更新" + (pd ? "（口数也存了）" : "") + (redone ? "，" + redone + " 笔没结账的拿货也重算了。" : "。");
     });
   }
 
@@ -5575,8 +5587,13 @@ details.restock > summary::-webkit-details-marker { display: none; }
   /* 复制给客人的文字里系列标题换个叫法（2026-11-30 Bowen：One 系列在复制口味里叫 IGET ONE）。App 里系列名不变（系列价格、合伙人价格、订货都按系列名记） */
   /* 复制口味的格式（2026-12-01 Bowen：复制口味那里要能编辑、能定格式）。存 meta/copyfmt（两台手机一样）：
      head / foot = 开头 / 结尾那一行；series 写不写【系列】；price 写不写价钱；fruits 写不写（水果）；cn 写不写中文名；alias = 系列在复制里的叫法 */
-  const FMT0 = { head: "", foot: "", series: true, price: true, fruits: true, cn: false, alias: { One: "IGET ONE" } };
-  const copyFmt = () => { const f = S.copyfmt || {}, o = {}; for (const k of Object.keys(FMT0)) o[k] = k === "alias" ? Object.assign({}, FMT0.alias, f.alias || {}) : k in f ? f[k] : FMT0[k]; return o; };
+  /* order：系列在复制里的先后（2026-12-05 Bowen 定的 Ali → Ali Plus → Bar Pro → IGET One → Storm → Star；没列的排后面，照原来的按价钱） */
+  const FMT0 = { head: "", foot: "", series: true, price: true, fruits: true, cn: false, alias: { One: "IGET ONE" }, order: [] };
+  const copyFmt = () => { const f = S.copyfmt || {}, o = {}; for (const k of Object.keys(FMT0)) o[k] = k === "alias" ? Object.assign({}, FMT0.alias, f.alias || {}) : k === "order" ? (Array.isArray(f.order) ? f.order.slice() : []) : k in f ? f[k] : FMT0[k]; return o; };
+  /* 系列资料 meta/series（2026-12-05 Bowen：几 K 是每个产品（系列）的特征，不是复制格式）：{ puffs: { 系列: "9K" } }，在「系列价格」里改；价钱照旧是口味上的售价 */
+  const puffsOf = (sr, m) => String(((m || (S.series && S.series.puffs) || {}))[sr] || "").trim();
+  /* 系列标题：【叫法】口数 | $价钱；没写口数 =【叫法】$价钱（跟以前一样） */
+  const serHead = (sr, f, price, pm) => { const sp = puffsOf(sr, pm); return "【" + copySer(sr, f) + "】" + (sp && price ? sp + " | " + price : sp || price || ""); };
   const copySer = (sr, f) => (f || copyFmt()).alias[sr] || sr;
   /* 同一家的系列排在一起（2026-12-01 Bowen：阿里出了香味更浓的版本卖 $70，Bar Pro 也是 $70，不能变成 Ali $60 → Bar Pro → 浓的 Ali）。
      系列名以另一个系列名 + 空格开头（「Ali Plus」「Ali 浓香」…）就算那一家；famOf 给每个系列找它最长的那个「家」 */
@@ -5584,7 +5601,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   const famRoot = (sr, all) => { let r = sr, seen = 0; while (seen++ < 9) { const f = famOf(r, all); if (f === r) break; r = f; } return r; };
   /* 按原来的先后排，每一家紧跟在这家最前面那个后面 */
   const famSort = (order) => { const out = []; for (const sr of order) { const r = famRoot(sr, order); if (out.includes(sr)) continue; for (const x of order) if (famRoot(x, order) === r && !out.includes(x)) out.push(x); } return out; };
-  function plainFlavours(f) {
+  function plainFlavours(f, pm) {
     f = f || copyFmt();
     const D = derive(), RV = reservedQty();
     const items = S.items.filter((i) => !isGeneric(i) && (D.st[i.sku] || 0) - (RV[i.sku] || 0) > 0);
@@ -5596,12 +5613,13 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const ps = [...new Set(list.map(pr).filter((v) => v != null))], one = f.series && f.price && ps.length === 1 && list.every((i) => pr(i) != null);
       const line = (i) => enOf(i) + (f.cn && i.name && i.name !== enOf(i) ? " " + i.name : "") + (f.fruits && i.fruits && String(i.fruits).trim() ? " (" + String(i.fruits).trim() + ")" : "") + (f.price && !one && pr(i) != null ? " " + $p(pr(i)) : "");
       return { sr, low: list.length ? key(pr(list[0])) : Infinity, rank: order.indexOf(sr),
-        text: (f.series ? "【" + copySer(sr, f) + "】" + (one ? $p(ps[0]) : "") + "\n" : "") + list.map(line).join("\n"), n: list.length };
+        text: (f.series ? serHead(sr, f, one ? $p(ps[0]) : "", pm) + "\n" : "") + list.map(line).join("\n"), n: list.length };
     }).filter((b) => b.n);
     /* 先按这一家最便宜的价钱从低到高排「家」，同一家里面再按价钱从低到高 */
     const all = blocks.map((b) => b.sr), fam = {};
     for (const b of blocks) { const r = famRoot(b.sr, all), f = fam[r] || (fam[r] = { low: Infinity, rank: Infinity }); f.low = Math.min(f.low, b.low); f.rank = Math.min(f.rank, b.rank); b.fam = f; }
     blocks.sort((a, b) => a.fam.low - b.fam.low || a.fam.rank - b.fam.rank || a.low - b.low || a.rank - b.rank);
+    if (f.order && f.order.length) { const oi = (b, i) => { const k = f.order.indexOf(b.sr); return k >= 0 ? k : 1e3 + i; }; const idx = new Map(blocks.map((b, i) => [b, oi(b, i)])); blocks.sort((a, b) => idx.get(a) - idx.get(b)); }
     return { text: [f.head.trim(), blocks.map((b) => b.text).join("\n\n"), f.foot.trim()].filter(Boolean).join("\n\n"), n: items.length, sers: blocks.map((b) => b.sr) };
   }
   /* 点「复制口味」一下就复制（2026-12-01 13:27 Bowen：v47 要点两下才复制出去；格式在别的地方设好一次，以后点一下就照那个格式复制）。
@@ -5625,25 +5643,67 @@ details.restock > summary::-webkit-details-marker { display: none; }
     }
   }
   /* 复制口味的格式：设一次，以后点「复制口味」都照这个。下面实时显示复制出来的样子 */
+  /* 认「【IGET One】12K | $90」这种标题：括号里 = 叫法 → 哪个系列（系列名一样 > 现在的叫法一样 > 叫法里含系列名这个词，长的优先）；括号后面 | 前 = 口数；$ 后 = 价钱（只拿来核对） */
+  function parseHeads(text) {
+    const all = allSeries(), f = copyFmt(), ok = [], bad = [], low = (x) => String(x || "").toLowerCase().trim();
+    for (const raw of String(text || "").split(/\n+/).map((x) => x.trim()).filter(Boolean)) {
+      const m = raw.match(/^[【\[]\s*([^】\]]+?)\s*[】\]]\s*(.*)$/); if (!m) { bad.push(raw); continue; }
+      const name = m[1].trim(), rest = m[2], pm = rest.match(/\$\s*(\d+(?:\.\d+)?)/), price = pm ? Number(pm[1]) : null;
+      const spec = rest.replace(/\$\s*\d+(?:\.\d+)?/, "").replace(/[|｜]/g, " ").replace(/\s+/g, " ").trim();
+      const words = low(name).split(/[^a-z0-9\u4e00-\u9fff]+/).filter(Boolean).join(" ");
+      const sr = all.find((x) => low(x) === low(name)) || all.find((x) => low(f.alias[x]) === low(name)) ||
+        all.filter((x) => (" " + words + " ").includes(" " + low(x) + " ")).sort((a, b) => b.length - a.length)[0];
+      if (!sr || ok.some((h) => h.sr === sr)) { bad.push(raw); continue; }
+      const its = S.items.filter((i) => seriesOf(i) === sr && i.status !== "停售" && numOrNull(i.price_aud) > 0), ps = [...new Set(its.map((i) => numOrNull(i.price_aud)))];
+      ok.push({ sr, name, spec, price, now: ps.length === 1 ? ps[0] : null });
+    }
+    return { ok, bad };
+  }
   function copyFmtForm() {
-    const f = copyFmt(), first = plainFlavours(f), sers = first.sers && first.sers.length ? first.sers : allSeries();
+    const f = copyFmt(), first = plainFlavours(f), have = first.sers || [];
+    /* 每个系列一行：先后（↑↓）、叫法、口数。顺序 = 存的顺序 → 现在复制出来的顺序 → 其他系列 */
+    const sers = [...new Set(f.order.filter((x) => allSeries().includes(x)).concat(have, allSeries()))];
     const chk = (id, on, t) => '<label class="chip"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + "> " + t + "</label>";
     const html = '<div class="chips">' + chk("cf-series", f.series, "【系列】标题") + chk("cf-price", f.price, "价钱") + chk("cf-fruits", f.fruits, "括号说明") + chk("cf-cn", f.cn, "中文名") + "</div>" +
       '<p class="hint">每个口味括号里写什么：库存 → 点口味 →「编辑」→ 括号说明；一次改好几个：<button type="button" class="linkbtn" id="cf-fr">粘贴带括号的口味清单</button></p>' +
       '<div class="field"><label for="cf-head">开头一行</label><input id="cf-head" value="' + esc(f.head) + '" placeholder="不写就空着"></div>' +
       '<div class="field"><label for="cf-foot">结尾一行</label><input id="cf-foot" value="' + esc(f.foot) + '" placeholder="不写就空着"></div>' +
-      '<div class="field"><span class="lbl">系列在复制里叫什么</span>' + sers.map((sr) => '<div class="cf-al"><span>' + esc(sr) + '</span><input data-cfa="' + esc(sr) + '" value="' + esc(f.alias[sr] || "") + '" placeholder="' + esc(sr) + '"></div>').join("") + "</div>" +
+      '<div class="field"><span class="lbl">系列标题（先后、叫法、口数）</span>' +
+        '<div class="cf-paste"><textarea id="cf-hp" rows="2" placeholder="粘贴标题，一行一个，比如&#10;【Ali】9K | $60&#10;【IGET One】12K | $90"></textarea><button type="button" class="btn small" id="cf-hpgo">按这个设</button></div><p class="hint" id="cf-hpmsg" hidden></p>' +
+        '<div id="cf-rows">' + sers.map((sr) => '<div class="cf-al cf-row" data-cfr="' + esc(sr) + '"><span class="cf-mv"><button type="button" class="btn small ghost" data-cfup aria-label="往上">↑</button><button type="button" class="btn small ghost" data-cfdn aria-label="往下">↓</button></span><span class="cf-sr">' + esc(sr) + (have.includes(sr) ? "" : " <small>没货</small>") + '</span><input data-cfa="' + esc(sr) + '" value="' + esc(f.alias[sr] || "") + '" placeholder="' + esc(sr) + '" aria-label="' + esc(sr) + ' 的叫法"><input class="cf-spec" data-cfs="' + esc(sr) + '" value="' + esc(puffsOf(sr)) + '" placeholder="口数" aria-label="' + esc(sr) + ' 的口数"></div>').join("") + "</div></div>" +
       '<div class="field"><span class="lbl">复制出来是这样（现在能卖的）</span><pre class="cf-prev" id="cf-prev"></pre></div>';
     const read = () => { const a = Object.assign({}, f.alias); document.querySelectorAll("#sheet [data-cfa]").forEach((x) => { const v = x.value.trim(), k = x.dataset.cfa; if (v || k in FMT0.alias) a[k] = v; else delete a[k]; });
-      return { head: $("cf-head").value, foot: $("cf-foot").value, series: $("cf-series").checked, price: $("cf-price").checked, fruits: $("cf-fruits").checked, cn: $("cf-cn").checked, alias: a }; };
+      const order = Array.from(document.querySelectorAll("#sheet [data-cfr]")).map((x) => x.dataset.cfr);
+      return { head: $("cf-head").value, foot: $("cf-foot").value, series: $("cf-series").checked, price: $("cf-price").checked, fruits: $("cf-fruits").checked, cn: $("cf-cn").checked, alias: a, order }; };
+    /* 口数是系列资料：这里填的跟系列价格里是同一个（meta/series） */
+    const readPuffs = () => { const m = Object.assign({}, (S.series && S.series.puffs) || {}); document.querySelectorAll("#sheet [data-cfs]").forEach((x) => { const v = x.value.trim(); if (v) m[x.dataset.cfs] = v; else delete m[x.dataset.cfs]; }); return m; };
     openSheet("复制口味的格式", html, async () => {
-      needDb(); const nf = read();
+      needDb(); const nf = read(), pm = readPuffs();
       await db.doc("meta/copyfmt").set(Object.assign({}, nf, { at: new Date().toISOString() })); S.copyfmt = nf; metaGot("copyfmt"); cfSum(); // 两台手机一样
+      await savePuffs(pm);
       return "格式存好了，以后点「复制口味」就照这个。";
     }, () => {
-      const fill = () => { $("cf-prev").textContent = plainFlavours(read()).text || "（现在没有能卖的口味）"; };
+      const fill = () => { $("cf-prev").textContent = plainFlavours(read(), readPuffs()).text || "（现在没有能卖的口味）"; };
       fill(); sheetOn("input", fill); sheetOn("change", fill);
       $("cf-fr").addEventListener("click", () => pasteFlavors(""));
+      sheetOn("click", (e) => {
+        const b = e.target.closest("[data-cfup], [data-cfdn]"); if (!b) return;
+        const row = b.closest("[data-cfr]"), box = $("cf-rows");
+        if (b.hasAttribute("data-cfup") && row.previousElementSibling) box.insertBefore(row, row.previousElementSibling);
+        else if (b.hasAttribute("data-cfdn") && row.nextElementSibling) box.insertBefore(row.nextElementSibling, row);
+        fill();
+      });
+      /* 粘贴标题（Bowen 发来的那种）：认出是哪个系列 → 填叫法、口数，按粘贴的先后排；价钱不改（价钱是口味上的售价），跟账上不一样的写出来 */
+      $("cf-hpgo").addEventListener("click", () => {
+        const r = parseHeads($("cf-hp").value), box = $("cf-rows"), msg = $("cf-hpmsg");
+        for (const h of r.ok.slice().reverse()) {
+          const row = box.querySelector('[data-cfr="' + CSS.escape(h.sr) + '"]'); if (!row) continue;
+          row.querySelector("[data-cfa]").value = h.name === h.sr ? "" : h.name; row.querySelector("[data-cfs]").value = h.spec; box.insertBefore(row, box.firstChild);
+        }
+        const warn = r.ok.filter((h) => h.price != null && h.now != null && h.price !== h.now).map((h) => h.sr + " 账上是 $" + h.now + "（你写的 $" + h.price + "，复制按账上的；改价在库存页「系列价格」）");
+        msg.hidden = false; msg.textContent = (r.ok.length ? "设好了 " + r.ok.length + " 个系列，顺序照粘贴的。" : "") + (r.bad.length ? " 认不出：" + r.bad.join("、") + "。" : "") + (warn.length ? " " + warn.join("；") + "。" : "") + (r.ok.length ? " 看下面的样子，没问题点「保存」。" : "");
+        fill();
+      });
       $("sheet-form").querySelector(".sheet-actions").classList.add("stick");
     });
   }
@@ -6692,7 +6752,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   /* 复制口味的格式、活动 也存一份在这台手机（2026-12-04 Bowen：粘贴不稳定——写了系列标题、开头、结尾，切回 App 马上点复制，有时候没有这些）。
      快照（fb-snap）只有账本那几类，格式（meta/copyfmt）、活动（meta/promos）要等 Firebase 读完才到；这几秒里点复制 = 默认格式、活动显示「还没有活动」。
      现在读到一次就存进 localStorage fb-meta:<uid>，下次打开马上有；Firebase 读到新的照样换掉再存 */
-  const META_C = ["copyfmt", "promos"], metaKnown = {};
+  const META_C = ["copyfmt", "promos", "series"], metaKnown = {};
   /* 每次现取：第一次登录时脚本开头还没有 fb-last-user（快照的 snapKey 是开头定死的，第一次打开不存） */
   const metaKeyNow = () => { try { const u = JSON.parse(localStorage.getItem("fb-last-user") || "null"); return u && u.uid ? "fb-meta:" + u.uid : ""; } catch (_) { return ""; } };
   let fmtWait = [];
@@ -6817,6 +6877,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     /* 见面地点：本地没有 ≠ 没有（没网时别把上次的清空） */
     db.doc("meta/pprice").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.pprice = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
     db.doc("meta/copyfmt").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.copyfmt = s.exists ? s.data() || null : null; metaGot("copyfmt"); cfSum(); }, () => {});
+    db.doc("meta/series").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.series = s.exists ? s.data() || null : null; metaGot("series"); if (!snapOn) render(); }, () => {});
     db.doc("meta/promos").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.promos = s.exists ? s.data() || null : null; metaGot("promos"); PFILES.clear(); if (!$("sheet").hidden && $("sheet-title").textContent === "活动") promoBoard(); }, () => {});
     db.doc("meta/places").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.places = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
     window.claude.use("downloads").then((d) => { downloads = d; $("xl-btn").disabled = !d; }).catch(() => { $("xl-btn").disabled = true; });

@@ -571,6 +571,17 @@
 - 这台手机从没读到过格式（新手机 / 清过数据）：`copyPlain` 先交一个 `ClipboardItem({"text/plain": Promise})`（iPhone 要在点的那一下交剪贴板），`fmtReady()` 等格式到了再填内容（最多 8 秒，到不了按默认并提示）
 - tests/mockfb.js 的 `__MOCK_SLOW` 现在也认文档路径（如 "meta/copyfmt"）。测试 `tests/test_copyfmt_cache.py` 12/12（旧/新结构）
 
+## 复制口味的系列标题：【系列】口数 | $价钱，按定好的顺序（feat-copy-head，2026-12-05）
+- Bowen 给的标准答案：【Ali】9K | $60 / 【Ali Plus】12K | $70 / 【Bar Pro】10K | $70 / 【IGET One】12K | $90 / 【Storm】20K | $90 / 【Star】85K | $110（顺序也照这个）。
+  他说：价格不写死，照系统里的；几 K 是每个产品（系列）的特征
+- **口数存系列资料 `meta/series = { puffs: { 系列: "9K" }, at }`**（S.series；fb-meta 手机缓存、镜像 mirror_shell 也抄），在库存页「系列价格」多一栏口数改（`savePuffs`）。`puffsOf(sr)`
+- 标题 `serHead(sr, f, price)` =「【叫法】口数 | $价钱」；没口数 =「【叫法】$价钱」（跟以前一样）；同系列价钱不一样 =「【叫法】口数」、价钱写在每行后面。价钱照旧是口味的 price_aud
+- 复制格式 meta/copyfmt 多 `order`（系列先后；没列的排后面，照原来的按价钱）。设置「复制口味的格式」：每个系列一行 ↑↓ / 叫法 / 口数（口数写回 meta/series）；
+  上面「粘贴标题」`#cf-hp` → `parseHeads`：括号里 = 叫法 → 哪个系列（系列名一样 > 现在叫法一样 > 叫法里含系列名这个词），】后 | 前 = 口数，$ 后的价钱只核对（跟账上不一样写出来，不改价）
+- **系列价格表的样式名改成 `.sprow`**：以前叫 `.serp`，跟订货单「整系列每根」同名，后面那条把这张表盖成一个个竖着叠的框，表头对不上
+- **中转站改动可以写 meta，但只限 `series`、`copyfmt`**（shim `INBOX_META`；schema、relay_applied 这些照样跳过「格式不对」），给 Claude 帮 Bowen 记设置用。test_v2_relay 加了这两项
+- 测试 `tests/test_series_puffs.py` 34/34（旧/新结构，标题跟 Bowen 发来的逐字比）
+
 ## 已知问题
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超
 - 一单的几条写入还不是一个 batch（中途关掉 App 理论上可能只存一半）—— v2 下一单只写一条源头，基本解决

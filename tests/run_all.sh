@@ -56,6 +56,7 @@ run python3 tests/test_paste_order.py
 run python3 tests/test_cust_rename.py
 run python3 tests/test_promo.py
 run python3 tests/test_copyfmt_cache.py
+run python3 tests/test_series_puffs.py
 run python3 tests/test_settle_partial.py
 run python3 tests/test_inv_mode.py
 run python3 tests/test_po_quick.py

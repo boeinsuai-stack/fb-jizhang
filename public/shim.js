@@ -532,8 +532,10 @@
      Claude 版点「同步到 App」后，在中转站文件夹新建 Claude改动-*.json（格式 fb-jizhang-changes/1）。
      这里在打开 App / 每次拿到 Google 授权时检查最新一份：用人话列出来 → 逐条核对冲突 → 你点确认才写入 Firebase。
      写入前把每条记录原来的样子存进 relay_undo/<清单id>，可以一键撤销。只认最新一份清单。 */
-  const INBOX_COLLS = ["items", "movements", "orders", "expenses", "purchases", "settlements", "transfers", "customers", "followups"];
-  const INBOX_LABEL = { items: "香型", movements: "库存流水", orders: "订单", expenses: "支出", purchases: "订货单", settlements: "结账", transfers: "合伙人往来", customers: "客户资料", followups: "跟进" };
+  const INBOX_COLLS = ["items", "movements", "orders", "expenses", "purchases", "settlements", "transfers", "customers", "followups", "meta"];
+  /* meta 只放开这两份设置（2026-12-05：Claude 帮 Bowen 记系列口数、复制口味的顺序）。schema、relay_applied 这些绝对不能让改动文件碰 */
+  const INBOX_META = ["series", "copyfmt"];
+  const INBOX_LABEL = { items: "香型", movements: "库存流水", orders: "订单", expenses: "支出", purchases: "订货单", settlements: "结账", transfers: "合伙人往来", customers: "客户资料", followups: "跟进", meta: "设置" };
   const ID_OK = /^[A-Za-z0-9_\-.~:@+]{1,200}$/;
   let inbox = null, inboxBusy = false, inboxBar = null, inboxDone = null;
   try { inboxDone = JSON.parse(localStorage.getItem("fb-inbox-done") || "null"); if (inboxDone && Date.now() - new Date(inboxDone.at).getTime() > 864e5) inboxDone = null; } catch (_) {}
@@ -609,7 +611,7 @@
       const ch = file.changes[i], text = (file.summary && file.summary[i]) || (ch.col + "/" + ch.id);
       const kind = ch.op === "delete" ? "del" : ch.base ? "mod" : "add";
       const row = { i, ch, text, kind, state: "ok", note: "" };
-      if (!INBOX_COLLS.includes(ch.col) || !ID_OK.test(String(ch.id || "")) || (ch.op !== "set" && ch.op !== "delete") || (ch.op === "set" && (!ch.data || typeof ch.data !== "object" || Array.isArray(ch.data)))) { row.state = "bad"; row.note = "格式不对，跳过"; rows.push(row); continue; }
+      if (!INBOX_COLLS.includes(ch.col) || (ch.col === "meta" && !INBOX_META.includes(ch.id)) || !ID_OK.test(String(ch.id || "")) || (ch.op !== "set" && ch.op !== "delete") || (ch.op === "set" && (!ch.data || typeof ch.data !== "object" || Array.isArray(ch.data)))) { row.state = "bad"; row.note = "格式不对，跳过"; rows.push(row); continue; }
       const cur = await readV1(ch.col, ch.id);
       row.before = cur;
       const target = ch.op === "delete" ? null : ch.data;

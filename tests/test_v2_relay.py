@@ -84,7 +84,10 @@ def run(seed, label):
     ch = [{"col": "items", "id": it_id, "op": "set", "data": dict(it, price_aud=(it.get("price_aud") or 0) + 5), "base": it},
           {"col": "orders", "id": od_id, "op": "set", "data": dict(od, note="Claude 改的备注"), "base": od},
           {"col": "movements", "id": mv_id, "op": "delete", "data": None, "base": mv},
-          {"col": "expenses", "id": "e-20261110-claude1", "op": "set", "data": {"date": "2026-11-10", "amount": 8, "category": "油费", "note": "Claude 加的"}, "base": None}]
+          {"col": "expenses", "id": "e-20261110-claude1", "op": "set", "data": {"date": "2026-11-10", "amount": 8, "category": "油费", "note": "Claude 加的"}, "base": None},
+          # 2026-12-05：设置里只放开 series、copyfmt；schema 这种必须跳过
+          {"col": "meta", "id": "series", "op": "set", "data": {"puffs": {"Ali": "9K"}}, "base": None},
+          {"col": "meta", "id": "schema", "op": "set", "data": {"version": 1}, "base": None}]
     D.add("Claude改动-20261110-0300.json", fold, content=json.dumps({"format": "fb-jizhang-changes/1", "id": "c-test-1", "created_at": "2026-11-10T03:00:00Z", "based_on": None, "supersedes": None,
           "count": len(ch), "summary": ["测试"], "changes": ch, "log": []}, ensure_ascii=False))
     with sync_playwright() as p:
@@ -114,6 +117,7 @@ def run(seed, label):
         pg.wait_for_selector("#ib-apply", timeout=5000); conf = pg.inner_text("#inbox-dlg"); pg.click("#ib-apply")
         pg.wait_for_selector("[data-ib=undo]", timeout=8000); pg.wait_for_timeout(500)
         s1 = state()
+        metaA = pg.evaluate("() => ({ series: (__server('meta')['series'] || {}).puffs || null, schema: (__server('meta')['schema'] || {}).version || null })")
         v2src = pg.evaluate(f"""() => ({{ order: (__server('v2_orders')['{od_id}'] || {{}}).note, moveDeleted: !!((__server('v2_movements')['{mv_id}'] || {{}})._deleted), exp: !!__server('v2_expenses')['e-20261110-claude1'],
               oldOrder: (__server('orders')['{od_id}'] || {{}}).note }})""")
         # ③ 撤销
@@ -122,8 +126,9 @@ def run(seed, label):
         pg.wait_for_selector("[data-ib=undo]", state="hidden", timeout=15000)
         pg.wait_for_timeout(1500)
         s2 = state()
+        metaB = pg.evaluate("() => { const m = __server('meta')['series']; return m && !m._deleted ? m.puffs : null; }")
         br.close()
-    return {"up": up, "s0": s0, "s1": s1, "s2": s2, "conf": conf, "v2src": v2src, "ids": (it_id, od_id, mv_id)}
+    return {"up": up, "s0": s0, "s1": s1, "s2": s2, "conf": conf, "v2src": v2src, "ids": (it_id, od_id, mv_id), "metaA": metaA, "metaB": metaB}
 
 
 A, B = run(FIX1, "旧版"), run(FIX2, "新版")
@@ -143,6 +148,8 @@ d2 = [f"{k}/{i}" for k in B["s0"] for i in set(B["s0"][k]) | set(B["s2"][k]) if 
 d2a = [f"{k}/{i}" for k in A["s0"] for i in set(A["s0"][k]) | set(A["s2"][k]) if A["s0"][k].get(i) != A["s2"][k].get(i)]
 check("③ 撤销后新版回到原样", not d2, f"{d2[:4]}")
 check("③ 撤销后旧版也回到原样（对照）", not d2a, f"{d2a[:4]}")
+check("② 设置：系列资料 meta/series 写进去了；meta/schema 不让改（跳过）", all(X["metaA"]["series"] == {"Ali": "9K"} and X["metaA"]["schema"] in (None, 2) and X["metaA"]["schema"] != 1 for X in (A, B)) and "格式不对，跳过" in A["conf"], f"{A['metaA']} {B['metaA']}")
+check("③ 撤销：系列资料也撤回（原来没有 → 删掉）", A["metaB"] is None and B["metaB"] is None, f"{A['metaB']} {B['metaB']}")
 if "--debug" in sys.argv:
     k = A["ids"][2]
     print("上传 旧:", json.dumps(ua["movements"].get(k), ensure_ascii=False)); print("上传 新:", json.dumps(ub["movements"].get(k), ensure_ascii=False))
