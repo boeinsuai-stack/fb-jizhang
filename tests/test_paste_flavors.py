@@ -15,11 +15,13 @@ IT2 = lambda sku, ser, v, n, p, c, st="在售": {"sku": sku, "series": ser, "var
 V1 = {"items": {"XF-01": IT2("XF-01", "Bar Pro", "Banana Buzz", "香蕉", 70, 36), "XF-02": IT2("XF-02", "Bar Pro", "Grape Ice", "葡萄冰", 70, 36), "XF-03": IT2("XF-03", "Bar Pro", "Mango Magic", "芒果", 65, 36),
                 "XF-07": IT2("XF-07", "Ali", "Watermelon Ice", "西瓜冰", 60, 34), "XF-08": IT2("XF-08", "Ali", "Double Apple", "双苹果", 60, 34), "XF-09": IT2("XF-09", "Ali", "Sour Apple", "酸苹果", 60, 34, "停售")},
       "movements": {}, "orders": {}, "expenses": {}, "purchases": {}, "transfers": {}, "settlements": {}, "customers": {}, "followups": {}}
+CF = {"head": "📦In Stock:", "foot": "📍Pickup in Suburb\n🚗Delivery starts at 3 sticks with extra fee", "at": "2026-12-05T00:00:00Z"}  # 复制口味的开头结尾：粘贴时不当口味
 PASTE = "Bar Pro\n1. Lemon Lime 柠檬 x10\n2. Cola Ice $70\n3. Banana buzz\n4. Grape Ice Mint 🍇\nAli\n- Sour Apple\n- Pink Lemonade 2盒\nLost Mary:\nTriple Mango"
 tmp = pathlib.Path(tempfile.mkdtemp())
 (tmp / "v1.json").write_text(json.dumps(V1, ensure_ascii=False), encoding="utf8")
 subprocess.run(["node", str(ROOT / "v2_seed.js"), str(tmp / "v1.json"), str(tmp / "v2.json")], check=True, capture_output=True)
-V2 = json.loads((tmp / "v2.json").read_text(encoding="utf8")); V2["meta"] = {"schema": {"version": 2}, "backfill": {"done": True}}
+V2 = json.loads((tmp / "v2.json").read_text(encoding="utf8")); V2["meta"] = {"schema": {"version": 2}, "backfill": {"done": True}, "copyfmt": CF}
+V1["meta"] = {"copyfmt": CF}
 EXPOSE = "\nwindow.__GM = { S };\n})();"
 class H(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -75,14 +77,23 @@ with sync_playwright() as p:
         check("新增香型最上面有「粘贴新口味 · 一次加好几个」", pg.is_visible("#f-tonf") and "粘贴新口味" in pg.inner_text("#f-tonf"))
         pg.click("#f-tonf"); pg.wait_for_timeout(700)
         check("一点开就把剪贴板里的清单放进来", pg.input_value("#f-nf") == PASTE.replace("\\n", "\n"), pg.input_value("#f-nf")[:40])
+        # 2026-12-06：选了系列就都加到这个系列，清单里的【系列】标题只当分段；要按标题分得点一下
+        sel = pg.input_value("#f-nfser")
+        check("清单里写了几个系列：默认都加到下拉里选的系列（" + sel + "），上面列出几段可以点掉", pg.evaluate("[...document.querySelectorAll('#f-nfres .nf-g:not(.nf-old) .nf-gh b')].map((b) => b.textContent)") == [sel]
+              and pg.evaluate("[...document.querySelectorAll('[data-nfsec]')].map((b) => b.dataset.nfsec)") == ["Bar Pro", "Ali", "Lost Mary"] and "都加到 " + sel in res(pg), res(pg)[:160])
+        n0 = len(pg.locator("#f-nfres .nf-g:not(.nf-old) .nf-r").all())
+        pg.click('[data-nfsec="Lost Mary"]'); pg.wait_for_timeout(200)
+        check("点掉「Lost Mary」那段：Triple Mango 不加了，按钮划掉", len(pg.locator("#f-nfres .nf-g:not(.nf-old) .nf-r").all()) == n0 - 1 and "Triple Mango" not in res(pg) and pg.get_attribute('[data-nfsec="Lost Mary"]', "aria-pressed") == "false", res(pg)[:200])
+        pg.click("#f-nfbyh"); pg.wait_for_timeout(200)
         r = res(pg)
-        check("认出：新口味 5 个 · 已经有的 2 个不加（Banana buzz、Sour Apple）", "新口味 5 个 · 已经有的 2 个不加" in r, r[:60])
+        check("点「按标题分到各自的系列」= 以前的做法；认出：新口味 5 个 · 已经有的 2 个不加（Banana buzz、Sour Apple）", "新口味 5 个 · 已经有的 2 个不加" in r and "按清单里的【系列】标题分" in r, r[:60])
         names = pg.evaluate("[...document.querySelectorAll('#f-nfres .nf-g:not(.nf-old) .nf-ck b')].map((b) => b.textContent)")
         check("按系列：Bar Pro Lemon Lime / Cola Ice / Grape Ice Mint，Ali Pink Lemonade，Lost Mary Triple Mango（编号、根数、价钱、表情都去掉）", names == ["Lemon Lime", "Cola Ice", "Grape Ice Mint", "Pink Lemonade", "Triple Mango"], names)
         check("中文写在中文名框里：Lemon Lime → 柠檬", row(pg, "Lemon Lime").locator(".nf-cn").input_value() == "柠檬")
         pr = pg.evaluate("[...document.querySelectorAll('[data-nfp]')].map((e) => e.dataset.nfp + ' ' + e.value + '/' + document.querySelector('[data-nfc=\"' + e.dataset.nfp + '\"]').value)")
         check("售价 / 拿货价按这个系列最常用的先填：Bar Pro 70/36、Ali 60/34，新系列 Lost Mary 空着", pr == ["Bar Pro 70/36", "Ali 60/34", "Lost Mary /"], pr)
-        check("Lost Mary 标「新系列」", "新系列" in pg.inner_text("#f-nfres .nf-g:nth-child(4) .nf-gh"), pg.inner_text("#f-nfres .nf-g:nth-child(4) .nf-gh"))
+        lm = pg.locator("#f-nfres .nf-g:not(.nf-old) .nf-gh").nth(2).inner_text()
+        check("Lost Mary 标「新系列」", "Lost Mary" in lm and "新系列" in lm, lm)
         check("Grape Ice Mint 标「很像已有的 Grape Ice」，照样勾上", "很像已有的 Grape Ice" in row(pg, "Grape Ice Mint").inner_text() and row(pg, "Grape Ice Mint").locator("input[type=checkbox]").is_checked())
         old = pg.inner_text("#f-nfres .nf-old")
         check("已经有的列在最后：Banana Buzz；停售的 Sour Apple 可以「改回在售」（默认勾上）", "Bar Pro Banana Buzz · 香蕉" in old and "停售中 · 改回在售" in old and pg.locator("#f-nfres [data-nfon]").is_checked(), old)
@@ -110,6 +121,7 @@ with sync_playwright() as p:
         pg.click("#sheet-save"); pg.wait_for_timeout(300)
         check("什么都没粘就保存：提示「先把新口味的清单粘贴进来」", "先把新口味的清单粘贴进来" in pg.inner_text("#sheet"))
         pg.fill("#f-nf", "Bar Pro\nLemon Lime\nlemon lime\nAli 葡萄冰"); pg.wait_for_timeout(400)
+        pg.click("#f-nfbyh"); pg.wait_for_timeout(200)  # 按标题分
         r = res(pg)
         check("刚加的 Lemon Lime 认成已经有的；同一个写两次只算一次；「Ali 葡萄冰」= Ali 系列的新口味", "新口味 1 个 · 已经有的 1 个不加" in r and "葡萄冰" in pg.inner_text("#f-nfres .nf-g:not(.nf-old)"), r)
         pg.fill("#f-nf", "Peach Ice\nCola"); pg.wait_for_timeout(400)
@@ -129,6 +141,7 @@ with sync_playwright() as p:
         # 5. 括号说明（2026-12-02 Bowen 的 Storm 清单「Berry Bliss (Mixed Berries)」）：括号里的不算名字；已有的只更新括号；写短了的默认不勾
         pg.evaluate("(t) => navigator.clipboard.writeText(t)", "【Ali】$60\nDouble Apple (Two Apples) \nWatermelon Ice（Fresh Melon）\nKiwi (Kiwi Candy)\nBar Pro\nMint")
         pg.click("#inv-new"); pg.wait_for_selector("#f-tonf"); pg.click("#f-tonf"); pg.wait_for_timeout(700)
+        pg.click("#f-nfbyh"); pg.wait_for_timeout(200)  # 按标题分（【Ali】那几个是 Ali 的）
         r = res(pg)
         check("带括号的清单：已有的不当新的（不会重复加），写「2 个更新括号说明」", "已经有的 2 个不加" in r and "2 个更新括号说明" in r, r[:120])
         check("已有的那行：「括号说明 → (Two Apples)」，默认勾上", "括号说明 → (Two Apples)" in pg.inner_text("#f-nfres .nf-old") and pg.locator("#f-nfres [data-nffr]").first.is_checked())
@@ -140,9 +153,21 @@ with sync_playwright() as p:
         check("保存：Double Apple 括号说明 = Two Apples；没勾的 Watermelon Ice 没改", after["XF-08"].get("fruits") == "Two Apples" and not after["XF-07"].get("fruits"), [after["XF-08"].get("fruits"), after["XF-07"].get("fruits")])
         check("只加了 Kiwi（带括号说明 Kiwi Candy），Mint 没加", [(v["variant"], v.get("fruits")) for v in added] == [("Kiwi", "Kiwi Candy")], [(v["variant"], v.get("fruits")) for v in added])
         check("名字没被括号带进去：Double Apple 的英文名还是 Double Apple", after["XF-08"]["variant"] == "Double Apple")
-        pg.click("#inv-new"); pg.wait_for_selector("#f-tonf"); pg.click("#f-tonf"); pg.wait_for_timeout(700)
+        pg.click("#inv-new"); pg.wait_for_selector("#f-tonf"); pg.click("#f-tonf"); pg.wait_for_timeout(700); pg.click("#f-nfbyh"); pg.wait_for_timeout(200)
         check("再粘一遍：括号已经一样的（Double Apple）不再提；上次没勾的 Watermelon Ice 还提", "1 个更新括号说明" in res(pg) and "(Two Apples)" not in pg.inner_text("#f-nfres .nf-old") and "(Fresh Melon)" in pg.inner_text("#f-nfres .nf-old"), res(pg)[:120])
         pg.click("#sheet-close"); pg.wait_for_timeout(200)
+        # 6. 2026-12-06 Bowen：选了系列，把复制口味里别的系列那段（带【Bar Pro】10K | $70 标题、开头结尾）粘进来 → 都是这个系列的新口味
+        COPY = "📦In Stock:\n\n【Bar Pro】10K | $70\nBanana Buzz (Banana Candy)\nGrape Ice\nMango Magic\n\n📍Pickup in Suburb\n🚗Delivery starts at 3 sticks with extra fee"
+        pg.evaluate("(t) => navigator.clipboard.writeText(t)", COPY)
+        pg.click("#inv-new"); pg.wait_for_selector("#f-tonf"); pg.click("#f-tonf"); pg.wait_for_timeout(700)
+        pg.select_option("#f-nfser", "Ali"); pg.wait_for_timeout(300)
+        r = res(pg)
+        names = pg.evaluate("[...document.querySelectorAll('#f-nfres .nf-g:not(.nf-old) .nf-ck b')].map((b) => b.textContent)")
+        check("选 Ali、粘【Bar Pro】那段：3 个都是 Ali 的新口味（Bar Pro 有不算），没有「已经有的」", "新口味 3 个" in r and "已经有的" not in r.split("不要的那段")[-1] and names == ["Banana Buzz", "Grape Ice", "Mango Magic"]
+              and pg.evaluate("[...document.querySelectorAll('#f-nfres .nf-gh b')].map((b) => b.textContent)") == ["Ali"], r[:200])
+        check("开头结尾（📦In Stock: / 📍Pickup… / 🚗Delivery…）、口数 10K、价钱都不当口味", not any(w in r for w in ("In Stock", "Pickup", "Delivery", "10K", "$70")), r)
+        before = items(pg); save(pg); after = items(pg); added = sorted([(v["series"], v["variant"], v.get("fruits") or "", v["price_aud"], v["cost_aud"]) for k, v in after.items() if k not in before])
+        check("保存：Ali 加了这 3 个（Ali 的 $60 / $34），Banana Buzz 带括号说明", added == [("Ali", "Banana Buzz", "Banana Candy", 60, 34), ("Ali", "Grape Ice", "", 60, 34), ("Ali", "Mango Magic", "", 60, 34)], added)
         # 编辑香型：那一格叫「括号说明」；设置 → 复制口味的格式 有入口
         go(pg, "inventory")
         check("库存一览下面写「点口味可以改它」", "点口味可以改它" in pg.inner_text("#sb-cols"))

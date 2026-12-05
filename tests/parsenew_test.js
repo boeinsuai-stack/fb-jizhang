@@ -42,6 +42,25 @@ if (!process.argv[2]) {
   check("包含它的已有口味不止一个 → 不标 part", r5.list[0].part == null, JSON.stringify(r5.list));
   const r2 = parseNew("Mango Peach\nCola", items, { series: "One" });
   check("给了默认系列（界面上选的）：算这个系列", JSON.stringify(sh(r2)) === JSON.stringify(["One|Mango Peach|||C1", "One|Cola|||"]), JSON.stringify(sh(r2)));
+  /* 2026-12-06 Bowen：选了 Ali Plus、把复制口味里 Ali 那段粘进来 → 以前跟着【Ali】走，全算成 Ali 已有的「不加」，还多出一个叫「9K」的口味 */
+  const its2 = items.concat([{ sku: "D1", series: "Ali Plus", variant: "Blackberry Ice", name: "黑莓冰" }]);
+  const shs = (r) => r.list.map((x) => [x.series, x.variant, x.have || "", x.sec || ""].join("|"));
+  const r6 = parseNew("【Ali】9K | $60\nBanana Buzz\nPink Lemon\nBlackberry Ice", its2, { series: "Ali Plus" });
+  check("选了 Ali Plus、粘贴【Ali】那段：都加到 Ali Plus（Ali 有的不算），Ali Plus 自己有的照样认出；9K 不当口味",
+    JSON.stringify(shs(r6)) === JSON.stringify(["Ali Plus|Banana Buzz||Ali", "Ali Plus|Pink Lemon||Ali", "Ali Plus|Blackberry Ice|D1|Ali"]), JSON.stringify(shs(r6)));
+  const r7 = parseNew("【Ali】9K | $60\nBanana Buzz\nPink Lemon", its2, { series: "Ali Plus", byHead: true });
+  check("切成「按标题分」：照【Ali】算 Ali（以前的做法），已有的不加", JSON.stringify(shs(r7)) === JSON.stringify(["Ali|Banana Buzz|B1|Ali", "Ali|Pink Lemon|B2|Ali"]), JSON.stringify(shs(r7)));
+  const COPY = "📦In Stock:\n\n【Ali】9K | $60\nBanana Buzz\nFTP (Blackberry Dragon Fruit)\n\n【IGET One】12K | $90\nKiwi Pineapple\n\n【Bar Pro】10K | $70\nBanana Buzz\n\n📍Pickup in Suburb\n🚗Delivery starts at 3 sticks with extra fee";
+  const ign = ["📦In Stock:", "📍Pickup in Suburb\n🚗Delivery starts at 3 sticks with extra fee"];
+  const r8 = parseNew(COPY, its2, { series: "Ali Plus", alias: { One: "IGET One" }, ignore: ign });
+  check("整份复制口味粘进来：开头结尾、口数、价钱都不当口味；几段里同一个口味只留一个；【IGET One】认成 One 那段",
+    JSON.stringify(shs(r8)) === JSON.stringify(["Ali Plus|Banana Buzz||Ali", "Ali Plus|FTP||Ali", "Ali Plus|Kiwi Pineapple||One"]) && r8.list[1].fruits === "Blackberry Dragon Fruit", JSON.stringify(shs(r8)));
+  const r9 = parseNew(COPY, its2, { series: "Ali Plus", alias: { One: "IGET One" }, ignore: ign, byHead: true });
+  check("同一段按标题分：Ali / One / Bar Pro 各自认成已有", JSON.stringify(shs(r9)) === JSON.stringify(["Ali|Banana Buzz|B1|Ali", "Ali|FTP|B4|Ali", "One|Kiwi Pineapple|C2|One", "Bar Pro|Banana Buzz|A1|Bar Pro"]), JSON.stringify(shs(r9)));
+  const r10 = parseNew("📦In Stock:\n【Ali】9K | $60\nBanana Buzz", its2, { series: "Ali Plus" });
+  check("没给要跳过的行：表情开头、冒号结尾的一行（📦In Stock:）也不当口味", JSON.stringify(shs(r10)) === JSON.stringify(["Ali Plus|Banana Buzz||Ali"]), JSON.stringify(shs(r10)));
+  const r11 = parseNew("【Storm】$90 Berry Bliss (Mixed Berries) / Bubble Gum", its2, { series: "Storm" });
+  check("标题后面接着写口味的一行（12-02 Bowen 的 Storm 清单）照样认", JSON.stringify(r11.list.map((x) => [x.series, x.variant, x.fruits])) === JSON.stringify([["Storm", "Berry Bliss", "Mixed Berries"], ["Storm", "Bubble Gum", ""]]), JSON.stringify(r11.list));
 }
 
 // 随机盲测

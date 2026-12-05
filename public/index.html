@@ -76,7 +76,7 @@ main { display: grid; gap: 24px; }
 .gd-r { display: grid; gap: 4px; margin-top: 8px; } .gd-h { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; } .gd-h small { color: var(--muted); font-size: .78rem; text-align: right; } .gd-r textarea { min-height: 52px; }
 .cf-al.cf-row { display: grid; grid-template-columns: auto minmax(44px, .8fr) minmax(0, 1.2fr) 56px; gap: 5px; align-items: center; margin-top: 6px; } .cf-row input { min-width: 0; padding-left: 8px; padding-right: 6px; } .cf-mv { display: flex; gap: 2px; } .cf-mv .btn { padding: 4px 7px; min-width: 28px; }
 .cf-sr { overflow-wrap: anywhere; font-size: .88rem; }
-.cf-sr small { color: var(--muted); font-size: .72rem; } .cf-paste { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; margin-bottom: 6px; } .cf-paste textarea { min-height: 44px; } .cf-hf { min-height: 52px; resize: vertical; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.cf-sr small { color: var(--muted); font-size: .72rem; } .cf-paste { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; margin-bottom: 6px; } .cf-paste textarea { min-height: 44px; } .cf-hf { min-height: 52px; resize: vertical; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); } .nf-secs { margin: 4px 0 8px; } .nf-secs .chips { margin: 4px 0; } .nf-secs .chip[aria-pressed="false"] { text-decoration: line-through; opacity: .6; }
 .pm-c { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; background: var(--surface); }
 .pm-c + .pm-c, .pm-off .pm-c { margin-top: 10px; } .pm-c.off { opacity: .7; }
 .pm-h { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -2382,9 +2382,10 @@ details.restock > summary::-webkit-details-marker { display: none; }
   const modeOf = (xs) => { const c = {}; let b = null; for (const x of xs) if (x != null && x !== "") { c[x] = (c[x] || 0) + 1; if (b == null || c[x] > c[b]) b = x; } return b == null ? "" : b; };
   function pasteFlavors(ser0) {
     const sers = allSeries(), def = ser0 || (invFilter.startsWith("s:") ? invFilter.slice(2) : "") || sers[0] || "";
-    let res = { list: [], skipped: [] }, timer = null;
+    let res = { list: [], skipped: [] }, timer = null, byHead = false;
+    const offSec = new Set(); // 点掉的那几段（清单里【系列】标题分的段）
     const html = '<div class="field"><label for="f-nf">把口味清单粘贴进来（新的会加上；已有的带括号说明，就更新括号）</label><textarea id="f-nf" rows="6" placeholder="一行一个，例如：&#10;One&#10;Peach Ice 蜜桃冰&#10;Grape Bubblegum&#10;Ali&#10;Sour Apple"></textarea></div>' +
-      '<div class="field"><label for="f-nfser">没写系列的算哪个系列</label><select id="f-nfser">' + sers.map((sr) => "<option" + (sr === def ? " selected" : "") + ">" + esc(sr) + "</option>").join("") + '<option value="__new">＋ 新系列…</option></select></div>' +
+      '<div class="field"><label for="f-nfser">加到哪个系列</label><select id="f-nfser">' + sers.map((sr) => "<option" + (sr === def ? " selected" : "") + ">" + esc(sr) + "</option>").join("") + '<option value="__new">＋ 新系列…</option></select></div>' +
       '<div class="field" id="f-nfnew-wrap" hidden><label for="f-nfnew">新系列名字</label><input id="f-nfnew" placeholder="例如 Lost Mary" autocomplete="off"></div>' +
       '<div id="f-nfres"></div>';
     const run = () => {
@@ -2392,12 +2393,22 @@ details.restock > summary::-webkit-details-marker { display: none; }
       /* 没写系列的算哪个：下拉里选的；选「＋ 新系列」就用填的名字（2026-11-28 Bowen：这里要能选新系列） */
       const isNew = $("f-nfser").value === "__new"; $("f-nfnew-wrap").hidden = !isNew;
       const nser = isNew ? titleCase($("f-nfnew").value.trim().replace(/\s+/g, " ")) : $("f-nfser").value;
-      res = window.FBParse ? FBParse.parseNew($("f-nf").value, pool, { series: nser || null }) : { list: [], skipped: [] };
+      /* 2026-12-06 Bowen：选了系列就加到这个系列（以前清单里写了【Ali】就跟着 Ali 走，Ali 有的全「不加」）；
+         清单里的【系列】标题只当分段，可以点掉不要的段；也可以切回「按标题分到各自的系列」。复制口味的开头结尾不当口味 */
+      const cf = copyFmt(), all = window.FBParse ? FBParse.parseNew($("f-nf").value, pool, { series: nser || null, byHead, alias: cf.alias, ignore: [cf.head, cf.foot, cf.ghead] }) : { list: [], skipped: [] };
+      const secs = []; all.list.forEach((x) => { if (x.sec && !secs.includes(x.sec)) secs.push(x.sec); });
+      const split = !!nser && (byHead || secs.some((sc) => sc !== nser));
+      res = { list: all.list.filter((x) => byHead || !offSec.has(x.sec)), skipped: all.skipped };
+      const secHtml = !split ? "" : byHead
+        ? '<p class="hint nf-secs">按清单里的【系列】标题分到各自的系列。<button type="button" class="linkbtn" id="f-nfbyh">都加到 ' + esc(nser) + "</button></p>"
+        : '<div class="nf-secs"><p class="hint">清单里写了【系列】标题，现在都加到 <b>' + esc(nser) + "</b>。不要的那段点掉：</p><div class=\"chips\">" +
+          secs.map((sc) => '<button type="button" class="chip" data-nfsec="' + esc(sc) + '" aria-pressed="' + !offSec.has(sc) + '">' + esc(sc) + " " + all.list.filter((x) => x.sec === sc).length + "</button>").join("") +
+          '</div><button type="button" class="linkbtn" id="f-nfbyh">不对，按标题分到各自的系列</button></div>';
       const box = $("f-nfres"), nw = res.list.filter((x) => !x.have), old = res.list.filter((x) => x.have);
       const frUp = (x) => { const it = x.have && itemBy(x.have); return !!(it && x.fruits && x.fruits !== String(it.fruits || "").trim()); }, upN = old.filter(frUp).length;
-      if (!res.list.length) { box.innerHTML = !$("f-nf").value.trim() ? "" : res.skipped.length && isNew && !nser ? '<p class="hint warn">先填上新系列的名字。</p>' : '<p class="hint warn">没认出口味。一行写一个口味名。</p>'; return; }
+      if (!res.list.length) { box.innerHTML = !$("f-nf").value.trim() ? "" : res.skipped.length && isNew && !nser ? '<p class="hint warn">先填上新系列的名字。</p>' : all.list.length ? secHtml + '<p class="hint warn">几段都点掉了。</p>' : '<p class="hint warn">没认出口味。一行写一个口味名。</p>'; return; }
       const by = {}; nw.forEach((x) => { (by[x.series] = by[x.series] || []).push(x); });
-      box.innerHTML = '<p class="nf-sum">新口味 <b>' + nw.length + "</b> 个" + (old.length ? " · 已经有的 " + old.length + " 个不加" : "") + (upN ? " · <b>" + upN + "</b> 个更新括号说明" : "") + "</p>" +
+      box.innerHTML = secHtml + '<p class="nf-sum">新口味 <b>' + nw.length + "</b> 个" + (old.length ? " · 已经有的 " + old.length + " 个不加" : "") + (upN ? " · <b>" + upN + "</b> 个更新括号说明" : "") + "</p>" +
         Object.entries(by).map(([sr, xs]) => { const its = S.items.filter((i) => i.series === sr), isNew = !its.length;
           return '<div class="nf-g"><div class="nf-gh"><b>' + esc(sr) + "</b>" + (isNew ? '<span class="pill warn">新系列</span>' : "") + "</div>" +
             '<div class="grid2"><div class="field"><label>售价 $</label><input type="number" min="0" step="0.01" inputmode="decimal" data-nfp="' + esc(sr) + '" value="' + esc(modeOf(its.map((i) => i.price_aud))) + '"></div>' +
@@ -2435,6 +2446,10 @@ details.restock > summary::-webkit-details-marker { display: none; }
       $("f-nf").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 200); });
       $("f-nfser").addEventListener("change", () => { run(); if ($("f-nfser").value === "__new") $("f-nfnew").focus(); });
       $("f-nfnew").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 200); });
+      $("f-nfres").addEventListener("click", (e) => {
+        const c = e.target.closest("[data-nfsec]"); if (c) { const k = c.dataset.nfsec; if (offSec.has(k)) offSec.delete(k); else offSec.add(k); run(); return; }
+        if (e.target.closest("#f-nfbyh")) { byHead = !byHead; run(); }
+      });
       // 一键：点开就读剪贴板（iPhone 会弹「粘贴」，点一下）；读不到就自己粘贴
       try { if (navigator.clipboard && navigator.clipboard.readText) navigator.clipboard.readText().then((t) => { if (t && t.trim() && !$("f-nf").value.trim()) { $("f-nf").value = t; run(); } }, () => {}); } catch (_) {}
     }, { focus: false });
@@ -3683,7 +3698,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
         return '<div class="tile' + (q ? " on" : "") + (st > 0 ? "" : " out") + '"><button type="button" class="t-main" data-padd="' + esc(i.sku) + '" aria-label="' + esc(seriesOf(i) + " " + enOf(i)) + "，加一根" + (q ? "，已选 " + q + " 根" : "") + '">' +
           '<span class="t-en">' + esc(enOf(i)) + "</span>" + (i.variant ? '<span class="t-cn">' + esc(i.name) + "</span>" : "") +
           '<span class="t-meta">' + (ql ? serTag(seriesOf(i)) : "") + (st > 0 ? '<span class="t-stock">剩 ' + st + "</span>" : '<span class="t-pick">没货</span>') + "</span></button>" +
-          (q ? '<span class="t-n" aria-hidden="true">' + q + '</span><button type="button" class="t-minus" data-psub="' + esc(i.sku) + '" aria-label="' + esc(enOf(i)) + ' 减一根">−</button>' : "") + "</div>"; }).join("")
+          /* 选了的口味底下 [整盒] / [+1盒] … [−]（2026-12-06 Bowen：订货要跟快速下单一样能点几盒几盒）；整盒时右上角写「2盒」、「−」一次减一盒 */
+          (q ? '<span class="t-n" aria-hidden="true">' + (q % PO_BOX ? q : q / PO_BOX + "盒") + '</span><button type="button" class="t-box" data-pbox="' + esc(i.sku) + '" aria-label="' + esc(enOf(i)) + (q >= PO_BOX ? " 再加一盒（" + PO_BOX + " 根）" : " 整盒 " + PO_BOX + " 根") + '">' + (q >= PO_BOX ? "+1盒" : "整盒") + "</button>" +
+            '<button type="button" class="t-minus" data-psub="' + esc(i.sku) + '" aria-label="' + esc(enOf(i)) + (q % PO_BOX ? " 减一根" : " 减一盒") + '">−</button>' : "") + "</div>"; }).join("")
         : '<div class="empty">' + (ql ? "没有匹配的口味。" : "这个系列还没有口味。") + "</div>";
     }
     function bulkSync() {
@@ -3791,8 +3808,11 @@ details.restock > summary::-webkit-details-marker { display: none; }
       $("f-serp").addEventListener("input", (e) => {
         const sr = e.target.dataset && e.target.dataset.sr; if (!sr) return;
         serVal[sr] = e.target.value; grpOf(sr).querySelectorAll(".line").forEach((r) => { $("f-ucost-" + r.dataset.line).value = e.target.value; }); recalc(); });
-      $("f-ptiles").addEventListener("click", (e) => { const a = e.target.closest("[data-padd]"), m = e.target.closest("[data-psub]");
-        if (a) addSku(a.dataset.padd, 1); else if (m) addSku(m.dataset.psub, -1); });
+      $("f-ptiles").addEventListener("click", (e) => { const a = e.target.closest("[data-padd]"), m = e.target.closest("[data-psub]"), b = e.target.closest("[data-pbox]");
+        const cur = (sku) => { const r = rowOf(sku); return r ? Number($("f-qty-" + r.dataset.line).value) || 0 : 0; };
+        if (b) { const q = cur(b.dataset.pbox); addSku(b.dataset.pbox, q >= PO_BOX ? PO_BOX : PO_BOX - q); }          // 不到一盒 → 补成一盒；一盒以上 → 再加一盒
+        else if (a) addSku(a.dataset.padd, 1);
+        else if (m) { const q = cur(m.dataset.psub); addSku(m.dataset.psub, q >= PO_BOX && q % PO_BOX === 0 ? -PO_BOX : -1); } });
       $("f-ptabs").addEventListener("click", (e) => { const c = e.target.closest("[data-pt]"); if (!c) return; pTab = c.dataset.pt; pQ = ""; $("f-pq").value = ""; renderTiles(); });
       $("f-pq").addEventListener("input", () => { pQ = $("f-pq").value; renderTiles(); });
       $("f-pastebtn").addEventListener("click", () => { const box = $("f-pastebox"); box.hidden = !box.hidden; $("f-pastebtn").setAttribute("aria-expanded", String(!box.hidden)); if (!box.hidden) $("f-paste").focus(); });

@@ -137,26 +137,44 @@
     return { lines: order.map((k) => res[k]).filter((l) => l.qty > 0), unknown, unknownQ, unit, bare, per };
   }
 
-  /* 粘贴新口味（2026-11-28）：一段文字 → 要新增的口味 [{ series, variant, name, raw, have, like }]
-     - 每行（或逗号/顿号分开的每一段）= 一个口味；根数、盒数、价钱、前面的编号 / 符号都去掉
-     - 只写系列名的一行（已有的系列，或末尾带冒号的「Lost Mary:」）= 下面几行的系列；没有就用 opts.series
+  /* 粘贴新口味（2026-11-28）：一段文字 → 要新增的口味 [{ series, variant, name, raw, have, like, sec }]
+     - 每行（或逗号/顿号分开的每一段）= 一个口味；根数、盒数、价钱、口数（9K）、前面的编号 / 符号都去掉
+     - 系列标题：只写系列名的一行、【Ali】9K | $60（复制口味的标题，认叫法 opts.alias）、末尾带冒号的「Lost Mary:」、开头是系列名的「Bar Pro: Lemon Lime」
+       · 给了 opts.series（界面上选的系列）：**都加到这个系列**，标题只当分段，记在 sec（2026-12-06 Bowen：选了 Ali Plus、粘贴 Ali 那段，
+         以前跟着【Ali】走，全算成 Ali 已有的不加）
+       · 没给 opts.series，或 opts.byHead：标题管下面几行（以前的做法：一次粘几个系列）
+     - opts.ignore：整行一样就跳过（复制口味的开头、结尾、介绍标题：📦In Stock:、📍Pickup in …）
      - 英文写在 variant（首字母大写），中文写在 name
      - have = 这个系列里已经有的口味（逐词比，允许拼错一两个字母；多一个词、少一个词都不算有）
        like = 不是已经有的，但很像某个已有的（只多一个词 / 少一个词），界面上提醒（照样勾上）
-     - 同一段里重复的只留一个 */
+     - 同一个系列里重复的只留一个 */
   function parseNew(text, items, opts) {
     opts = opts || {};
     const sers = [...new Set(items.map((i) => i.series).filter(Boolean))].map((sr) => ({ sr, t: enToks(sr) })).sort((a, b) => b.t.length - a.t.length);
-    const serOf = (toks) => { const k = toks.join(" "); const h = sers.find((s) => s.t.join(" ") === k); return h ? h.sr : null; };
+    const als = Object.entries(opts.alias || {}).filter(([k, v]) => v && sers.some((x) => x.sr === k)).map(([k, v]) => ({ sr: k, t: enToks(v) })).filter((x) => x.t.length);
+    const serOf = (toks) => { const k = toks.join(" "); const h = sers.find((x) => x.t.join(" ") === k) || als.find((x) => x.t.join(" ") === k); return h ? h.sr : null; };
     const title = (t) => t.replace(/\s+/g, " ").trim().split(" ").map((w) => (w.length > 1 && w === w.toUpperCase() && /[A-Z]/.test(w) ? w : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())).join(" ");
-    let ctx = opts.series || null;
+    const norm = (t) => String(t || "").normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase();
+    const ign = new Set((opts.ignore || []).flatMap((t) => String(t || "").split("\n")).map(norm).filter(Boolean));
+    const PUFF = /\b\d+(?:\.\d+)?\s*k\b|\b\d+\s*puffs?\b|\bpuffs?\b/gi;   // 口数：9K、12k、85K、9000 puffs
+    const free = !opts.series || !!opts.byHead;
+    let ctx = opts.series || null, sec = null;
+    const setHead = (sr) => { sec = sr; if (free) ctx = sr; };
     const out = [], seen = new Set(), skipped = [];
-    for (const line of String(text || "").replace(/\r/g, "").split("\n")) {
-      if (/合计|总计|共计|小计|总共/.test(line)) continue;
-      const head = line.replace(/^[\s\-–—•·*#>]+/, "").trim();
+    for (const line0 of String(text || "").replace(/\r/g, "").split("\n")) {
+      if (/合计|总计|共计|小计|总共/.test(line0)) continue;
+      if (ign.size && ign.has(norm(line0))) continue;
+      let line = line0;
+      // 【Ali】9K | $60、【IGET One】12K | $90；【Storm】$90 Berry Bliss / Bubble Gum（标题后面接着写口味）
+      const bm = /^[\s\-–—•·*#>]*[【\[]([^】\]]+)[】\]](.*)$/.exec(line);
+      if (bm) {
+        const inner = bm[1].trim(), it = enToks(inner.replace(PUFF, " "));
+        if (it.length) { setHead(serOf(it) || title(inner.replace(/[^A-Za-z0-9 .'&+-]/g, " "))); line = bm[2]; }
+      }
+      const head = line.replace(/^[\s\-–—•·*#>]+/, "").replace(/^[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\s]+/u, "").trim();
       // 「Lost Mary:」「新系列：One」这种：系列
       const hm = /^(?:系列|series)?\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9 .'&+-]*?)\s*[:：]\s*$/i.exec(head);
-      if (hm && !cjkOf(head)) { ctx = serOf(enToks(hm[1])) || title(hm[1]); continue; }
+      if (hm && !cjkOf(head)) { setHead(serOf(enToks(hm[1])) || title(hm[1])); continue; }
       /* 括号里的英文 = 括号说明（2026-12-02 Bowen 的清单：「Berry Bliss (Mixed Berries)」），不算名字；括号里的逗号不拆。只有中文的括号照旧当中文名 */
       const SEP = "\u0001";
       const line2 = cnDigits(line).replace(/[(（][^()（）]*[)）]/g, (m) => m.replace(/[,，、;；|\/]/g, SEP));
@@ -167,7 +185,7 @@
           if (/[A-Za-z]/.test(t) && !/[㐀-鿿]/.test(t)) { if (!fruits) fruits = t.replace(/\s*,\s*/g, ", "); return " "; }
           return " " + inner.split(SEP).join(" ") + " ";
         }).split(SEP).join(" ");
-        let rest = qtyOf(piece).rest;
+        let rest = qtyOf(piece.replace(PUFF, " ")).rest;
         rest = rest.replace(/\$\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*(?:刀|块|元|aud\b)/gi, " ")         // 价钱
           .replace(/^[\s\-–—•·*#>]*(?:\d{1,3}\s*[.)、．:：]\s*)?/, " ")                                   // 1. / 2) / - / •
           .replace(/[\u{1F300}-\u{1FAFF}☀-➿️✅❌✔️]/gu, " ")                             // 表情
@@ -179,10 +197,10 @@
         if (!toks.length && !cj) continue;
         // 只有系列名 = 下面几行的系列（「Bar Pro 2盒」这种也算系列）
         const sr0 = serOf(toks);
-        if (sr0 && !cj) { ctx = sr0; continue; }
+        if (sr0 && !cj) { setHead(sr0); continue; }
         // 开头是系列名（「Bar Pro: Lemon Lime」「Ali 葡萄冰」）：这个系列，后面是口味
         const pre = sers.find((x) => x.t.length <= toks.length && x.t.every((t, j) => toks[j] === t));
-        if (pre) { ctx = pre.sr; toks = toks.slice(pre.t.length); enTxt = en.split(/\s+/).slice(pre.t.length).join(" ").replace(/^[\s:：.-]+/, ""); if (!toks.length && !cj) continue; }
+        if (pre) { setHead(pre.sr); toks = toks.slice(pre.t.length); enTxt = en.split(/\s+/).slice(pre.t.length).join(" ").replace(/^[\s:：.-]+/, ""); if (!toks.length && !cj) continue; }
         if (!ctx) { skipped.push(piece.trim()); continue; }
         const key = ctx + "|" + (toks.join(" ") || cj);
         if (seen.has(key)) continue; seen.add(key);
@@ -204,7 +222,7 @@
           const ps = pool.filter((it) => { const vt = enToks(it.variant || ""); return vt.length > toks.length && toks.every((t) => vt.includes(t)); });
           if (ps.length === 1) part = ps[0].sku;
         }
-        out.push({ series: ctx, variant: toks.length ? title(enTxt) : "", name: cj, fruits, part, raw: piece0.split(SEP).join(", ").trim(), have: have ? have.sku : null, like: !have && like ? like.sku : null });
+        out.push({ series: ctx, sec, variant: toks.length ? title(enTxt) : "", name: cj, fruits, part, raw: piece0.split(SEP).join(", ").trim(), have: have ? have.sku : null, like: !have && like ? like.sku : null });
       }
     }
     return { list: out, skipped };
