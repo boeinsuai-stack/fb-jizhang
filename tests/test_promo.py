@@ -65,18 +65,19 @@ with sync_playwright() as p:
         for x in ("**/firebase-auth-compat.js", "**/firebase-firestore-compat.js"): pg.route(x, lambda r: r.fulfill(body="", content_type="text/javascript"))
         print("== " + mode)
         pg.goto(URL + "#inventory"); pg.wait_for_function("window.__GM && window.__GM.S.loaded === 15", timeout=15000); pg.wait_for_timeout(300)
-        check("库存页标题右边有「活动」，在「复制口味」旁边", pg.is_visible("#hd-promo") and pg.evaluate("document.getElementById('hd-promo').nextElementSibling.id") == "inv-copy")
+        # 2026-12-05：标题右边的「活动」换成「介绍」（test_guide），活动挪到 设置 →「活动（图片和话术）」#set-promo
+        check("库存页标题右边是「介绍」（活动挪到设置里）", pg.is_visible("#hd-guide") and pg.locator("#hd-promo").count() == 0)
         hb = pg.evaluate("(() => { const r = document.querySelector('.hd-btns').getBoundingClientRect(); return [r.left, r.right, document.documentElement.scrollWidth]; })()")
         check("390 宽：标题右边几个按钮放得下，没有横向溢出", hb[1] <= 390 and hb[2] <= 390, hb)
         tops = {}
         for W in (375, 390, 393):
             pg.set_viewport_size({"width": W, "height": 844}); pg.wait_for_timeout(150); tops[W] = pg.evaluate("Math.round(document.getElementById('inv-copy').getBoundingClientRect().top)")
         print("   （375 宽：复制口味离顶 " + str(tops[375]) + "，字体不同的机器上可能掉到第二行）")
-        check("加了「活动」以后，390 / 393 宽（Bowen 这类 iPhone）按钮还跟标题在一行（页头不多一行）", tops[390] < 120 and tops[393] < 120, tops)
+        check("390 / 393 宽（Bowen 这类 iPhone）按钮还跟标题在一行（页头不多一行）", tops[390] < 120 and tops[393] < 120, tops)
         go(pg, "reserve")
-        check("别的页面不显示「活动」", pg.is_hidden("#hd-promo"))
-        go(pg, "inventory")
-        pg.click("#hd-promo"); pg.wait_for_selector("#pm-new")
+        check("别的页面不显示「介绍」", pg.is_hidden("#hd-guide"))
+        go(pg, "settings")
+        pg.click("#set-promo"); pg.wait_for_selector("#pm-new")
         check("还没有活动：一句说明 +「＋ 新活动」", "还没有活动" in pg.inner_text("#sheet-form"))
 
         # 新活动：标题、文字、两张图
@@ -157,7 +158,7 @@ with sync_playwright() as p:
         p2.route("**/firebase-app-compat.js", lambda r: r.fulfill(body=MOCK, content_type="text/javascript"))
         for x in ("**/firebase-auth-compat.js", "**/firebase-firestore-compat.js"): p2.route(x, lambda r: r.fulfill(body="", content_type="text/javascript"))
         p2.goto(URL + "#inventory"); p2.wait_for_function("window.__GM && window.__GM.S.loaded === 15", timeout=15000); p2.wait_for_timeout(300)
-        p2.click("#hd-promo"); p2.wait_for_selector(".pm-c"); p2.wait_for_timeout(500)
+        p2.evaluate("location.hash = '#settings'"); p2.wait_for_timeout(300); p2.click("#set-promo"); p2.wait_for_selector(".pm-c"); p2.wait_for_timeout(500)
         t2 = p2.inner_text("#sheet-form")
         check("另一台手机：活动文字一样（存在云端）", "Storm 新品" in t2 and "Buy 3 get 1 free" in t2)
         check("另一台手机：图片看不到，写「1 张图在另一台手机上」", "1 张图在另一台手机上" in t2 and p2.locator("#sheet-form .pm-img:visible").count() == 0, t2[-200:])

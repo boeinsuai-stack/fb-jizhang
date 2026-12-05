@@ -64,9 +64,9 @@ with sync_playwright() as p:
         snap = pg.evaluate("window.__fbSnapOn && window.__fbSnapOn()")
         t = copy(pg)
         check("再打开、格式还没从 Firebase 读到时马上点复制：照样有开头、结尾（用这台手机存的格式）", t.startswith(FMT["head"]) and t.endswith(FMT["foot"]), [snap, t])
-        pg.click("#hd-promo"); pg.wait_for_timeout(150)
+        pg.evaluate("location.hash = '#settings'"); pg.wait_for_timeout(200); pg.click("#set-promo"); pg.wait_for_timeout(150)  # 2026-12-05 活动挪到设置
         check("再打开马上点「活动」：活动马上就在（不是「还没有活动」）", "Buy 3 get 1 free" in pg.inner_text("#sheet-form") and "还没有活动" not in pg.inner_text("#sheet-form"), pg.inner_text("#sheet-form")[:80])
-        pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(200); pg.evaluate("location.hash = '#inventory'"); pg.wait_for_timeout(300)
         # 在别的手机改了格式 → 这台手机读到后照新的，也存下来
         pg.wait_for_timeout(4200)
         pg.evaluate("(f) => window.__remoteWrite && window.__remoteWrite('meta', 'copyfmt', f)", dict(FMT, head="NEW HEAD"))
