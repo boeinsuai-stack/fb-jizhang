@@ -26,7 +26,7 @@
   **不要改回 CDN**：<script> 跨域加载是不透明响应，Service Worker 存不住，没网时 App 会空白
 - `public/sw.js`：安装时预存 App + vendor；**SHELL 里的文件（App 本身）先用存的**（2026-11-16，以前网络优先 3 秒超时，信号差白屏 3 秒 × 2）；带 `cache:"reload"/"no-store"` 的照旧走网络；其他本站文件网络优先 3 秒；vendor 缓存优先；字体先用缓存。
   新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版
-- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-03 线上 fb-app-v51）
+- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-05 线上 fb-app-v52）
 
 ## v2 数据结构：每件事只记一次（分支 v2，2026-11-10；上线 = 店主在设置页迁移后 meta/schema.version = 2）
 - `public/v2.js`：`migrate(旧各集合)` → v2；`project(v2)` → App 原来的样子（流水、支出、结账反向指针），**内存里现算，不存**；`createStore(db, getItems, onChange)` = 读写翻译层
@@ -562,7 +562,7 @@
   「发图片」的 navigator.share 也带上 text（Facebook 开发者政策 2.3 不许预填文字，Messenger 多半扔掉）。**Messenger 粘贴时收不收两样查不到，要 Bowen 在手机上试**；不行的退路：把文字印在图上（一张图）
 - 测试 `tests/test_cust_rename.py`（改名 / 合并 / 只改几单 / 筛选 / 重点客户，旧/新结构）、`tests/test_promo.py`（分享、剪贴板用 stub；另一台手机看不到图）、test_paste_flavors（括号）、parsenew_test（括号、part）
 
-## 复制口味的格式、活动存在这台手机（fix-copyfmt-cache，2026-12-04）
+## v52：复制口味的格式、活动存在这台手机（fix-copyfmt-cache，2026-12-04）
 - Bowen：粘贴一点都不稳定——写了系列标题、开头一行、最后一行，切换 App 回来点复制，有时候没有这些。
 - 原因：v49 起打开先用快照（fb-snap）马上能复制，可快照只有账本那几类；格式 meta/copyfmt（活动 meta/promos 也一样）要等 Firebase 读完才到，这几秒里点复制 = 默认格式（没有开头结尾），活动显示「还没有活动」。
   测试复现：旧代码 4/12（第二次打开时让 meta/copyfmt 晚 4 秒到，马上点复制）
@@ -571,7 +571,7 @@
 - 这台手机从没读到过格式（新手机 / 清过数据）：`copyPlain` 先交一个 `ClipboardItem({"text/plain": Promise})`（iPhone 要在点的那一下交剪贴板），`fmtReady()` 等格式到了再填内容（最多 8 秒，到不了按默认并提示）
 - tests/mockfb.js 的 `__MOCK_SLOW` 现在也认文档路径（如 "meta/copyfmt"）。测试 `tests/test_copyfmt_cache.py` 12/12（旧/新结构）
 
-## 复制口味的系列标题：【系列】口数 | $价钱，按定好的顺序（feat-copy-head，2026-12-05）
+## v52：复制口味的系列标题：【系列】口数 | $价钱，按定好的顺序（feat-copy-head，2026-12-05；15:46 Bowen「同步到 APP」）
 - Bowen 给的标准答案：【Ali】9K | $60 / 【Ali Plus】12K | $70 / 【Bar Pro】10K | $70 / 【IGET One】12K | $90 / 【Storm】20K | $90 / 【Star】85K | $110（顺序也照这个）。
   他说：价格不写死，照系统里的；几 K 是每个产品（系列）的特征
 - **口数存系列资料 `meta/series = { puffs: { 系列: "9K" }, at }`**（S.series；fb-meta 手机缓存、镜像 mirror_shell 也抄），在库存页「系列价格」多一栏口数改（`savePuffs`）。`puffsOf(sr)`
