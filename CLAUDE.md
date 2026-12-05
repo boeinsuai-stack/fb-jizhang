@@ -26,7 +26,7 @@
   **不要改回 CDN**：<script> 跨域加载是不透明响应，Service Worker 存不住，没网时 App 会空白
 - `public/sw.js`：安装时预存 App + vendor；**SHELL 里的文件（App 本身）先用存的**（2026-11-16，以前网络优先 3 秒超时，信号差白屏 3 秒 × 2）；带 `cache:"reload"/"no-store"` 的照旧走网络；其他本站文件网络优先 3 秒；vendor 缓存优先；字体先用缓存。
   新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版。**装新版时 App 本身的文件带 `?v=版本号` 找服务器要、核对 index.html 的版本号（v55 起，见下面「换新版」）**
-- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-06 线上 fb-app-v55）
+- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-06 线上 fb-app-v56）
 
 ## v2 数据结构：每件事只记一次（分支 v2，2026-11-10；上线 = 店主在设置页迁移后 meta/schema.version = 2）
 - `public/v2.js`：`migrate(旧各集合)` → v2；`project(v2)` → App 原来的样子（流水、支出、结账反向指针），**内存里现算，不存**；`createStore(db, getItems, onChange)` = 读写翻译层
@@ -634,6 +634,16 @@
 - 测试 `tests/test_update_sw.py` 13（开着真 Service Worker、服务器 max-age=600、几次发布文件时间错开——**同一秒写的文件 SimpleHTTPRequestHandler 按秒比会回 304，测出来是假的**）：
   缓存 / CDN 给旧文件时点「有新版」变新版、只留一份缓存、壳坏了点一下修好、服务器只换一半不装、换好再打开是下一版；v54 代码卡在「点了还是旧版」。test_update 10（Playwright 拦 `**/sw.js*`）
 - 浏览器自己什么时候去查 sw.js 不一定（iPhone 也一样），测试里显式 reg.update()；手机上靠打开 8 秒后 / 切回前台的「有新版」→ 点一下
+
+## v56：删掉口味、拼错一两个字母的提醒（feat-item-del，2026-12-06 02:59）
+- Bowen：拼写拼错了、其实是同一个香型的会同时存在，想删也没有删除按钮。真实数据（12-06 02:59）：Ali Plus 02:58 粘贴加的「Chuppa Chupps Strawberry」= 已有的「Chupa Chupa Strawberry」，没有任何记录；
+  别的系列名字相近的几对（Blackberry / Blueberry Ice、FTP / WTF、Strawberry Kiwi / Ice）都是真的不同口味
+- `itemRefs(sku)`：流水 / 订单（lines、pick_split）/ 订货（lines、swaps）/ 往来（out、in）/ 客人问过（followups 的 sku、wants）有几条。编辑香型最下面 `.it-del`：
+  一条都没有 → `#f-idel`「删掉这个口味」（点两下；删前再查一次，另一台手机刚记了就不让删）；delete items 文档（shim 软删除），五个购物车里有它就拿掉；有记录 → 不给删，写出有哪些记录，提示改成停售
+  - 有记录的拼错重复口味要「合并」（把记录搬到对的那个），这次没做：真实数据里没有这种情况
+- parseNew「很像」多一条：词数一样、按顺序每个词一样或差 ≤2 个字母（短词 ≤1）、至少一个不是 ice 这种的词一模一样 → like（界面「很像已有的 X，是同一个就取消勾」，照样勾上，不当成已有）。
+  以前每个词只容一处拼错，Chupps ↔ Chupa 差两个字母，连提醒都没有。Lemon Ice / Melon Ice 只有 Ice 一样，不提醒。拿 Bowen 02:58 那次粘贴重放：现在 Chuppa Chupps Strawberry 标「很像已有的 Chupa Chupa Strawberry」
+- 测试 `tests/test_item_del.py` 24（旧/新结构）、parsenew_test 新 1 条（真实口味表盲测照旧全过）
 
 ## 已知问题
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超

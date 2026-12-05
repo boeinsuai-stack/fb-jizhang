@@ -59,6 +59,10 @@ if (!process.argv[2]) {
   check("同一段按标题分：Ali / One / Bar Pro 各自认成已有", JSON.stringify(shs(r9)) === JSON.stringify(["Ali|Banana Buzz|B1|Ali", "Ali|FTP|B4|Ali", "One|Kiwi Pineapple|C2|One", "Bar Pro|Banana Buzz|A1|Bar Pro"]), JSON.stringify(shs(r9)));
   const r10 = parseNew("📦In Stock:\n【Ali】9K | $60\nBanana Buzz", its2, { series: "Ali Plus" });
   check("没给要跳过的行：表情开头、冒号结尾的一行（📦In Stock:）也不当口味", JSON.stringify(shs(r10)) === JSON.stringify(["Ali Plus|Banana Buzz||Ali"]), JSON.stringify(shs(r10)));
+  /* 2026-12-06 真实情况：Ali Plus 已有 Chupa Chupa Strawberry，粘贴 Chuppa Chupps Strawberry 被当成新的、没有任何提醒 → 重复加了一个 */
+  const r12 = parseNew("Chuppa Chupps Strawberry\nLemon Ice\nGrape Icee", its2.concat([{ sku: "D2", series: "Ali Plus", variant: "Chupa Chupa Strawberry", name: "草莓棒棒糖" }, { sku: "D3", series: "Ali Plus", variant: "Melon Ice", name: "蜜瓜冰" }]), { series: "Ali Plus" });
+  const k12 = r12.list.map((x) => [x.variant, x.have || "", x.like || ""].join("|"));
+  check("每个词都差一两个字母（Chuppa Chupps ↔ Chupa Chupa）：标「很像已有的」，不当成已有；Lemon Ice / Melon Ice 只有 Ice 一样（真的是两个口味）不提醒", JSON.stringify(k12) === JSON.stringify(["Chuppa Chupps Strawberry||D2", "Lemon Ice||", "Grape Icee||"]), JSON.stringify(k12));
   const r11 = parseNew("【Storm】$90 Berry Bliss (Mixed Berries) / Bubble Gum", its2, { series: "Storm" });
   check("标题后面接着写口味的一行（12-02 Bowen 的 Storm 清单）照样认", JSON.stringify(r11.list.map((x) => [x.series, x.variant, x.fruits])) === JSON.stringify([["Storm", "Berry Bliss", "Mixed Berries"], ["Storm", "Bubble Gum", ""]]), JSON.stringify(r11.list));
 }

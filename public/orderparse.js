@@ -214,6 +214,10 @@
             if (sc[0] === 1 && sc[2] === 0 && sc[5].length === vt.length && vt.length === toks.length) { have = it; break; }
             // 很像：只差一个词（Strawberry Kiwi ↔ Strawberry Kiwi Ice），而且对上的不只是 ice / mist 这种
             if (!like && Math.abs(vt.length - toks.length) === 1 && sc[5].length === Math.min(vt.length, toks.length) && sc[5].some((t) => !WEAK.has(t))) like = it;
+            /* 很像 · 每个词都差一两个字母（2026-12-06：Chuppa Chupps Strawberry ↔ Chupa Chupa Strawberry 被当成新的，重复加了一个）：
+               词数一样、按顺序每个词都一样或差 ≤2 个字母（短词 ≤1）、至少一个不是 ice 这种的词一模一样 → 提醒（照样勾上，不当成已有） */
+            if (!like && vt.length === toks.length && toks.length >= 2 && toks.every((t, j) => t === vt[j] || ed(t, vt[j]) <= (Math.min(t.length, vt[j].length) >= 5 ? 2 : 1))
+              && toks.some((t, j) => t === vt[j] && !WEAK.has(t))) like = it;
           } else if (!toks.length && cj && it.name && (it.name === cj)) { have = it; break; }
         }
         /* 名字的词全在某个已有口味的名字里（Bubble Gum ⊂ Blueberry Raspberry Bubble Gum）：多半是同一个写短了 → part，界面默认不勾 */

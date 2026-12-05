@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v55"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v56"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
 <script>/* 窗口没到屏幕底（iOS 26 主屏幕 App）就不再垫底部安全区，见 :root 那段说明 */(function(){function f(){var d=document.documentElement,sa=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),full=Math.max(screen.width,screen.height),port=innerHeight>=innerWidth;d.classList.toggle("ios-app",navigator.standalone===true);d.classList.toggle("vp-short",!!(sa&&port&&innerHeight<full-8));}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);addEventListener("load",function(){f();setTimeout(f,600);});if(window.visualViewport)visualViewport.addEventListener("resize",f);})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -76,7 +76,7 @@ main { display: grid; gap: 24px; }
 .gd-r { display: grid; gap: 4px; margin-top: 8px; } .gd-h { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; } .gd-h small { color: var(--muted); font-size: .78rem; text-align: right; } .gd-r textarea { min-height: 52px; }
 .cf-al.cf-row { display: grid; grid-template-columns: auto minmax(44px, .8fr) minmax(0, 1.2fr) 56px; gap: 5px; align-items: center; margin-top: 6px; } .cf-row input { min-width: 0; padding-left: 8px; padding-right: 6px; } .cf-mv { display: flex; gap: 2px; } .cf-mv .btn { padding: 4px 7px; min-width: 28px; }
 .cf-sr { overflow-wrap: anywhere; font-size: .88rem; }
-.cf-sr small { color: var(--muted); font-size: .72rem; } .cf-paste { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; margin-bottom: 6px; } .cf-paste textarea { min-height: 44px; } .cf-hf { min-height: 52px; resize: vertical; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); } .nf-secs { margin: 4px 0 8px; } .nf-secs .chips { margin: 4px 0; } .nf-secs .chip[aria-pressed="false"] { text-decoration: line-through; opacity: .6; }
+.cf-sr small { color: var(--muted); font-size: .72rem; } .cf-paste { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; margin-bottom: 6px; } .cf-paste textarea { min-height: 44px; } .cf-hf { min-height: 52px; resize: vertical; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); } .nf-secs { margin: 4px 0 8px; } .it-del { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line); } .it-del .hint { margin-top: 6px; } .nf-secs .chips { margin: 4px 0; } .nf-secs .chip[aria-pressed="false"] { text-decoration: line-through; opacity: .6; }
 .pm-c { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; background: var(--surface); }
 .pm-c + .pm-c, .pm-off .pm-c { margin-top: 10px; } .pm-c.off { opacity: .7; }
 .pm-h { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -2339,8 +2339,19 @@ details.restock > summary::-webkit-details-marker { display: none; }
     });
   }
 
+  /* 一个口味有哪些记录（2026-12-06 Bowen：拼错的重复口味要删，没有删除按钮）：有一条记录的都不能删，删了账就对不上 */
+  function itemRefs(sku) {
+    const n = { 流水: 0, 订单: 0, 订货: 0, 往来: 0, 客人问过: 0 }, has = (ls) => (ls || []).some((l) => l && l.sku === sku);
+    for (const m of S.moves) if (m.sku === sku) n.流水++;
+    for (const o of S.orders) if (has(o.lines) || (o.pick_split && o.pick_split[sku])) n.订单++;
+    for (const p of S.purchases) if (has(p.lines) || (p.swaps || []).some((w) => (w.out || []).concat(w.in || []).some((x) => x && x.k === sku))) n.订货++;
+    for (const t of S.transfers) if (has(t.out) || has(t.in)) n.往来++;
+    for (const f of S.followups) if (f.sku === sku || has(f.wants)) n.客人问过++;
+    return Object.entries(n).filter(([, v]) => v);
+  }
   function itemForm(sku) {
     const it = sku ? itemBy(sku) : null;
+    const refs = it ? itemRefs(it.sku) : [];
     const nextSku = "XF-" + pad(S.items.reduce((a, i) => Math.max(a, skuNum(i.sku) === 9999 ? 0 : skuNum(i.sku)), 0) + 1);
     const v = (k) => esc(it && it[k] != null ? it[k] : "");
     const photos = it && it.photo_links ? (Array.isArray(it.photo_links) ? it.photo_links.join("\n") : it.photo_links) : "";
@@ -2358,7 +2369,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
       '<div class="field"><label for="f-photos">照片链接（一行一个）</label><textarea id="f-photos" rows="2">' + esc(photos) + "</textarea></div>" +
       '<div class="grid2"><div class="field"><label for="f-status">状态</label><select id="f-status"><option' + (!it || it.status !== "停售" ? " selected" : "") + ">在售</option><option" + (it && it.status === "停售" ? " selected" : "") + ">停售</option></select></div>" +
       '<div class="field"><label for="f-notes">备注</label><input id="f-notes" value="' + v("notes") + '"></div></div>' +
-      (it ? "" : '<p class="hint">新香型的库存从 0 开始，保存后点「进货」加数量。</p>');
+      (it ? "" : '<p class="hint">新香型的库存从 0 开始，保存后点「进货」加数量。</p>') +
+      (!it ? "" : refs.length ? '<p class="hint it-del">这个口味有记录（' + esc(refs.map(([k, n]) => k + " " + n).join("、")) + "），不能删，删了账会对不上。不卖了把状态改成「停售」。</p>"
+        : '<div class="it-del"><button type="button" class="btn ghost danger small" id="f-idel">删掉这个口味</button><p class="hint">没进过货、没卖过、没有任何记录，可以删（比如拼错了、重复加的）。</p></div>');
     function serNew() { const on = $("f-series").value === "__new"; $("f-series-new-wrap").hidden = !on; if (on) $("f-series-new").focus(); }
     openSheet(it ? "编辑香型" : "新增香型", html, async () => {
       needDb();
@@ -2375,7 +2388,17 @@ details.restock > summary::-webkit-details-marker { display: none; }
       if (it) { await db.doc("items/" + it.sku).update(data); return "已保存。"; }
       await db.collection("items").doc(nextSku).set(Object.assign({ sku: nextSku, created_at: new Date().toISOString() }, data));
       return "已新增 " + name + "。";
-    }, () => { $("f-series").addEventListener("change", serNew); const go = $("f-tonf"); if (go) go.addEventListener("click", () => pasteFlavors($("f-series").value === "__new" ? "" : $("f-series").value)); }, { focus: !!it });
+    }, () => { $("f-series").addEventListener("change", serNew); const go = $("f-tonf"); if (go) go.addEventListener("click", () => pasteFlavors($("f-series").value === "__new" ? "" : $("f-series").value));
+      const del = $("f-idel"); if (del) del.addEventListener("click", async () => {
+        if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "确定删掉 " + (it.variant || it.name) + "？再点一下"; return; }
+        try {
+          needDb(); const r = itemRefs(it.sku); // 打开以后另一台手机可能刚记了
+          if (r.length) throw userError("这个口味刚有了记录（" + r.map(([k, n]) => k + " " + n).join("、") + "），不能删了。");
+          await db.doc("items/" + it.sku).delete();
+          [cartS, cartP, cartG, cartXo, cartXi].forEach((c) => { delete c[it.sku]; }); saveCart(); // 购物车里有它就拿掉
+          closeSheet(); toast("已删掉 " + it.series + " " + (it.variant || it.name) + "。");
+        } catch (e) { toast(e.userMsg || errText(e)); }
+      }); }, { focus: !!it });
   }
 
   /* 粘贴新口味（2026-11-28 Bowen：新增口味那里要一键粘贴新口味然后增加）
