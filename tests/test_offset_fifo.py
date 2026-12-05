@@ -80,7 +80,8 @@ with sync_playwright() as p:
         ledger(pg)
         check("前天抵掉 2 根：明细只剩你拿他的香蕉 ×1", mx(pg) == ["调入 从" + W + "拿的货 " + MD(3) + " Bar Pro 1 根 Banana ×1"], mx(pg))  # 2026-12-02 起明细按系列分组：系列一行写几根，口味不带系列名
         off = T(pg, "#sheet .lg-off li")
-        check("最下面「抵掉的」：" + MD(2) + " Bar Pro 抵掉 2 根（你拿他 Grape ×2 / 他拿你 Mango ×2）", off == [MD(2) + " · Bar Pro 抵掉 2 根", "你拿他：Grape ×2", "他拿你：Mango ×2"], off)
+        # 2026-12-05 Bowen：抵掉的要写出每个口味是哪天拿的 → 你拿他 / 他拿你 各一组，每个口味一行、前面是拿的日期
+        check("最下面「抵掉的」：" + MD(2) + " Bar Pro 抵掉 2 根（你拿他 " + MD(3) + " 拿的 Grape ×2 / 他拿你 " + MD(2) + " 拿的 Mango ×2）", off == [MD(2) + " · Bar Pro 抵掉 2 根", "你拿他 2 根", MD(3) + " Grape ×2", "他拿你 2 根", MD(2) + " Mango ×2"], off)
         check("按系列只剩：你欠他 Bar Pro 1 根 $36", T(pg, "#sheet .lg-sr") == ["Bar Pro 你欠他 1 根 $36"], T(pg, "#sheet .lg-sr"))
 
         # 2. 今天他又拿了 Ali 1 根（别的系列）：以前抵掉的还是不出现
@@ -94,14 +95,14 @@ with sync_playwright() as p:
         pg.evaluate(f"window.__remoteWrite('{col}', 't-4', {json.dumps(dict(TR('t-4', 0, 2, [L('BP-3', 'Mango', 3, 35)], [])[1]), ensure_ascii=False)})"); pg.wait_for_timeout(600)
         ledger(pg)
         off2 = T(pg, "#sheet .lg-off li")
-        check("新抵掉的加一条：今天 Bar Pro 抵掉 1 根（香蕉 ×1 / 芒果 ×1），前天那条不变", off2[:3] == off and off2[3:] == [MD(0) + " · Bar Pro 抵掉 1 根", "你拿他：Banana ×1", "他拿你：Mango ×1"], off2)
+        check("新抵掉的加一条：今天 Bar Pro 抵掉 1 根（你拿他 " + MD(3) + " 拿的香蕉 ×1 / 他拿你今天拿的芒果 ×1），前天那条不变", off2[:5] == off and off2[5:] == [MD(0) + " · Bar Pro 抵掉 1 根", "你拿他 1 根", MD(3) + " Banana ×1", "他拿你 1 根", MD(0) + " Mango ×1"], off2)
         m = mx(pg)
         check("明细只剩他拿你的：芒果 ×2、薄荷 ×1（你拿他的全抵掉了）", len(m) == 1 and "Bar Pro 2 根 Mango ×2" in m[0] and "Ali 1 根 Mint ×1" in m[0], m)
         sr = T(pg, "#sheet .lg-sr")
         check("剩下的照各自的价：Bar Pro 他欠你 2 根 $70（@35）、Ali 1 根 $50", sr == ["Bar Pro 他欠你 2 根 $70", "Ali 他欠你 1 根 $50"], sr)
         check("合计：" + W + " 欠你 $120", W + " 欠你 $120" in pg.inner_text("#sheet .lg-sum"), pg.inner_text("#sheet .lg-sum"))
         txt = pg.evaluate(f"window.__GM.statementText(window.__GM.partnerItems('{W}'), 'T', null, window.__GM.openXfers('{W}'), window.__GM.openPOs('{W}'), window.__GM.pendingPicks('{W}'))")
-        check("复制给他的文字：明细只有没抵掉的，最后列已经抵掉的", "Grape" not in txt.split("【已经抵掉的")[0] and "【已经抵掉的 · 同系列一根抵一根，不算钱】" in txt and MD(2) + "  Bar Pro 抵掉 2 根\n  我拿你：Grape ×2\n  你拿我：Mango ×2" in txt, txt)
+        check("复制给他的文字：明细只有没抵掉的，最后列已经抵掉的", "Grape" not in txt.split("【已经抵掉的")[0] and "【已经抵掉的 · 同系列一根抵一根，不算钱】" in txt and MD(2) + "  Bar Pro 抵掉 2 根\n  我拿你：\n    " + MD(3) + " Grape ×2\n  你拿我：\n    " + MD(2) + " Mango ×2" in txt, txt)
 
         # 4. 结账：全部抵掉的那两笔标「已抵掉」，结完对账单清空
         pg.click("#sheet-save"); pg.wait_for_selector("#f-net"); pg.wait_for_timeout(300)

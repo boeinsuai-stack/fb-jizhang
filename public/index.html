@@ -609,6 +609,8 @@ body.has-cart .toast { bottom: calc(136px + var(--sab)); }
 .k-po { background: var(--bad-soft); color: var(--bad); }
 .k-resv { background: transparent; color: var(--muted); border: 1px dashed var(--muted); padding: 0 8px; }
 .k-off { background: var(--line); color: var(--muted); } .lg-off .lg-l span { color: var(--muted); }
+.lg-od { flex: none; min-width: 4.6em; font-style: normal; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: .1em; } /* 抵掉的：这根是哪天拿的 */
+.lg-off .lg-f > span { display: flex; gap: 6px; align-items: baseline; } /* 名字长换行时对齐名字那一栏，不跑到日期下面 */
 .lg-lines { display: grid; font-size: .84rem; overflow-wrap: anywhere; }
 .lg-amt { flex: none; display: grid; justify-items: end; gap: 2px; text-align: right; }
 .lg-amt b { font-variant-numeric: tabular-nums; font-size: .98rem; color: var(--warn); }
@@ -4283,8 +4285,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
      rem（Map：每一行 → 还没抵掉几根，明细只列这些）、offs（抵掉的记录：哪天、哪个系列、几根、两边各是哪几个口味） */
   function xOffset(gs, ts) {
     const ev = [];
-    for (const g of gs || []) ev.push({ date: g.date || "", at: g.at || "", ins: (g.moves || []).map((m) => ({ l: m, sku: m.sku, name: m.name, q: Number(m.qty) || 0, u: (Number(m.qty) || 0) ? (Number(m.cost) || 0) / Number(m.qty) : 0 })), outs: [] });
-    for (const t of ts || []) { const L = (l) => ({ l, sku: l.sku, name: l.name, q: Number(l.qty) || 0, u: Number(l.unit) || 0 }); ev.push({ date: t.date || "", at: t.at || "", ins: (t.in || []).map(L), outs: (t.out || []).map(L) }); }
+    /* d = 这根货是哪天拿的（2026-12-05 Bowen：抵掉的那块要写出每个口味对应拿的日期） */
+    for (const g of gs || []) ev.push({ date: g.date || "", at: g.at || "", ins: (g.moves || []).map((m) => ({ l: m, sku: m.sku, name: m.name, q: Number(m.qty) || 0, u: (Number(m.qty) || 0) ? (Number(m.cost) || 0) / Number(m.qty) : 0, d: g.date || "" })), outs: [] });
+    for (const t of ts || []) { const L = (l) => ({ l, sku: l.sku, name: l.name, q: Number(l.qty) || 0, u: Number(l.unit) || 0, d: t.date || "" }); ev.push({ date: t.date || "", at: t.at || "", ins: (t.in || []).map(L), outs: (t.out || []).map(L) }); }
     ev.sort((a, b) => a.date.localeCompare(b.date) || a.at.localeCompare(b.at));
     const Q = {}, tot = {}, rem = new Map(), offs = [];
     const T = (sr) => tot[sr] || (tot[sr] = { iq: 0, oq: 0, m: 0 }), Qs = (sr) => Q[sr] || (Q[sr] = { in: [], out: [] });
@@ -4294,15 +4297,15 @@ details.restock > summary::-webkit-details-marker { display: none; }
       for (const x of e.outs) { rem.set(x.l, x.q); T(seriesOf(itemBy(x.sku))).oq += x.q; }
       const recs = {};
       const take = (from, need, sideV, list) => { let got = 0; while (need > 0 && from.length) { const h = from[0], n = Math.min(need, h.left);
-          h.left -= n; need -= n; got += n; rem.set(h.l, rem.get(h.l) - n); if (sideV === "in") inV += n * h.u; else outV += n * h.u; list.push({ sku: h.sku, name: h.name, q: n }); if (!h.left) from.shift(); } return got; };
+          h.left -= n; need -= n; got += n; rem.set(h.l, rem.get(h.l) - n); if (sideV === "in") inV += n * h.u; else outV += n * h.u; list.push({ sku: h.sku, name: h.name, q: n, d: h.d }); if (!h.left) from.shift(); } return got; };
       const R = (sr) => recs[sr] || (recs[sr] = { date: e.date, sr, q: 0, ins: [], outs: [] });
       /* 这一笔自己里面先抵（换货），再跟以前还没抵掉的抵 */
       const mine = {}; for (const [side, xs] of [["in", e.ins], ["out", e.outs]]) for (const x of xs) { const sr = seriesOf(itemBy(x.sku)); ((mine[sr] = mine[sr] || { in: [], out: [] })[side]).push(Object.assign({}, x, { left: x.q })); }
       for (const [sr, m] of Object.entries(mine)) {
         const q = Qs(sr), r = R(sr);
-        for (const x of m.in) { const n = take(m.out, x.left, "out", r.outs); if (n) { x.left -= n; rem.set(x.l, rem.get(x.l) - n); inV += n * x.u; r.ins.push({ sku: x.sku, name: x.name, q: n }); r.q += n; } }
-        for (const x of m.in) if (x.left) { const n = take(q.out, x.left, "out", r.outs); if (n) { x.left -= n; rem.set(x.l, rem.get(x.l) - n); inV += n * x.u; r.ins.push({ sku: x.sku, name: x.name, q: n }); r.q += n; } }
-        for (const x of m.out) if (x.left) { const n = take(q.in, x.left, "in", r.ins); if (n) { x.left -= n; rem.set(x.l, rem.get(x.l) - n); outV += n * x.u; r.outs.push({ sku: x.sku, name: x.name, q: n }); r.q += n; } }
+        for (const x of m.in) { const n = take(m.out, x.left, "out", r.outs); if (n) { x.left -= n; rem.set(x.l, rem.get(x.l) - n); inV += n * x.u; r.ins.push({ sku: x.sku, name: x.name, q: n, d: x.d }); r.q += n; } }
+        for (const x of m.in) if (x.left) { const n = take(q.out, x.left, "out", r.outs); if (n) { x.left -= n; rem.set(x.l, rem.get(x.l) - n); inV += n * x.u; r.ins.push({ sku: x.sku, name: x.name, q: n, d: x.d }); r.q += n; } }
+        for (const x of m.out) if (x.left) { const n = take(q.in, x.left, "in", r.ins); if (n) { x.left -= n; rem.set(x.l, rem.get(x.l) - n); outV += n * x.u; r.outs.push({ sku: x.sku, name: x.name, q: n, d: x.d }); r.q += n; } }
         for (const x of m.in) if (x.left) q.in.push(x);
         for (const x of m.out) if (x.left) q.out.push(x);
         T(sr).m += r.q;
@@ -4317,9 +4320,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
       rows.push({ sr, iq: a.iq, oq: a.oq, m: a.m, side, rq: lf.reduce((s, x) => s + x.left, 0), rv: r2(lf.reduce((s, x) => s + x.left * x.u, 0)) });
     }
     list.sort(bySr); rows.sort(bySr);
-    /* 抵掉的记录：同一天同一个系列合成一条，口味合并 */
+    /* 抵掉的记录：同一天同一个系列合成一条；口味按「哪天拿的 + 口味」合并（不同天拿的同一个口味分开写），按拿的日期排 */
     const merged = [], key = {};
-    const addL = (arr, ls) => { for (const l of ls) { const h = arr.find((z) => z.sku === l.sku); if (h) h.q += l.q; else arr.push(Object.assign({}, l)); } };
+    const addL = (arr, ls) => { for (const l of ls) { const h = arr.find((z) => z.sku === l.sku && z.d === l.d); if (h) h.q += l.q; else arr.push(Object.assign({}, l)); } arr.sort((a, b) => (a.d || "").localeCompare(b.d || "")); };
     for (const r of offs) { const k = r.date + "|" + r.sr; let h = key[k]; if (!h) merged.push(h = key[k] = { date: r.date, sr: r.sr, q: 0, ins: [], outs: [] }); h.q += r.q; addL(h.ins, r.ins); addL(h.outs, r.outs); }
     return { inV: r2(inV), outV: r2(outV), list, rows, rem, offs: merged };
   }
@@ -4331,7 +4334,6 @@ details.restock > summary::-webkit-details-marker { display: none; }
   const debtSplit = (rows) => ({ mine: rows.filter((r) => r.side === "in"), his: rows.filter((r) => r.side === "out"), even: rows.filter((r) => !r.side && r.m) });
   /* 明细只列还没抵掉的根数（抵掉的在「抵掉的」那一块） */
   const lnRem = (ls, rem) => lnArr((ls || []).map((l) => (rem && rem.has(l) ? Object.assign({}, l, { qty: rem.get(l) }) : l))).filter((l) => l.q > 0);
-  const offLn = (ls) => ls.map((l) => nm(l.sku, l.name) + " ×" + l.q).join("、");
   /* 上次结账还差（2026-12-01 Bowen：结账时钱可能这次没给够，剩下的下次再结）：结账单上 left = 这次还差多少（正 = 我还欠他，负 = 他还欠我），
      以后哪次结账把它带上就记 carry_in {名字: 金额}。还差 = 所有 left − 所有 carry_in。旧结账单没有这两个字段（以前「实际金额」不一样都是抹零），不受影响 */
   const carryOf = (w) => { let v = 0; for (const s of S.settles || []) { if (s.partner === w) v += Number(s.left) || 0; v -= Number((s.carry_in || {})[w]) || 0; } return r2(v); };
@@ -4375,8 +4377,10 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const serRow = (r) => '<li class="lg-sr"><div class="lg-sr-h"><b>' + esc(r.sr) + "</b></div>" +
       '<div class="lg-sr-r"><span class="lg-k ' + (r.side === "in" ? "k-in" : "k-out") + '">' + (r.side === "in" ? "你欠他" : "他欠你") + "</span><span>" + r.rq + ' 根</span><b class="' + (r.side === "in" ? "neg" : "pos") + '">' + money(r.rv) + "</b></div></li>";
     const serL = x.ser.filter((r) => r.side && r.rq);
-    const offRec = (o) => '<li class="lg-d"><span>' + esc(fmtD(o.date)) + " · " + esc(o.sr) + "</span><b>抵掉 " + o.q + " 根</b></li>" +
-      '<li class="lg-l"><span>你拿他：' + esc(offLn(o.ins)) + "</span></li>" + '<li class="lg-l"><span>他拿你：' + esc(offLn(o.outs)) + "</span></li>";
+    /* 抵掉的一条：哪天 · 系列 抵掉 N 根，下面「你拿他 / 他拿你」各一组，每个口味一行、前面写那根是哪天拿的（2026-12-05） */
+    const offSide = (lab, ls) => '<li class="lg-sg"><span>' + lab + "</span><b>" + ls.reduce((a, l) => a + l.q, 0) + " 根</b></li>" +
+      ls.map((l) => '<li class="lg-l lg-f"><span><i class="lg-od">' + esc(l.d ? fmtD(l.d) : "") + "</i>" + esc(nm(l.sku, l.name)) + "</span><b>×" + l.q + "</b></li>").join("");
+    const offRec = (o) => '<li class="lg-d"><span>' + esc(fmtD(o.date)) + " · " + esc(o.sr) + "</span><b>抵掉 " + o.q + " 根</b></li>" + offSide("你拿他", o.ins) + offSide("他拿你", o.outs);
     const tr = (label, v, cls) => '<span>' + label + '</span><b class="' + cls + '">' + money(v) + "</b>";
     const html = '<p class="lg-sum' + (x.net > 0 ? " l-owe" : x.net < 0 ? " l-due" : "") + '">' + esc(owedTxt(w, x.net)) + (Math.abs(x.net) >= 0.01 ? " <b>" + money(Math.abs(x.net)) + "</b>" : "") + "</p>" +
       (serL.length ? sec("k-swap", "按系列算", "抵完还剩的", "", '<ul class="lg lg-ser">' + serL.map(serRow).join("") + "</ul>") : "") +
@@ -4941,7 +4945,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
       if (x.inn.length) out.push("", "【明细 · " + I + "拿" + U + "的货】", ...days(x.inn));
       if (x.out.length) out.push("", "【明细 · " + U + "拿" + I + "的货】", ...days(x.out));
       if (x.pend.length) out.push("", "【预定 · 还没拿，不算进来】", ...days(x.pend));
-      if (x.offs.length) out.push("", "【已经抵掉的 · 同系列一根抵一根，不算钱】", ...x.offs.flatMap((o) => [fmtD(o.date) + "  " + o.sr + " 抵掉 " + o.q + " 根", "  " + I + "拿" + U + "：" + offLn(o.ins), "  " + U + "拿" + I + "：" + offLn(o.outs)]));
+      const offT = (ls) => ls.map((l) => "    " + (l.d ? fmtD(l.d) + " " : "") + nm(l.sku, l.name) + " ×" + l.q);
+      if (x.offs.length) out.push("", "【已经抵掉的 · 同系列一根抵一根，不算钱】", ...x.offs.flatMap((o) => [fmtD(o.date) + "  " + o.sr + " 抵掉 " + o.q + " 根", "  " + I + "拿" + U + "：", ...offT(o.ins), "  " + U + "拿" + I + "：", ...offT(o.outs)]));
       net += x.net;
     }
     net = r2(net);
