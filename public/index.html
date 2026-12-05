@@ -76,7 +76,7 @@ main { display: grid; gap: 24px; }
 .gd-r { display: grid; gap: 4px; margin-top: 8px; } .gd-h { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; } .gd-h small { color: var(--muted); font-size: .78rem; text-align: right; } .gd-r textarea { min-height: 52px; }
 .cf-al.cf-row { display: grid; grid-template-columns: auto minmax(44px, .8fr) minmax(0, 1.2fr) 56px; gap: 5px; align-items: center; margin-top: 6px; } .cf-row input { min-width: 0; padding-left: 8px; padding-right: 6px; } .cf-mv { display: flex; gap: 2px; } .cf-mv .btn { padding: 4px 7px; min-width: 28px; }
 .cf-sr { overflow-wrap: anywhere; font-size: .88rem; }
-.cf-sr small { color: var(--muted); font-size: .72rem; } .cf-paste { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; margin-bottom: 6px; } .cf-paste textarea { min-height: 44px; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.cf-sr small { color: var(--muted); font-size: .72rem; } .cf-paste { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; margin-bottom: 6px; } .cf-paste textarea { min-height: 44px; } .cf-hf { min-height: 52px; resize: vertical; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
 .pm-c { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; background: var(--surface); }
 .pm-c + .pm-c, .pm-off .pm-c { margin-top: 10px; } .pm-c.off { opacity: .7; }
 .pm-h { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -5680,8 +5680,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const chk = (id, on, t) => '<label class="chip"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + "> " + t + "</label>";
     const html = '<div class="chips">' + chk("cf-series", f.series, "【系列】标题") + chk("cf-price", f.price, "价钱") + chk("cf-fruits", f.fruits, "括号说明") + chk("cf-cn", f.cn, "中文名") + "</div>" +
       '<p class="hint">每个口味括号里写什么：库存 → 点口味 →「编辑」→ 括号说明；一次改好几个：<button type="button" class="linkbtn" id="cf-fr">粘贴带括号的口味清单</button></p>' +
-      '<div class="field"><label for="cf-head">开头一行</label><input id="cf-head" value="' + esc(f.head) + '" placeholder="不写就空着"></div>' +
-      '<div class="field"><label for="cf-foot">结尾一行</label><input id="cf-foot" value="' + esc(f.foot) + '" placeholder="不写就空着"></div>' +
+      /* 开头、结尾可以写好几行（12-06 Bowen 要在最后放自取地点 + 配送说明两行）；以前是单行框，回车被吞掉 */
+      '<div class="field"><label for="cf-head">开头（可以写几行）</label><textarea id="cf-head" class="cf-hf" rows="2" placeholder="不写就空着">' + esc(f.head) + '</textarea></div>' +
+      '<div class="field"><label for="cf-foot">结尾（可以写几行）</label><textarea id="cf-foot" class="cf-hf" rows="2" placeholder="不写就空着，比如&#10;📍Pickup in …&#10;🚗Delivery …">' + esc(f.foot) + '</textarea></div>' +
       '<div class="field"><span class="lbl">系列标题（先后、叫法、口数）</span>' +
         '<div class="cf-paste"><textarea id="cf-hp" rows="2" placeholder="粘贴标题，一行一个，比如&#10;【Ali】9K | $60&#10;【IGET One】12K | $90"></textarea><button type="button" class="btn small" id="cf-hpgo">按这个设</button></div><p class="hint" id="cf-hpmsg" hidden></p>' +
         '<div id="cf-rows">' + sers.map((sr) => '<div class="cf-al cf-row" data-cfr="' + esc(sr) + '"><span class="cf-mv"><button type="button" class="btn small ghost" data-cfup aria-label="往上">↑</button><button type="button" class="btn small ghost" data-cfdn aria-label="往下">↓</button></span><span class="cf-sr">' + esc(sr) + (have.includes(sr) ? "" : " <small>没货</small>") + '</span><input data-cfa="' + esc(sr) + '" value="' + esc(f.alias[sr] || "") + '" placeholder="' + esc(sr) + '" aria-label="' + esc(sr) + ' 的叫法"><input class="cf-spec" data-cfs="' + esc(sr) + '" value="' + esc(puffsOf(sr)) + '" placeholder="口数" aria-label="' + esc(sr) + ' 的口数"></div>').join("") + "</div></div>" +
@@ -5692,8 +5693,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
     /* 口数是系列资料：这里填的跟系列价格里是同一个（meta/series） */
     const readPuffs = () => { const m = Object.assign({}, (S.series && S.series.puffs) || {}); document.querySelectorAll("#sheet [data-cfs]").forEach((x) => { const v = x.value.trim(); if (v) m[x.dataset.cfs] = v; else delete m[x.dataset.cfs]; }); return m; };
     openSheet("复制口味的格式", html, async () => {
-      needDb(); const nf = read(), pm = readPuffs();
-      await db.doc("meta/copyfmt").set(Object.assign({}, nf, { at: new Date().toISOString() })); S.copyfmt = nf; metaGot("copyfmt"); cfSum(); // 两台手机一样
+      /* 跟原来的合并：这张表没有的字段（介绍的标题 ghead）要留着。12-05 22:31 以前整份换掉，把「📖 Product Guide」冲掉了 */
+      needDb(); const nf = Object.assign({}, S.copyfmt || {}, read(), { at: new Date().toISOString() }), pm = readPuffs();
+      await db.doc("meta/copyfmt").set(nf); S.copyfmt = nf; metaGot("copyfmt"); cfSum(); // 两台手机一样
       await savePuffs(pm);
       return "格式存好了，以后点「复制口味」就照这个。";
     }, () => {
@@ -5919,7 +5921,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
   /* 设置页那一行：现在的格式一句话 */
   function cfSum() {
     const f = copyFmt(), on = [f.series && "【系列】标题", f.price && "价钱", f.fruits && "括号说明", f.cn && "中文名"].filter(Boolean), al = Object.entries(f.alias).filter(([k, v]) => v && v !== k);
-    $("cf-sum").textContent = "写：" + (on.join("、") || "只有口味") + (f.head.trim() ? "；开头「" + f.head.trim() + "」" : "") + (f.foot.trim() ? "；结尾「" + f.foot.trim() + "」" : "") + (al.length ? "；" + al.map(([k, v]) => k + " 叫 " + v).join("、") : "");
+    const one = (s) => s.trim().split(/\s*\n\s*/).filter(Boolean).join(" / "); // 几行的写成一行
+    $("cf-sum").textContent = "写：" + (on.join("、") || "只有口味") + (f.head.trim() ? "；开头「" + one(f.head) + "」" : "") + (f.foot.trim() ? "；结尾「" + one(f.foot) + "」" : "") + (al.length ? "；" + al.map(([k, v]) => k + " 叫 " + v).join("、") : "");
   }
   cfSum();
   /* 认一行系列标题「【IGET One】12K | $90」→ 哪个系列 + 口数 + 写的价钱（parseHeads、parseGuide 共用） */

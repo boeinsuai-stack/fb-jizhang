@@ -136,6 +136,13 @@ with sync_playwright() as p:
         # 复制口味不受影响
         go(pg, "inventory"); pg.click("#inv-copy"); pg.wait_for_timeout(400)
         check("复制口味照旧（开头 📦In Stock:，不带介绍）", pg.evaluate("navigator.clipboard.readText()").startswith("📦In Stock:") and "Rechargeable" not in pg.evaluate("navigator.clipboard.readText()"))
+        # 改「复制口味的格式」再保存：介绍的标题（同一份 meta/copyfmt 里的 ghead）不能被冲掉（12-05 22:31 真实数据里就是这样丢的）
+        go(pg, "settings"); pg.click("#cf-edit"); pg.wait_for_selector("#sheet #cf-foot")
+        pg.fill("#cf-foot", "📍Pickup in Suburb\n🚗Delivery starts at 3 sticks with extra fee"); pg.click("#sheet-save"); pg.wait_for_selector("#sheet", state="hidden"); pg.wait_for_timeout(400)
+        fm = pg.evaluate("window.__dump('meta').copyfmt")
+        check("改复制口味的格式、保存：介绍标题还在（ghead 没被冲掉），结尾两行存上", fm.get("ghead") == "📖 Product Guide" and fm.get("foot", "").count("\n") == 1, fm)
+        t = guide(pg)
+        check("改完格式再点「介绍」：第一行还是 📖 Product Guide，介绍不带复制口味的结尾", t.startswith("📖 Product Guide\n\n【Ali】") and "Pickup" not in t, t[:40])
         check("没有报错", not errs, errs)
         pg.close()
         # 再打开、系列资料还在路上（Firebase 慢 4 秒）：点「介绍」照样马上有（存在这台手机）
