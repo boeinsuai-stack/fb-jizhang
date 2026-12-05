@@ -744,34 +744,53 @@
   (function () {
     const meta = document.querySelector('meta[name="app-version"]'), mine = meta && meta.content;
     if (!mine || !window.fetch) return;
-    let last = 0, bar = null;
-    async function check() {
-      if (bar || document.hidden || navigator.onLine === false || Date.now() - last < 5 * 60e3) return;
+    const FILES = ["./", "index.html", "shim.js", "v2.js", "orderparse.js", "firebase-config.js", "manifest.webmanifest"];
+    let last = 0, bar = null, live = "";
+    /* 换成新版（2026-12-06 重写）：①让浏览器装新的 Service Worker（新 sw.js 自己带 ?v= 找服务器要新文件）；
+       ②手机里存的 index.html 还不是新版（以前的 sw.js 会把浏览器缓存里的旧文件装进新壳）→ 这一页自己带 ?v= 下载新文件、换进存的那份。然后刷新 */
+    async function upgrade(to) {
+      try {
+        const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+        if (reg) { await reg.update().catch(() => {}); const w = reg.installing || reg.waiting;
+          if (w && w.state !== "activated") await new Promise((ok) => { const t = setTimeout(ok, 8000); w.addEventListener("statechange", () => { if (w.state === "activated" || w.state === "redundant") { clearTimeout(t); ok(); } }); }); }
+      } catch (_) {}
+      try {
+        if (!window.caches) return;
+        const has = await caches.match("index.html"), txt = has ? await has.text() : "";
+        if (txt.includes('content="' + to + '"')) return; // 存的已经是新版
+        const got = await Promise.all(FILES.map((f) => { const u = new URL(f, location.href); u.searchParams.set("v", to); return fetch(u.href, { cache: "reload" }).then((r) => (r.ok ? r : null), () => null); }));
+        if (got.some((r) => !r)) return;
+        if (!(await got[1].clone().text()).includes('content="' + to + '"')) return; // 服务器还没换好：这次不动
+        for (const k of await caches.keys()) {
+          const c = await caches.open(k); if (!(await c.match("index.html"))) continue;
+          for (let i = 0; i < FILES.length; i++) await c.put(new URL(FILES[i], location.href).href, got[i].clone());
+        }
+      } catch (_) {}
+    }
+    /* 查线上版本号：带 ?t= 绕开 GitHub 的 CDN（同一个地址它会给 10 分钟内的旧文件）。返回 same / new / fail / skip */
+    async function check(force) {
+      if (bar) return "new";
+      if (!force && (document.hidden || navigator.onLine === false || Date.now() - last < 5 * 60e3)) return "skip";
       last = Date.now();
       try {
-        const r = await fetch("sw.js", { cache: "no-store" }); if (!r.ok) return;
-        const m = /CACHE\s*=\s*"([^"]+)"/.exec(await r.text());
+        const r = await fetch("sw.js?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return "fail";
+        const m = /CACHE\s*=\s*"([^"]+)"/.exec(await r.text()); if (!m) return "fail";
+        live = m[1];
+        if (live === mine) return "same";
         const host = document.querySelector("header.top");
-        if (!m || m[1] === mine || !host || bar) return;
+        if (!host || bar) return "new";
         bar = document.createElement("button"); bar.type = "button"; bar.id = "update-bar"; bar.textContent = "有新版 · 点一下更新";
         bar.style.cssText = "display:block;width:100%;padding:10px 14px;border-radius:10px;border:1px solid var(--accent,#2f6b5a);background:var(--accent-soft,#e2efe9);color:var(--accent,#2f6b5a);font:inherit;font-size:.9rem;font-weight:600;text-align:center;cursor:pointer";
-        bar.addEventListener("click", async () => {
-          bar.disabled = true; bar.textContent = "正在更新…";
-          try { await Promise.all(["./", "index.html", "shim.js", "v2.js", "orderparse.js", "firebase-config.js"].map((u) => fetch(u, { cache: "reload" }).catch(() => {}))); } catch (_) {} // 先把新文件拿下来，免得刷新后还是浏览器存的旧文件
-          /* App 本身从手机里存的那份打开（sw.js：先用存的），所以要等新版装好（新的 Service Worker 生效）再刷新，最多等 8 秒 */
-          try {
-            const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
-            if (reg) { await reg.update().catch(() => {}); const w = reg.installing || reg.waiting;
-              if (w && w.state !== "activated") await new Promise((ok) => { const t = setTimeout(ok, 8000); w.addEventListener("statechange", () => { if (w.state === "activated") { clearTimeout(t); ok(); } }); }); }
-          } catch (_) {}
-          location.reload();
-        });
+        bar.addEventListener("click", async () => { bar.disabled = true; bar.textContent = "正在更新…"; await upgrade(live); location.reload(); });
         host.insertAdjacentElement("afterend", bar);
-      } catch (_) {} // 没网、读不到：下次再查
+        return "new";
+      } catch (_) { return "fail"; } // 没网、读不到：下次再查
     }
     window.addEventListener("load", () => setTimeout(check, 8000));
-    document.addEventListener("visibilitychange", check);
+    document.addEventListener("visibilitychange", () => check());
     setInterval(check, 30 * 60e3);
-    window.__fbCheckUpdate = () => { last = 0; return check(); }; // 测试用
+    window.__fbCheckUpdate = () => { last = 0; return check(true); }; // 设置页「检查新版」、测试用
+    window.__fbUpgrade = async () => { if (live && live !== mine) { await upgrade(live); location.reload(); } };
+    window.__fbVersion = () => ({ mine, live });
   })();
 })();

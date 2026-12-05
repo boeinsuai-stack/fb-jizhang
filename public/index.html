@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v54"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v55"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
 <script>/* 窗口没到屏幕底（iOS 26 主屏幕 App）就不再垫底部安全区，见 :root 那段说明 */(function(){function f(){var d=document.documentElement,sa=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),full=Math.max(screen.width,screen.height),port=innerHeight>=innerWidth;d.classList.toggle("ios-app",navigator.standalone===true);d.classList.toggle("vp-short",!!(sa&&port&&innerHeight<full-8));}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);addEventListener("load",function(){f();setTimeout(f,600);});if(window.visualViewport)visualViewport.addEventListener("resize",f);})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1096,6 +1096,10 @@ details.restock > summary::-webkit-details-marker { display: none; }
         <div class="actions"><button class="btn small" id="mig-check" type="button">检查迁移</button><button class="btn small primary" id="mig-go" type="button" hidden>确认迁移</button><button class="btn small" id="mig-late" type="button" hidden>补进新结构</button><button class="btn small danger" id="mig-back" type="button" hidden>退回旧结构</button></div>
         <div id="mig-out"></div>
       </div>
+    </section>
+    <section>
+      <h2>版本</h2>
+      <div class="card" style="padding:14px 16px;display:grid;gap:10px"><p class="hint" id="ver-sum"></p><div class="actions"><button class="btn small ghost" id="ver-chk" type="button">检查新版</button></div></div>
     </section>
     <section>
       <h2>使用说明</h2>
@@ -5916,6 +5920,18 @@ details.restock > summary::-webkit-details-marker { display: none; }
       });
     }, { focus: false });
   }
+  /* 设置 → 版本（2026-12-06：发布后手机一直不更新，看不出手机上是哪一版）：这台手机跑的版本 +「检查新版」，有新版就直接换 */
+  const verOf = (v) => String(v || "").replace(/^fb-app-/, "");
+  const verMine = () => (document.querySelector('meta[name="app-version"]') || {}).content || "";
+  $("ver-sum").textContent = "这台手机现在是 " + verOf(verMine());
+  if (!window.__fbCheckUpdate) $("ver-chk").hidden = true; // 镜像里没有
+  $("ver-chk").addEventListener("click", async () => {
+    const b = $("ver-chk"); b.disabled = true; b.textContent = "正在查…";
+    const r = await window.__fbCheckUpdate(), live = (window.__fbVersion && window.__fbVersion().live) || "";
+    if (r === "new") { b.textContent = "正在换成 " + verOf(live) + "…"; $("ver-sum").textContent = "这台手机现在是 " + verOf(verMine()) + "，线上是 " + verOf(live) + "，正在更新"; await window.__fbUpgrade(); }
+    else { $("ver-sum").textContent = r === "same" ? "这台手机现在是 " + verOf(verMine()) + "，已经是最新的" : "这台手机现在是 " + verOf(verMine()) + "；查不到线上的版本（没网？），等会儿再试"; }
+    b.disabled = false; b.textContent = "检查新版";
+  });
   $("set-promo").addEventListener("click", () => { if (!S.loaded && !S.promos) { toast("数据还没读完，稍等。"); return; } promoBoard(); }); // 2026-12-05 活动挪到设置，标题右边换成「介绍」
   /* 点「介绍」一下就复制（跟「复制口味」一样）。格式 / 系列资料这台手机还没读到过：先交剪贴板，读到了再填 */
   async function copyGuide() {

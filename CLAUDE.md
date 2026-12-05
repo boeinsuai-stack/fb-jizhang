@@ -25,8 +25,8 @@
 - `public/vendor/`：Firebase compat SDK 10.12.2（app/auth/firestore）和 xlsx 0.18.5，从 npm 包复制（去掉 sourceMappingURL）。
   **不要改回 CDN**：<script> 跨域加载是不透明响应，Service Worker 存不住，没网时 App 会空白
 - `public/sw.js`：安装时预存 App + vendor；**SHELL 里的文件（App 本身）先用存的**（2026-11-16，以前网络优先 3 秒超时，信号差白屏 3 秒 × 2）；带 `cache:"reload"/"no-store"` 的照旧走网络；其他本站文件网络优先 3 秒；vendor 缓存优先；字体先用缓存。
-  新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版
-- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-06 线上 fb-app-v54）
+  新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版。**装新版时 App 本身的文件带 `?v=版本号` 找服务器要、核对 index.html 的版本号（v55 起，见下面「换新版」）**
+- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-06 线上 fb-app-v55）
 
 ## v2 数据结构：每件事只记一次（分支 v2，2026-11-10；上线 = 店主在设置页迁移后 meta/schema.version = 2）
 - `public/v2.js`：`migrate(旧各集合)` → v2；`project(v2)` → App 原来的样子（流水、支出、结账反向指针），**内存里现算，不存**；`createStore(db, getItems, onChange)` = 读写翻译层
@@ -622,6 +622,18 @@
 - Bowen：订货那里选了口味之后，底下应该能直接点几盒几盒（跟快速下单一样）
 - poForm 的 renderTiles：选了的口味底下 `[data-pbox]`「整盒」（不到 10 根 → 补成 10）/「+1盒」（再加 10），右上角 `.t-n` 整盒时写「2盒」；`[data-psub]`「−」整盒时一次减一盒（30 → 20 → 10 → 0），不是整盒减一根。PO_BOX = 10
 - 测试 test_po_quick 42（旧/新结构）
+
+## v55：换新版换不上（fix-sw-update，2026-12-06 02:06 Bowen：v54 发布十几分钟手机还是没更新）
+- 真 Service Worker 模拟（tests/test_update_sw.py）复现：sw.js 装新版时 `addAll(SHELL)` 走浏览器缓存——GitHub Pages 每个文件 `max-age=600`、CDN 也可能给 10 分钟内的旧文件
+  → 新版本号的壳里装进旧 index.html / shim.js / orderparse.js，以后一直从这里打开旧版；「有新版」点了也没用（v54 代码：点了等 20 秒还是旧版）
+- **sw.js install**：SHELL 里 App 本身的文件 `?v=CACHE` + `cache:"reload"` 找服务器要（浏览器缓存、CDN 里都没有这个地址），存回不带 ?v= 的地址；`./`、`index.html` 里 `app-version` 不等于 CACHE（服务器只换了一半）→ 删掉这份、install 失败，旧版照常用，下次再试。vendor/ 照常拿
+- sw.js fetch：`/sw.js` 不经过 Service Worker、不存；网络优先那一支存 App 本身的文件时去掉查询参数
+- **shim 查新版**：`fetch("sw.js?t=时间")`（绕开 CDN）；`check(force)` 返回 same / new / fail / skip；`upgrade(to)`：① reg.update() 等新 Service Worker 生效 ② 存的 index.html 还不是 to → 这一页自己带 ?v= 下载 FILES、核对版本号、换进存的那份 → 刷新。
+  `window.__fbCheckUpdate()`（强制查）、`__fbUpgrade()`、`__fbVersion()`
+- **设置 →「版本」**：`#ver-sum`「这台手机现在是 v55」+ `#ver-chk`「检查新版」（最新的写「已经是最新的」，有新版直接换，查不到写没网）；镜像里没有 __fbCheckUpdate，按钮藏起来
+- 测试 `tests/test_update_sw.py` 13（开着真 Service Worker、服务器 max-age=600、几次发布文件时间错开——**同一秒写的文件 SimpleHTTPRequestHandler 按秒比会回 304，测出来是假的**）：
+  缓存 / CDN 给旧文件时点「有新版」变新版、只留一份缓存、壳坏了点一下修好、服务器只换一半不装、换好再打开是下一版；v54 代码卡在「点了还是旧版」。test_update 10（Playwright 拦 `**/sw.js*`）
+- 浏览器自己什么时候去查 sw.js 不一定（iPhone 也一样），测试里显式 reg.update()；手机上靠打开 8 秒后 / 切回前台的「有新版」→ 点一下
 
 ## 已知问题
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超

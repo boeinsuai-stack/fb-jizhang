@@ -31,7 +31,7 @@ with sync_playwright() as p:
     pg.route("**/firebase-app-compat.js", lambda r: r.fulfill(body=MOCK, content_type="text/javascript"))
     pg.route("**/firebase-auth-compat.js", lambda r: r.fulfill(body="", content_type="text/javascript"))
     pg.route("**/firebase-firestore-compat.js", lambda r: r.fulfill(body="", content_type="text/javascript"))
-    pg.route("**/sw.js", lambda r: r.abort() if online["down"] else r.fulfill(body=sw.replace(ver_sw, online["ver"]), content_type="text/javascript"))
+    pg.route("**/sw.js*", lambda r: r.abort() if online["down"] else r.fulfill(body=sw.replace(ver_sw, online["ver"]), content_type="text/javascript"))
     pg.goto(URL); pg.wait_for_selector("header.top", timeout=15000); pg.wait_for_timeout(1500)
     bar = lambda: pg.locator("#update-bar").count()
     pg.evaluate("window.__fbCheckUpdate()"); pg.wait_for_timeout(400)
@@ -50,6 +50,15 @@ with sync_playwright() as p:
     pg.click("#update-bar"); pg.wait_for_function("!window.__mark && !!window.__fbCheckUpdate", timeout=10000); pg.wait_for_timeout(1500)
     pg.evaluate("window.__fbCheckUpdate()"); pg.wait_for_timeout(400)
     check("点一下：页面刷新，刷新后是新版就不再提示", bar() == 0)
+    # 设置 → 版本（2026-12-06）：写这台手机是哪一版；「检查新版」最新的说最新，有新版直接换
+    pg.evaluate("location.hash = '#settings'"); pg.wait_for_timeout(300)
+    check("设置里写着这台手机的版本", pg.inner_text("#ver-sum") == "这台手机现在是 " + ver_sw.replace("fb-app-", ""), pg.inner_text("#ver-sum"))
+    pg.click("#ver-chk"); pg.wait_for_timeout(600)
+    check("点「检查新版」：线上一样 → 写「已经是最新的」", "已经是最新的" in pg.inner_text("#ver-sum"), pg.inner_text("#ver-sum"))
+    online["ver"] = "fb-app-v999"; pg.evaluate("window.__mark = 1")
+    pg.click("#ver-chk"); pg.wait_for_function("!window.__mark", timeout=15000); pg.wait_for_timeout(500)
+    check("线上有新版：点「检查新版」直接更新（页面刷新）", True)
+    online["ver"] = ver_sw
     br.close()
 
 print(f"\n{sum(results)}/{len(results)} 通过")
