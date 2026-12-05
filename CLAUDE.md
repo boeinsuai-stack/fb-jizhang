@@ -26,7 +26,7 @@
   **不要改回 CDN**：<script> 跨域加载是不透明响应，Service Worker 存不住，没网时 App 会空白
 - `public/sw.js`：安装时预存 App + vendor；**SHELL 里的文件（App 本身）先用存的**（2026-11-16，以前网络优先 3 秒超时，信号差白屏 3 秒 × 2）；带 `cache:"reload"/"no-store"` 的照旧走网络；其他本站文件网络优先 3 秒；vendor 缓存优先；字体先用缓存。
   新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版
-- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-05 线上 fb-app-v52）
+- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-05 线上 fb-app-v53）
 
 ## v2 数据结构：每件事只记一次（分支 v2，2026-11-10；上线 = 店主在设置页迁移后 meta/schema.version = 2）
 - `public/v2.js`：`migrate(旧各集合)` → v2；`project(v2)` → App 原来的样子（流水、支出、结账反向指针），**内存里现算，不存**；`createStore(db, getItems, onChange)` = 读写翻译层
@@ -582,13 +582,13 @@
 - **中转站改动可以写 meta，但只限 `series`、`copyfmt`**（shim `INBOX_META`；schema、relay_applied 这些照样跳过「格式不对」），给 Claude 帮 Bowen 记设置用。test_v2_relay 加了这两项
 - 测试 `tests/test_series_puffs.py` 34/34（旧/新结构，标题跟 Bowen 发来的逐字比）
 
-## 抵掉的写出每个口味是哪天拿的（fix-offset-dates，2026-12-05）
+## v53：抵掉的写出每个口味是哪天拿的（fix-offset-dates，2026-12-05）
 - Bowen（对账单截图）：互相抵掉的那部分还是不清晰，底下抵掉的应该把对应拿的日期标出来。以前一条只写「哪天 · 系列 抵掉 N 根」+「你拿他：A ×5、B ×1」一行，看不出每根是哪天拿的（先到先抵，一条里常是好几天的货）
 - `xOffset` 每根货带 `d`（那笔往来 / 拿货的日期），offs 里 ins/outs 按「口味 + 哪天拿的」合并（不同天同口味分开），按日期排。纯计算，不存新字段
 - 对账单「抵掉的」：「X月X日 · 系列 抵掉 N 根」下面「你拿他 N 根」「他拿你 N 根」两组（.lg-sg），每个口味一行 `.lg-f`，前面 `.lg-od` 写拿的日期（名字长换行对齐名字那栏）；复制给合伙人的文字同样一行一个、带日期
 - 真实数据（12-05）：12-05 Bar Pro 抵掉 6 根里「黑莓冰 ×3」其实是 12-03 的 1 根 + 12-05 的 2 根。golden 只有 offs 的描述变了，钱一处不差。test_offset_fifo 30、test_offset 57
 
-## 复制介绍，跟库存联动（feat-guide，2026-12-05 晚）
+## v53：复制介绍，跟库存联动（feat-guide，2026-12-05 晚；21:11 Bowen「同步到 APP」）
 - Bowen：给客户发一条口味、一条介绍；介绍点一下就复制，代替标题右边的「活动」；要跟库存联动——整个系列没货，介绍里就不写这个系列。他给的标准答案见 tests/test_guide.py 的 WANT（📖 Product Guide + 5 个系列各一段）
 - **只存每个系列那句介绍**：系列资料 `meta/series.desc = { 系列: "…" }`（跟 puffs 放一起）；第一行标题存复制格式 `meta/copyfmt.ghead`
 - `guideText(f, sm)`：每段 = 标题 + 介绍。标题跟复制口味同一套现算（`plainFlavours` 多返回 `heads`；【叫法】口数 | $价钱，价钱照口味售价）
