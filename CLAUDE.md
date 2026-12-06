@@ -645,6 +645,14 @@
   以前每个词只容一处拼错，Chupps ↔ Chupa 差两个字母，连提醒都没有。Lemon Ice / Melon Ice 只有 Ice 一样，不提醒。拿 Bowen 02:58 那次粘贴重放：现在 Chuppa Chupps Strawberry 标「很像已有的 Chupa Chupa Strawberry」
 - 测试 `tests/test_item_del.py` 24（旧/新结构）、parsenew_test 新 1 条（真实口味表盲测照旧全过）
 
+## v57：系列标签按复制口味的顺序（feat-ser-order，2026-12-06 15:46）
+- Bowen：快速下单的系列标签按复制出去的清单的顺序排。`allSeries()`（所有系列标签共用：快速下单、订货口味格子、合伙人点口味、补货、排行、新增香型的下拉…）= 复制格式 `meta/copyfmt.order` 里排好的在前，剩下的照旧（SERIES + 口味出现的先后）。
+  copyFmt 在脚本后面才定义，刚开始跑时 try 取不到就先照旧；格式到了，快速下单标签的 data-k 变了会重画
+- 真实数据：标签变成 Ali、Ali Plus、Bar Pro、One、Storm、Star、Cig（以前 Bar Pro、Ali 在前）
+- 测试 test_inv_mode 40（复制格式改了顺序，标签跟着变、选着的系列不变）
+- 同一天的数据改动（中转站 `Claude改动-20261206-1549.json`）：Ali Plus 跟 Ali 统一口味——XF-124 改名 Chupa Chups Strawberry、4 个补中文名 / 括号说明，新加 Ali 在售的另外 18 个（XF-132…149，库存 0，$70 / $33）。
+  golden 改前改后只有口味数 +18 和这 18 个的成本价不同，库存 / 卖出 / 钱一分不差
+
 ## 已知问题
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超
 - 一单的几条写入还不是一个 batch（中途关掉 App 理论上可能只存一半）—— v2 下一单只写一条源头，基本解决

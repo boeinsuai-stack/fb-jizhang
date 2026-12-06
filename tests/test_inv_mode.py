@@ -56,6 +56,13 @@ with sync_playwright() as p:
         pg.click('#qo-tabs [data-qt="Ali"]'); pg.wait_for_timeout(200); pg.reload(); pg.wait_for_selector("#qo-tiles .tile", timeout=15000); pg.wait_for_timeout(400)
         check("记住上次点的系列（Ali）", pg.get_attribute('#qo-tabs [data-qt="Ali"]', "aria-pressed") == "true" and pg.locator('#qo-tiles [data-add="XF-03"]').count() == 1)
         pg.click('#qo-tabs [data-qt="Bar Pro"]'); pg.wait_for_timeout(200)
+        # 2b. 系列标签按复制口味的顺序（2026-12-06 Bowen）：设置里把 Ali 排在前面 → 快速下单的标签跟着变；没排进去的系列跟在后面
+        qt = lambda: pg.evaluate("[...document.querySelectorAll('#qo-tabs [data-qt]')].map((b) => b.textContent)")
+        pg.evaluate("window.__remoteWrite('meta', 'copyfmt', { order: ['Ali'], at: '2026-12-06T00:00:00Z' })"); pg.wait_for_timeout(500)
+        check("复制口味的格式里 Ali 排第一：快速下单标签变成 Ali、Bar Pro（没排的 Bar Pro 跟在后面）", qt() == ["Ali", "Bar Pro"], qt())
+        check("换了顺序，选着的系列不变（还是 Bar Pro）", pg.get_attribute('#qo-tabs [data-qt="Bar Pro"]', "aria-pressed") == "true")
+        pg.evaluate("window.__remoteWrite('meta', 'copyfmt', { order: ['Bar Pro', 'Ali'], at: '2026-12-06T00:01:00Z' })"); pg.wait_for_timeout(500)
+        check("再改回 Bar Pro、Ali：标签跟着变", qt() == ["Bar Pro", "Ali"], qt())
         # 3. 整盒
         pg.click('#qo-tiles [data-add="XF-01"]'); pg.wait_for_timeout(150)
         check("选了一根：下面出来「整盒」和「−」", vis(pg, '#qo-tiles [data-box="XF-01"]') and vis(pg, '#qo-tiles [data-sub="XF-01"]') and pg.inner_text('#qo-tiles [data-box="XF-01"]') == "整盒")
