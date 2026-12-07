@@ -653,6 +653,16 @@
 - 同一天的数据改动（中转站 `Claude改动-20261206-1549.json`）：Ali Plus 跟 Ali 统一口味——XF-124 改名 Chupa Chups Strawberry、4 个补中文名 / 括号说明，新加 Ali 在售的另外 18 个（XF-132…149，库存 0，$70 / $33）。
   golden 改前改后只有口味数 +18 和这 18 个的成本价不同，库存 / 卖出 / 钱一分不差
 
+## v58：预定「复制给客人」（feat-resv-copy，2026-12-07 23:21 Bowen）
+- Bowen：已经记好的预定里，一键复制给客人「会拿到什么」的清单。预定卡片点开 → 「复制给客人」`[data-copy-cust]` → `copyOrderCust` → `orderCustText(o)`，一点就复制（复制不了才弹出文字框）
+- 英文（客人看的，跟复制口味一样）：「Hi 名! Here's your order:」→ 口味按系列分组（【叫法】、括号说明、系列先后都照复制口味的格式 copyFmt；同口味几行合成一行、×根数；只知道系列的写 Flavour TBC）
+  →「💰 Total: $」（orderTotal；有配送费写 incl. $X delivery）→ 付过「✅ Paid」→「📅 Mon 7 Dec, 4:45pm」（没定时间只写日子）→ 自取「📍 地点库里那段话」（placeCopyText）/ 配送「🚗 Delivery to 区」
+- 不写成本、合伙人、备注、中文名、谁记的。测试 tests/test_resv_copy.py 10（旧/新结构，跟想要的文字逐字比）
+- **顺手修粘贴客人清单（parseSale）**：12-07 真实口味表盲测出现「没标猜的认错」——「黑莓冰 1 pcs / One Raspberry Grape Ice x3 / Blackberry Yogurt Ice Berry 2支」：第三行先被主系列 One 猜成 Blackberry Ice，
+  再按「名字写全了」换回 Bar Pro 的 Blackberry Yogurt Ice Berry，可 Bar Pro 没货 → 又被「没货换成有货的系列」换成 Ali Plus 的 Blackberry Ice，跟第一行合成 3 根。
+  现在「没货换系列」只换成**同一个口味名**的别的系列。parsesale_test 加一条（旧代码不过）；12-07 / 12-01 真实口味表盲测都是 0。
+  注意：盲测的随机数（LCG 用浮点乘）会掉进短循环，同一份清单重复出好多次（这次 75 = 一份清单 × 75 次），数字看着大其实是一个例子
+
 ## 已知问题
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超
 - 一单的几条写入还不是一个 batch（中途关掉 App 理论上可能只存一半）—— v2 下一单只写一条源头，基本解决

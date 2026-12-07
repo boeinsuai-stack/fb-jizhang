@@ -277,7 +277,10 @@
         if (!ex) { unknown.push({ raw: l.seg, alts: exact.concat(alts.filter((k) => !exact.includes(k)), [sku]).map((k) => ({ sku: k, qty: l.qty, noQty: l.noQty })) }); continue; } // 好几个系列一模一样：让你点
         alts.splice(alts.indexOf(ex[0]), 1, sku); sku = ex[0];
       }
-      if (l.assumed && avail(sku) < 1) { const inS = alts.filter((k) => avail(k) > 0); if (inS.length === 1) { alts.splice(alts.indexOf(inS[0]), 1, sku); sku = inS[0]; } }
+      /* 只换成「同一个口味名」的别的系列（2026-12-07 盲测：「Blackberry Yogurt Ice Berry 2支」先按名字认对 Bar Pro，Bar Pro 没货又被换成有货的 Ali Plus Blackberry Ice，
+         跟上一行的「黑莓冰 1」合成了 3 根。名字是写全了的，不能因为没货换成另一个口味） */
+      const same = (k) => enToks(by[k].variant).join(" ") === enToks(by[sku].variant).join(" ");
+      if (l.assumed && avail(sku) < 1) { const inS = alts.filter((k) => avail(k) > 0 && same(k)); if (inS.length === 1) { alts.splice(alts.indexOf(inS[0]), 1, sku); sku = inS[0]; } }
       add({ sku, qty: l.qty, noQty: l.noQty, assumed: l.assumed, raw: l.seg, alts });
     }
     for (const { raw, qty, unit } of base.unknownQ) {

@@ -7,7 +7,7 @@ let items = [
   ["A1", "Bar Pro", "Banana Buzz", "香蕉"], ["A2", "Bar Pro", "Blueberry Ice", "蓝莓冰"], ["A3", "Bar Pro", "Strawberry Kiwi Ice", "草莓猕猴桃冰"], ["A4", "Bar Pro", "Grape Ice", "葡萄冰"],
   ["A5", "Bar Pro", "Peach Ice", "桃子冰"], ["A6", "Bar Pro", "Fruity Skittles", "彩虹糖"],
   ["B1", "Ali", "Banana Buzz", "香蕉"], ["B2", "Ali", "Pink Lemon", "粉红柠檬"], ["B3", "Ali", "Mango Magic", "芒果"], ["B4", "Ali", "Grape Ice", "葡萄冰"], ["B5", "Ali", "FTP", "FTP 混合果味"],
-  ["B6", "Ali", "Watermelon Ice", "西瓜冰"],
+  ["B6", "Ali", "Watermelon Ice", "西瓜冰"], ["B7", "Ali", "Blueberry Yogurt Ice", "蓝莓酸奶冰"],
   ["C1", "One", "Grape Ice", "葡萄冰"], ["C2", "One", "Mixed Berry", "混合莓"], ["C3", "One", "Blueberry Ice", "蓝莓冰"],
   ["D1", "Storm", "Mango Magic", "芒果"], ["D2", "Storm", "Fresh Mint", "薄荷"], ["D3", "Storm", "Red Energy", "红牛"],
 ].map(([sku, series, variant, name]) => ({ sku, series, variant, name, status: "在售" }));
@@ -43,6 +43,9 @@ if (!REAL) {
   check("中文名", JSON.stringify(r.lines.map((l) => [l.sku, l.qty])) === '[["B2",2],["B6",1]]', show(r));
   r = P("can you do 3 for $150?");
   check("问价钱的话：不认出任何口味", !r.lines.length, show(r));
+  // 2026-12-07 真实口味表盲测：名字写全了的口味（这里 Ali 的 Blueberry Yogurt Ice，没货）不能因为没货换成别的系列的另一个口味（One 的 Blueberry Ice），再跟「蓝莓冰」那行合成一行
+  r = P("蓝莓冰 1\nOne Mixed Berry x2\nBlueberry Yogurt Ice 2");
+  check("写全了的口味没货也不换成别的口味", JSON.stringify(r.lines.map((l) => [l.sku, l.qty])) === '[["C3",1],["C2",2],["B7",2]]', show(r));
   r = P("storm red energy x2 and fresh mint x2 for tonight please");
   check("Red Energy 里的 energy 不会被当聊天词去掉", JSON.stringify(r.lines.map((l) => [l.sku, l.qty])) === '[["D3",2],["D2",2]]', show(r));
 }

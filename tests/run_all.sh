@@ -62,6 +62,7 @@ run python3 tests/test_series_puffs.py
 run python3 tests/test_guide.py
 run python3 tests/test_settle_partial.py
 run python3 tests/test_inv_mode.py
+run python3 tests/test_resv_copy.py
 run python3 tests/test_po_quick.py
 run python3 tests/test_sheet.py
 run node tests/v2_cases.js
