@@ -103,6 +103,8 @@ jobs:
         run: node tests/parsenew_test.js && python tests/test_paste_flavors.py
       - name: 删掉口味（没记录的才能删）
         run: python tests/test_item_del.py
+      - name: 口味格子按水果分组
+        run: python tests/test_fruit_group.py
       - name: 粘贴客人的清单一次下单（识别盲测 2000 份 + 界面）
         run: node tests/parsesale_test.js && python tests/test_paste_order.py
       - name: 库存页「能卖」也列零库存的口味

@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v58"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v59"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
 <script>/* 窗口没到屏幕底（iOS 26 主屏幕 App）就不再垫底部安全区，见 :root 那段说明 */(function(){function f(){var d=document.documentElement,sa=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),full=Math.max(screen.width,screen.height),port=innerHeight>=innerWidth;d.classList.toggle("ios-app",navigator.standalone===true);d.classList.toggle("vp-short",!!(sa&&port&&innerHeight<full-8));}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);addEventListener("load",function(){f();setTimeout(f,600);});if(window.visualViewport)visualViewport.addEventListener("resize",f);})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -76,7 +76,12 @@ main { display: grid; gap: 24px; }
 .gd-r { display: grid; gap: 4px; margin-top: 8px; } .gd-h { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; } .gd-h small { color: var(--muted); font-size: .78rem; text-align: right; } .gd-r textarea { min-height: 52px; }
 .cf-al.cf-row { display: grid; grid-template-columns: auto minmax(44px, .8fr) minmax(0, 1.2fr) 56px; gap: 5px; align-items: center; margin-top: 6px; } .cf-row input { min-width: 0; padding-left: 8px; padding-right: 6px; } .cf-mv { display: flex; gap: 2px; } .cf-mv .btn { padding: 4px 7px; min-width: 28px; }
 .cf-sr { overflow-wrap: anywhere; font-size: .88rem; }
-.cf-sr small { color: var(--muted); font-size: .72rem; } .cf-paste { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; margin-bottom: 6px; } .cf-paste textarea { min-height: 44px; } .cf-hf { min-height: 52px; resize: vertical; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); } .nf-secs { margin: 4px 0 8px; } .it-del { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line); } .it-del .hint { margin-top: 6px; } .nf-secs .chips { margin: 4px 0; } .nf-secs .chip[aria-pressed="false"] { text-decoration: line-through; opacity: .6; }
+.cf-sr small { color: var(--muted); font-size: .72rem; } .cf-paste { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; margin-bottom: 6px; } .cf-paste textarea { min-height: 44px; } .cf-hf { min-height: 52px; resize: vertical; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); } .nf-secs { margin: 4px 0 8px; }
+    /* 水果分组的细色条：草莓 / 莓果 / 西瓜 / 葡萄 / 桃 / 苹果 / 热带 / 柑橘 / 薄荷 / 糖果饮料 / 烟草 / 其他 */
+    .tile[class*=" fg"] .t-main { box-shadow: inset 4px 0 0 var(--fg, transparent); }
+    .tile.fg0 { --fg: #e05a6b; } .tile.fg1 { --fg: #7b5bb5; } .tile.fg2 { --fg: #4caf6d; } .tile.fg3 { --fg: #9c4f96; } .tile.fg4 { --fg: #f2a07b; } .tile.fg5 { --fg: #9bc25a; }
+    .tile.fg6 { --fg: #f2b632; } .tile.fg7 { --fg: #e8d13a; } .tile.fg8 { --fg: #3fb6a8; } .tile.fg9 { --fg: #e57fbf; } .tile.fg10 { --fg: #8d6e63; } .tile.fg11 { --fg: #c9c9c9; }
+    .tiles .t-sec { grid-column: 1 / -1; margin: 10px 2px 0; padding-top: 8px; border-top: 1px dashed var(--line); font-size: .78rem; color: var(--muted); } .it-del { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line); } .it-del .hint { margin-top: 6px; } .nf-secs .chips { margin: 4px 0; } .nf-secs .chip[aria-pressed="false"] { text-decoration: line-through; opacity: .6; }
 .pm-c { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; background: var(--surface); }
 .pm-c + .pm-c, .pm-off .pm-c { margin-top: 10px; } .pm-c.off { opacity: .7; }
 .pm-h { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
@@ -1362,6 +1367,33 @@ details.restock > summary::-webkit-details-marker { display: none; }
   }
   const skuNum = (s) => { const m = /(\d+)$/.exec(s || ""); return m ? +m[1] : 9999; };
   const bySku = (a, b) => skuNum(a.sku) - skuNum(b.sku) || String(a.sku).localeCompare(String(b.sku));
+  /* 口味按水果分组（2026-12-08 Bowen：快速下单里同一种水果放在一起更好找）：英文名 + 括号说明里第一个出现的水果词定组；
+     没有水果词才看薄荷 / 糖果·饮料 / 烟草；都没有 =「其他」（补上括号说明就会自己归进去）。组的先后固定，组内按英文名字母。
+     拿过去 897 次点口味重放：有货的先按组排，平均第 7.0 格（以前按剩几根排 6.8），同一个口味两次之间换了位置 38%（以前 64%） */
+  const FRUIT_G = [["草莓", /strawberr/], ["莓果", /blueberr|blackberr|raspberr|berry|berries|currant|ribena|cherry|pomegranate|acai|cranberr/],
+    ["西瓜·瓜", /watermelon|melon|honeydew|cantaloupe/], ["葡萄", /grape(?!fruit)/], ["桃", /peach|apricot/], ["苹果", /apple/],
+    ["热带水果", /mango|pineapple|pina|passion|banana|coconut|kiwi|lychee|guava|dragon|papaya|tropical/], ["柠檬·柑橘", /lemon|lime|orange|citrus|grapefruit|yuzu/]];
+  const REST_G = [["薄荷", /mint|menthol/], ["糖果·饮料", /skittles|candy|gum|cola|energy|red ?bull|soda|sour|rainbow|jelly|milk|tea|coffee/], ["烟草", /tobacco|\bcig\b|classic/]];
+  const FG_ORDER = FRUIT_G.concat(REST_G).map(([g]) => g).concat("其他"), FGC = new Map();
+  function fruitGroup(i) {
+    const texts = [((i.variant || "") + " | " + (i.fruits || "")).toLowerCase(), String(i.name || "").toLowerCase()], key = texts.join("#");
+    if (FGC.has(key)) return FGC.get(key);
+    const first = (tab) => { for (const t of texts) { let best = null; for (const [g, rx] of tab) { const m = rx.exec(t); if (m && (!best || m.index < best[0])) best = [m.index, g]; } if (best) return best[1]; } return null; };
+    const g = first(FRUIT_G) || first(REST_G) || "其他"; FGC.set(key, g); return g;
+  }
+  const byFruit = (a, b) => FG_ORDER.indexOf(fruitGroup(a)) - FG_ORDER.indexOf(fruitGroup(b)) || enOf(a).localeCompare(enOf(b), "en", { sensitivity: "base" }) || bySku(a, b);
+  /* 格子按组画：格子照样连着排（组名单独占一行会把 Ali 有货的 3 行拉成 7 行，试过）；同组左边一条同色细条（fgCls）。
+     sec(i) 变了的地方（有货 → 没货 → 停售）画一行分段 */
+  const fgCls = (i) => " fg" + FG_ORDER.indexOf(fruitGroup(i));
+  function groupedTiles(list, tile, sec) {
+    let out = "", lastS = null;
+    for (const i of list) {
+      const s = sec ? sec(i) : "";
+      if (s !== lastS) { if (s && lastS !== null) out += '<div class="t-sec">' + esc(s) + "</div>"; lastS = s; }
+      out += tile(i);
+    }
+    return out;
+  }
   const moveSort = (a, b) => (b.date || "").localeCompare(a.date || "") || (b.at || "").localeCompare(a.at || "");
   function orderTotal(o) {
     const lines = Array.isArray(o.lines) ? o.lines : [];
@@ -2828,7 +2860,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
         return !ql || [i.name, i.variant, i.sku, i.series, i.ref_flavor, i.notes].join(" ").toLowerCase().includes(ql);
       });
       const order = SERIES.concat([...new Set(list.map(seriesOf))].filter((x) => !SERIES.includes(x)));
-      const groups = order.map((sr) => [sr, list.filter((i) => seriesOf(i) === sr).sort((a, b) => (((D.st[b.sku] || 0) > 0) - ((D.st[a.sku] || 0) > 0)) || bySku(a, b))]).filter((g) => g[1].length);
+      const groups = order.map((sr) => [sr, list.filter((i) => seriesOf(i) === sr).sort((a, b) => (((D.st[b.sku] || 0) > 0) - ((D.st[a.sku] || 0) > 0)) || byFruit(a, b))]).filter((g) => g[1].length);
       const AK = asksOf();
       const rowHtml = (i) => {
         const q = D.st[i.sku] || 0;
@@ -3730,15 +3762,16 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const ql = pQ.trim().toLowerCase(), qty = {};
       $("f-lines").querySelectorAll(".line").forEach((r) => { qty[$("f-sku-" + r.dataset.line).value] = Number($("f-qty-" + r.dataset.line).value) || 0; });
       const hit = (i) => ql.split(/\s+/).every((t) => [i.sku, i.variant, i.name, i.series].join(" ").toLowerCase().includes(t));
-      const L = ql ? list.filter(hit) : list.filter((i) => seriesOf(i) === pTab);
+      const L = (ql ? list.filter(hit) : list.filter((i) => seriesOf(i) === pTab)).slice().sort((a, b) => ((a.status === "停售") - (b.status === "停售")) || byFruit(a, b)); // 跟快速下单一样按水果分组
       $("f-ptabs").querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(!ql && c.dataset.pt === pTab)));
-      $("f-ptiles").innerHTML = L.length ? L.map((i) => { const q = qty[i.sku] || 0, st = D.st[i.sku] || 0;
-        return '<div class="tile' + (q ? " on" : "") + (st > 0 ? "" : " out") + '"><button type="button" class="t-main" data-padd="' + esc(i.sku) + '" aria-label="' + esc(seriesOf(i) + " " + enOf(i)) + "，加一根" + (q ? "，已选 " + q + " 根" : "") + '">' +
+      const ptile = (i) => { const q = qty[i.sku] || 0, st = D.st[i.sku] || 0;
+        return '<div class="tile' + fgCls(i) + (q ? " on" : "") + (st > 0 ? "" : " out") + '"><button type="button" class="t-main" data-padd="' + esc(i.sku) + '" aria-label="' + esc(seriesOf(i) + " " + enOf(i)) + "，加一根" + (q ? "，已选 " + q + " 根" : "") + '">' +
           '<span class="t-en">' + esc(enOf(i)) + "</span>" + (i.variant ? '<span class="t-cn">' + esc(i.name) + "</span>" : "") +
           '<span class="t-meta">' + (ql ? serTag(seriesOf(i)) : "") + (st > 0 ? '<span class="t-stock">剩 ' + st + "</span>" : '<span class="t-pick">没货</span>') + "</span></button>" +
           /* 选了的口味底下 [整盒] / [+1盒] … [−]（2026-12-06 Bowen：订货要跟快速下单一样能点几盒几盒）；整盒时右上角写「2盒」、「−」一次减一盒 */
           (q ? '<span class="t-n" aria-hidden="true">' + (q % PO_BOX ? q : q / PO_BOX + "盒") + '</span><button type="button" class="t-box" data-pbox="' + esc(i.sku) + '" aria-label="' + esc(enOf(i)) + (q >= PO_BOX ? " 再加一盒（" + PO_BOX + " 根）" : " 整盒 " + PO_BOX + " 根") + '">' + (q >= PO_BOX ? "+1盒" : "整盒") + "</button>" +
-            '<button type="button" class="t-minus" data-psub="' + esc(i.sku) + '" aria-label="' + esc(enOf(i)) + (q % PO_BOX ? " 减一根" : " 减一盒") + '">−</button>' : "") + "</div>"; }).join("")
+            '<button type="button" class="t-minus" data-psub="' + esc(i.sku) + '" aria-label="' + esc(enOf(i)) + (q % PO_BOX ? " 减一根" : " 减一盒") + '">−</button>' : "") + "</div>"; };
+      $("f-ptiles").innerHTML = L.length ? (ql ? L.map(ptile).join("") : groupedTiles(L, ptile, (i) => (i.status === "停售" ? "停售" : ""))) 
         : '<div class="empty">' + (ql ? "没有匹配的口味。" : "这个系列还没有口味。") + "</div>";
     }
     function bulkSync() {
@@ -5212,11 +5245,11 @@ details.restock > summary::-webkit-details-marker { display: none; }
     let list = ql ? all.filter((i) => hit(i) && (!inTab || seriesOf(i) === qoTab))
       : qoTab === "live" ? live : all.filter((i) => seriesOf(i) === qoTab);
     const rank = (i) => (st(i) > 0 ? 0 : i.status === "停售" ? 2 : 1);
-    list = list.slice().sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? st(b) - st(a) : 0) || bySku(a, b));
+    list = list.slice().sort((a, b) => rank(a) - rank(b) || byFruit(a, b)); // 有货在前，然后按水果分组、字母（以前有货的按剩几根排，位置老在变）
     const showSer = qoTab === "live";
     const tile = (i) => {
       const q = st(i), n = cart[i.sku] || 0, r = RV[i.sku] || 0;
-      return '<div class="tile' + (n ? " on" : "") + (q > 0 ? "" : " out") + (i.status === "停售" && q <= 0 ? " off" : "") + '">' +
+      return '<div class="tile' + fgCls(i) + (n ? " on" : "") + (q > 0 ? "" : " out") + (i.status === "停售" && q <= 0 ? " off" : "") + '">' +
         '<button type="button" class="t-main" data-add="' + esc(i.sku) + '" aria-label="' + esc(seriesOf(i) + " " + enOf(i)) + '，加一根' + (n ? "，已选 " + n + " 根" : "") + '">' +
           '<span class="t-en">' + esc(enOf(i)) + "</span>" + (i.variant ? '<span class="t-cn">' + esc(i.name) + "</span>" : "") +
           '<span class="t-meta">' + (showSer ? serTag(seriesOf(i)) : "") + (q > 0 ? '<span class="t-stock">剩 ' + q + "</span>" : '<span class="t-pick">' + (r ? "剩 0" : "合伙人拿") + "</span>") + (r ? '<span class="t-resv">订 ' + r + "</span>" : "") + "</span>" +
@@ -5227,7 +5260,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
     };
     if (!S.loaded) { $("qo-tiles").innerHTML = '<div class="empty">正在读取…</div>'; renderCart(); return; }
     const elsewhere = inTab && !list.length ? all.filter(hit).length : 0;
-    $("qo-tiles").innerHTML = list.length ? list.map(tile).join("") : '<div class="empty">' + (ql ? (inTab ? qoTab + " 里没有匹配的口味。" + (elsewhere ? ' <button type="button" class="linkbtn" data-qt-go="live">在全部系列里找（' + elsewhere + " 个）</button>" : "") : "没有匹配的口味。") : "这个系列还没有口味。") + "</div>";
+    const grouped = !ql && qoTab !== "live"; // 搜的时候、「在全部系列里找」不分组
+    $("qo-tiles").innerHTML = list.length ? (grouped ? groupedTiles(list, tile, (i) => ["", "没货 · 点了找合伙人拿", "停售"][rank(i)]) : list.map(tile).join("")) : '<div class="empty">' + (ql ? (inTab ? qoTab + " 里没有匹配的口味。" + (elsewhere ? ' <button type="button" class="linkbtn" data-qt-go="live">在全部系列里找（' + elsewhere + " 个）</button>" : "") : "没有匹配的口味。") : "这个系列还没有口味。") + "</div>";
     renderCart();
   }
   function renderCart() {
@@ -5411,14 +5445,15 @@ details.restock > summary::-webkit-details-marker { display: none; }
     let list = ql ? all.filter((i) => ql.split(/\s+/).every((t) => [i.sku, i.variant, i.name, i.series].join(" ").toLowerCase().includes(t)))
       : ptTab === "live" ? all.filter((i) => (take ? st(i) > 0 : i.status !== "停售")) : all.filter((i) => seriesOf(i) === ptTab);
     if (take) list = list.filter((i) => st(i) > 0);
-    list = list.slice().sort((a, b) => ((st(b) > 0) - (st(a) > 0)) || serRank(seriesOf(a)) - serRank(seriesOf(b)) || bySku(a, b));
+    list = list.slice().sort((a, b) => ((st(b) > 0) - (st(a) > 0)) || serRank(seriesOf(a)) - serRank(seriesOf(b)) || byFruit(a, b));
     const c = ptCart();
     const tile = (i) => { const q = st(i), n = c[i.sku] || 0;
-      return '<div class="tile' + (n ? " on" : "") + (q > 0 ? "" : " out") + '"><button type="button" class="t-main" data-padd="' + esc(i.sku) + '" aria-label="' + esc(seriesOf(i) + " " + enOf(i)) + '，加一根' + (n ? "，已选 " + n + " 根" : "") + '">' +
+      return '<div class="tile' + fgCls(i) + (n ? " on" : "") + (q > 0 ? "" : " out") + '"><button type="button" class="t-main" data-padd="' + esc(i.sku) + '" aria-label="' + esc(seriesOf(i) + " " + enOf(i)) + '，加一根' + (n ? "，已选 " + n + " 根" : "") + '">' +
         '<span class="t-en">' + esc(enOf(i)) + "</span>" + (i.variant ? '<span class="t-cn">' + esc(i.name) + "</span>" : "") +
         '<span class="t-meta">' + serTag(seriesOf(i)) + (q > 0 ? '<span class="t-stock">剩 ' + q + "</span>" : '<span class="t-pick">没货</span>') + "</span></button>" +
         (n ? '<span class="t-n" aria-hidden="true">' + n + '</span><button type="button" class="t-minus" data-psub="' + esc(i.sku) + '" aria-label="' + esc(enOf(i)) + ' 减一根">−</button>' : "") + "</div>"; };
-    $("ptx-tiles").innerHTML = !S.loaded ? '<div class="empty">正在读取…</div>' : list.length ? list.map(tile).join("") : '<div class="empty">' + (ql ? "没有匹配的口味。" : take ? "手上没有可以给的货。" : "这个系列还没有口味。") + "</div>";
+    const pgroup = !ql && ptTab !== "live";
+    $("ptx-tiles").innerHTML = !S.loaded ? '<div class="empty">正在读取…</div>' : list.length ? (pgroup ? groupedTiles(list, tile, (i) => (st(i) > 0 ? "" : "没货")) : list.map(tile).join("")) : '<div class="empty">' + (ql ? "没有匹配的口味。" : take ? "手上没有可以给的货。" : "这个系列还没有口味。") + "</div>";
     const LW = ["", ...partnerNames()];
     if (ptLogWho && !LW.includes(ptLogWho)) ptLogWho = "";
     $("ptx-logwho").innerHTML = LW.map((w) => '<button class="chip" type="button" data-logwho="' + esc(w) + '" aria-pressed="' + (w === ptLogWho) + '">' + esc(w || "全部") + "</button>").join("");
