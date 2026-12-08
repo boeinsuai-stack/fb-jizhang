@@ -2,6 +2,7 @@
 - 英文；口味按系列分组，系列叫法 / 括号说明 / 系列先后照「复制口味的格式」；总价（配送写含多少配送费）、付过写 Paid、交货日期时间、
   地点（地点库里那段话；配送写 Delivery to 区）。不写成本、合伙人、备注、谁记的
 - 点一下就复制（不弹出东西）
+- 格式能改（2026-12-08）：设置 →「复制给客人的格式」，模板里 {名字}{口味}{总价}{已付}{时间}{配送}{地点}，这一单没有的那一行整行不要，没写名字时称呼去掉
 用编出来的小数据，旧结构 / 新结构各一遍，GitHub 上也跑。运行：python3 tests/test_resv_copy.py"""
 import os, sys, json, datetime, functools, http.server, subprocess, tempfile, threading, pathlib
 from playwright.sync_api import sync_playwright
@@ -61,6 +62,30 @@ with sync_playwright() as p:
         check("不写成本、合伙人、备注、中文名", "30" not in t1.replace("$360", "") and "合伙人" not in t1 and "葡萄" not in t1, t1)
         t2 = copy("o-2")
         check("没写名字、配送、付过、没定日子：没有 Hi、含配送费、Paid、Delivery to Como", t2 == WANT2, "\n" + t2 + "\n--- 应该 ---\n" + WANT2)
+        # 2026-12-08：格式能改（设置 →「复制给客人的格式」）：模板里 {名字}{口味}{总价}{已付}{时间}{配送}{地点}；这一单没有的那一行整行不要
+        pg.evaluate("location.hash = '#settings'"); pg.wait_for_timeout(400)
+        check("设置页有「复制给客人的格式」，现在是默认", "默认格式" in pg.inner_text("#ct-sum"), pg.inner_text("#ct-sum"))
+        pg.click("#ct-edit"); pg.wait_for_selector("#sheet #ct-tpl", timeout=4000); pg.wait_for_timeout(200)
+        prev0 = pg.inner_text("#ct-prev")
+        check("打开：模板是默认的，下面拿一单真的预定预览", "{口味}" in pg.input_value("#ct-tpl") and prev0.startswith("Hi Sam! Here's your order:"), prev0[:80])
+        pg.fill("#ct-tpl", "Hey {名字} 👋 order confirmed:\n{口味}\nTotal {总价} {已付}\nSee you ")
+        pg.evaluate("(() => { const t = document.getElementById('ct-tpl'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); })()")
+        pg.click('#sheet [data-ins="{时间}"]'); pg.wait_for_timeout(150)
+        check("点 {时间} 插在光标那里", pg.input_value("#ct-tpl").endswith("See you {时间}"), pg.input_value("#ct-tpl")[-30:])
+        check("预览跟着变", pg.inner_text("#ct-prev").startswith("Hey Sam 👋 order confirmed:\n【Ali】"), pg.inner_text("#ct-prev")[:60])
+        pg.click("#sheet-save"); pg.wait_for_timeout(600)
+        check("保存：设置页写「自己改过的格式」", "自己改过" in pg.inner_text("#ct-sum"), pg.inner_text("#ct-sum"))
+        pg.evaluate("location.hash = '#reserve'"); pg.wait_for_timeout(500)
+        t3 = copy("o-1")
+        W3 = "Hey Sam 👋 order confirmed:\n【Ali】\nCool Mint ×1\n【Bar Pro】\nGrape Ice ×3\n【IGET One】\nCherry (Cherry, Col) ×1\nTotal $360 \nSee you " + EN + ", 4:45pm"
+        check("以后复制照新格式（没付钱：{已付} 空着，那一行还有总价所以留着）", t3 == W3.replace("Col)", "Cola)"), "\n" + t3)
+        t4 = copy("o-2")
+        W4 = "order confirmed:\n【Bar Pro】\nPeach Ice ×3\nTotal $220 (incl. $10 delivery) Paid"
+        check("没写名字：「Hey {名字} 👋」称呼去掉；没定日子：「See you {时间}」整行不要", t4 == W4, "\n" + t4)
+        pg.evaluate("location.hash = '#settings'"); pg.wait_for_timeout(300); pg.click("#ct-edit"); pg.wait_for_selector("#sheet #ct-tpl", timeout=4000)
+        pg.click("#ct-reset"); pg.wait_for_timeout(100); pg.click("#sheet-save"); pg.wait_for_timeout(600)
+        pg.evaluate("location.hash = '#reserve'"); pg.wait_for_timeout(500)
+        check("恢复默认 → 跟原来一样", copy("o-1") == WANT1 and "默认格式" in pg.evaluate("document.getElementById('ct-sum').textContent"))
         check("没有报错", not errs, errs[:3])
         ctx.close()
     br.close()

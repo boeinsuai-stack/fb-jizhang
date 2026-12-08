@@ -657,7 +657,11 @@
 - Bowen：已经记好的预定里，一键复制给客人「会拿到什么」的清单。预定卡片点开 → 「复制给客人」`[data-copy-cust]` → `copyOrderCust` → `orderCustText(o)`，一点就复制（复制不了才弹出文字框）
 - 英文（客人看的，跟复制口味一样）：「Hi 名! Here's your order:」→ 口味按系列分组（【叫法】、括号说明、系列先后都照复制口味的格式 copyFmt；同口味几行合成一行、×根数；只知道系列的写 Flavour TBC）
   →「💰 Total: $」（orderTotal；有配送费写 incl. $X delivery）→ 付过「✅ Paid」→「📅 Mon 7 Dec, 4:45pm」（没定时间只写日子）→ 自取「📍 地点库里那段话」（placeCopyText）/ 配送「🚗 Delivery to 区」
-- 不写成本、合伙人、备注、中文名、谁记的。测试 tests/test_resv_copy.py 10（旧/新结构，跟想要的文字逐字比）
+- 不写成本、合伙人、备注、中文名、谁记的。
+- **格式能改**（12-08 10:58 Bowen「复制给客人的格式能不能编辑」）：设置 →「复制给客人的格式」(custFmtForm)：一段模板，`{名字}{口味}{总价}{已付}{时间}{配送}{地点}` 换成这一单的（orderCustVals → fillCust）；
+  一行里的 {…} 这一单都没有（没付钱、没定时间、不是配送）整行不要；没写名字时开头「Hi {名字}!👋」这种称呼去掉。点 {…} 插在光标那里，下面拿一单真的预定实时预览，「恢复默认」。
+  存 meta/custfmt { tpl }（默认 = 空 → CUST0，跟原来逐字一样）；META_C 里，iPhone 没读到格式时跟复制口味一样先交 ClipboardItem(Promise)。测试 tests/test_resv_copy.py 26（旧/新结构，逐字比）
+- test_promo 两处「加图片」原来固定等 600/500ms，全套一起跑时偶尔不够（12-08 一次）→ 改成等到出现两张图（最多 5 秒）
 - **顺手修粘贴客人清单（parseSale）**：12-07 真实口味表盲测出现「没标猜的认错」——「黑莓冰 1 pcs / One Raspberry Grape Ice x3 / Blackberry Yogurt Ice Berry 2支」：第三行先被主系列 One 猜成 Blackberry Ice，
   再按「名字写全了」换回 Bar Pro 的 Blackberry Yogurt Ice Berry，可 Bar Pro 没货 → 又被「没货换成有货的系列」换成 Ali Plus 的 Blackberry Ice，跟第一行合成 3 根。
   现在「没货换系列」只换成**同一个口味名**的别的系列。parsesale_test 加一条（旧代码不过）；12-07 / 12-01 真实口味表盲测都是 0。

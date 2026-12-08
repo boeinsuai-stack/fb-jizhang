@@ -85,7 +85,9 @@ with sync_playwright() as p:
         check("新活动：标题、文字、图片、在用", pg.is_visible("#pm-title") and pg.is_visible("#pm-text") and pg.is_checked("#pm-on"))
         TXT = "🔥 Storm $90 this week\nHot: Berry Bliss (Mixed Berries)\nBuy 3 get 1 free"
         pg.fill("#pm-title", "Storm 新品"); pg.fill("#pm-text", TXT)
-        pg.set_input_files("#pm-file", [str(tmp / "a.png"), str(tmp / "b.png")]); pg.wait_for_timeout(600)
+        pg.set_input_files("#pm-file", [str(tmp / "a.png"), str(tmp / "b.png")])
+        try: pg.wait_for_function("document.querySelectorAll('#pm-imgs .pm-img').length === 2", timeout=5000)  # 2026-12-08：全套一起跑时机器忙，固定等 600ms 偶尔不够
+        except Exception: pass
         check("加了两张图：下面出两个小图", pg.locator("#pm-imgs .pm-img").count() == 2)
         pg.click('#pm-imgs [data-pmrm="1"]'); pg.wait_for_timeout(200)
         check("× 去掉一张：剩一张", pg.locator("#pm-imgs .pm-img").count() == 1)
@@ -93,7 +95,9 @@ with sync_playwright() as p:
         pg.click("#pm-paste"); pg.wait_for_timeout(300)
         check("剪贴板里没有图片：提示，不加", pg.locator("#pm-imgs .pm-img").count() == 1 and "没有图片" in pg.inner_text("#toast"), pg.inner_text("#toast"))
         pg.evaluate("(async () => { const c = document.createElement('canvas'); c.width = 20; c.height = 20; c.getContext('2d').fillRect(0, 0, 20, 20); window.__pasteBlob = await new Promise((r) => c.toBlob(r, 'image/png')); })()"); pg.wait_for_timeout(200)
-        pg.click("#pm-paste"); pg.wait_for_timeout(500)
+        pg.click("#pm-paste")
+        try: pg.wait_for_function("document.querySelectorAll('#pm-imgs .pm-img').length === 2", timeout=5000)
+        except Exception: pass
         check("「粘贴图片」：剪贴板里的图加进来", pg.locator("#pm-imgs .pm-img").count() == 2)
         save(pg)
         L = promos(pg)

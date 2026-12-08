@@ -1072,6 +1072,10 @@ details.restock > summary::-webkit-details-marker { display: none; }
       <div class="card" style="padding:14px 16px;display:grid;gap:10px"><p class="hint" id="cf-sum"></p><div class="actions"><button class="btn small" id="cf-edit" type="button">改格式</button></div></div>
     </section>
     <section>
+      <h2>复制给客人的格式</h2>
+      <div class="card" style="padding:14px 16px;display:grid;gap:10px"><p class="hint" id="ct-sum"></p><div class="actions"><button class="btn small" id="ct-edit" type="button">改格式</button></div></div>
+    </section>
+    <section>
       <h2>复制介绍</h2>
       <div class="card" style="padding:14px 16px;display:grid;gap:10px"><p class="hint" id="gd-sum"></p><div class="actions"><button class="btn small" id="gd-edit" type="button">改介绍</button><button class="btn small ghost" id="set-promo" type="button">活动（图片和话术）</button></div></div>
     </section>
@@ -1300,7 +1304,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   const FOLDER_ID = "";
   const FOLDER_URL = "https://drive.google.com/drive/folders/" + FOLDER_ID;
 
-  const S = { items: [], moves: [], orders: [], expenses: [], purchases: [], settles: [], transfers: [], customers: [], followups: [], places: [], pprice: [], copyfmt: null, promos: null, series: null, sync: null, loaded: 0 };
+  const S = { items: [], moves: [], orders: [], expenses: [], purchases: [], settles: [], transfers: [], customers: [], followups: [], places: [], pprice: [], copyfmt: null, custfmt: null, promos: null, series: null, sync: null, loaded: 0 };
   const STANDALONE = false;
   let db = null, rawDb = null, mcp = null, mcpChecked = false, assets = null, meId = null;
   let movesN = 10;
@@ -6059,11 +6063,17 @@ details.restock > summary::-webkit-details-marker { display: none; }
     }, { focus: false });
   }
   $("gd-edit").addEventListener("click", guideForm);
+  $("ct-edit").addEventListener("click", custFmtForm); ctSum();
   /* 地点：点一个就把写好的那段话（地址、停哪）复制下来，粘贴给客人；点「改」编辑 */
   /* 复制给客人：这一单会拿到什么（2026-12-07 Bowen：已经记好的预定里，一键复制给客人「会拿到什么」的清单）。
      英文（客人看的，跟复制口味一样）：口味按系列分组，系列叫法 / 括号说明 / 系列先后照「复制口味的格式」；总价（有配送费写含多少配送）、
      交货日期时间、在哪（地点库里写好的那段话；配送写 Delivery）。不写成本、合伙人、备注、谁记的 */
-  function orderCustText(o) {
+  /* 格式能改（2026-12-08 Bowen：复制给客人的东西格式能不能编辑）：设置 →「复制给客人的格式」里一段模板，{名字}{口味}{总价}{已付}{时间}{配送}{地点} 换成这一单的；
+     哪一行里的 {…} 这一单都没有（没付钱、没定时间、不是配送……），这一行整行不要；没写名字时「Hi {名字}!」这种称呼去掉。存 meta/custfmt { tpl } */
+  const CUST0 = "Hi {名字}! Here's your order:\n\n{口味}\n\n💰 Total: {总价}\n✅ {已付}\n📅 {时间}\n🚗 {配送}\n📍 {地点}";
+  const CUST_K = ["名字", "口味", "总价", "已付", "时间", "配送", "地点"], CUST_RE = /\{(名字|口味|总价|已付|时间|配送|地点)\}/g;
+  const custTpl = () => { const t = S.custfmt && typeof S.custfmt.tpl === "string" ? S.custfmt.tpl : ""; return t.trim() ? t : CUST0; };
+  function orderCustVals(o) {
     const f = copyFmt(), name = String(o.customer || "").trim().split(/\s+/)[0], g = {}, ord = [];
     for (const l of o.lines || []) {
       const it = itemBy(l.sku), sr = it ? seriesOf(it) : "", q = Number(l.qty) || 0; if (!q) continue;
@@ -6074,26 +6084,69 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const pos = (sr) => { const i = (f.order || []).indexOf(sr); return i < 0 ? 999 : i; };
     ord.sort((a, b) => pos(a) - pos(b));
     const body = ord.map((sr) => (f.series && sr ? "【" + copySer(sr, f) + "】\n" : "") + g[sr].map((x) => x.t + " ×" + x.q).join("\n")).join("\n");
-    const fee = Number(o.delivery_fee) || 0, t = orderTotal(o), out = [(name ? "Hi " + name + "! " : "") + "Here's your order:", "", body || "Delivery only"];
-    out.push("");
-    if (t != null) out.push("💰 Total: " + money(t) + (fee && (o.lines || []).length ? " (incl. " + money(fee) + " delivery)" : ""));
-    if (o.payment) out.push("✅ Paid");
+    const fee = Number(o.delivery_fee) || 0, t = orderTotal(o);
+    let when = "";
     if (o.meet_date) {
       const d = new Date(o.meet_date + "T12:00:00"), DW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
       const tm = /^(\d{1,2}):(\d{2})$/.exec(o.meet_time || ""), h = tm ? Number(tm[1]) : 0;
-      out.push("📅 " + DW[d.getDay()] + " " + d.getDate() + " " + MN[d.getMonth()] + (tm ? ", " + (h % 12 || 12) + (tm[2] === "00" ? "" : ":" + tm[2]) + (h < 12 ? "am" : "pm") : ""));
+      when = DW[d.getDay()] + " " + d.getDate() + " " + MN[d.getMonth()] + (tm ? ", " + (h % 12 || 12) + (tm[2] === "00" ? "" : ":" + tm[2]) + (h < 12 ? "am" : "pm") : "");
     }
-    if (fee > 0) out.push("🚗 Delivery" + (o.suburb ? " to " + o.suburb : ""));
-    else if (o.place) out.push("📍 " + placeCopyText(o.place));
-    return out.join("\n").replace(/\n+$/, "");
+    return { 名字: name, 口味: body || "Delivery only", 总价: t != null ? money(t) + (fee && (o.lines || []).length ? " (incl. " + money(fee) + " delivery)" : "") : "", 已付: o.payment ? "Paid" : "", 时间: when,
+      配送: fee > 0 ? "Delivery" + (o.suburb ? " to " + o.suburb : "") : "", 地点: fee > 0 || !o.place ? "" : placeCopyText(o.place) };
   }
+  function fillCust(tpl, v) {
+    const out = [];
+    for (const raw of String(tpl).replace(/\r/g, "").split("\n")) {
+      let line = raw; const ks = [...line.matchAll(CUST_RE)].map((m) => m[1]);
+      if (ks.includes("名字") && !v.名字) line = line.replace(/^\s*(?:hi|hey|hello|dear|嗨|你好)?\s*\{名字\}[\s!！,，~。.、\p{Extended_Pictographic}\u{FE0F}\u{200D}]*/iu, "").replace(/\s*\{名字\}/g, "");
+      const rest = ks.filter((k) => k !== "名字" || v.名字);
+      if (ks.length && (rest.length ? rest.every((k) => !v[k]) : !line.trim())) continue; // 这一行要的这一单都没有 → 整行不要
+      out.push(line.replace(CUST_RE, (m, k) => v[k] || ""));
+    }
+    return out.join("\n").replace(/\n{3,}/g, "\n\n").replace(/^\n+|\s+$/g, "");
+  }
+  const orderCustText = (o, tpl) => fillCust(tpl || custTpl(), orderCustVals(o));
   async function copyOrderCust(id) {
     const o = S.orders.find((x) => x.id === id); if (!o) return;
-    const t = orderCustText(o), who = String(o.customer || "").trim() || "客人";
+    const who = String(o.customer || "").trim() || "客人";
+    if ((!metaKnown.copyfmt || !metaKnown.custfmt) && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      /* 这台手机还没读到过格式：iPhone 要在点的那一下交出剪贴板，先交一个「等格式到了再填」的（跟复制口味一样） */
+      const body = Promise.all([metaReady("copyfmt"), metaReady("custfmt")]).then(() => new Blob([orderCustText(o)], { type: "text/plain" }));
+      try { await navigator.clipboard.write([new ClipboardItem({ "text/plain": body })]); toast("已复制给 " + who + " 的订单，粘贴发给他就行。"); return; }
+      catch (_) { await body.catch(() => {}); }
+    }
+    const t = orderCustText(o);
     try { await navigator.clipboard.writeText(t); toast("已复制给 " + who + " 的订单，粘贴发给他就行。"); }
     catch (_) { openSheet("复制给客人", '<div class="field"><label for="c-text">浏览器不让自动复制，长按选中复制</label><textarea id="c-text" class="cf-text" rows="8"></textarea></div>', async () => { try { await navigator.clipboard.writeText($("c-text").value); return "已复制。"; } catch (e) { $("c-text").focus(); $("c-text").select(); throw userError("还是复制不了，长按文字手动复制。"); } },
       () => { const ta = $("c-text"); ta.value = t; ta.style.height = ta.scrollHeight + 2 + "px"; ta.select(); $("sheet-save").textContent = "复制"; }); }
   }
+  /* 设置 →「复制给客人的格式」：改模板，点一下插入 {…}，下面用一单真的预定实时预览 */
+  function custFmtForm() {
+    const rs = S.orders.filter(isReserved).sort((a, b) => ((b.lines || []).length - (a.lines || []).length) || String(b.at || "").localeCompare(String(a.at || "")));
+    const o = rs[0] || { customer: "Sam Lee", lines: [], delivery_fee: 0, meet_date: today(), meet_time: "18:00" };
+    const html = '<div class="field"><label for="ct-tpl">模板</label><textarea id="ct-tpl" class="cf-text" rows="8"></textarea></div>' +
+      '<div class="field"><span class="lbl">点一下插入（插在光标那里）</span><div class="chips">' + CUST_K.map((k) => '<button type="button" class="chip" data-ins="{' + k + '}">{' + k + "}</button>").join("") + "</div>" +
+      '<p class="hint">哪一行里的 {…} 这一单都没有（没付钱、没定时间、不是配送），这一行就不出来。{口味} 的系列叫法、括号说明照「复制口味的格式」。</p></div>' +
+      '<div class="field"><span class="lbl">复制出来是这样（' + esc(rs[0] ? (o.customer || "没写名字") + " 那单" : "举例") + '）</span><pre class="cf-prev" id="ct-prev"></pre></div>' +
+      '<div class="actions"><button class="btn small ghost" type="button" id="ct-reset">恢复默认</button></div>';
+    openSheet("复制给客人的格式", html, async () => {
+      needDb(); const tpl = $("ct-tpl").value.replace(/\r/g, "");
+      await db.doc("meta/custfmt").set({ tpl: tpl.trim() === CUST0 ? "" : tpl, at: new Date().toISOString() }); S.custfmt = { tpl: tpl.trim() === CUST0 ? "" : tpl }; ctSum();
+      return "格式存好了，以后点「复制给客人」就照这个。";
+    }, () => {
+      const ta = $("ct-tpl"), fit = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + 2 + "px"; };
+      const fill = () => { fit(); $("ct-prev").textContent = fillCust(ta.value, orderCustVals(o)) || "（空的）"; };
+      ta.value = custTpl(); fill();
+      sheetOn("input", (e) => { if (e.target.id === "ct-tpl") fill(); });
+      sheetOn("click", (e) => {
+        const b = e.target.closest("[data-ins]"); if (b) { const a = ta.selectionStart ?? ta.value.length, z = ta.selectionEnd ?? a; ta.setRangeText(b.dataset.ins, a, z, "end"); fill(); return; }
+        if (e.target.id === "ct-reset") { ta.value = CUST0; fill(); }
+      });
+      $("sheet-form").querySelector(".sheet-actions").classList.add("stick");
+    });
+  }
+  function ctSum() { const el = $("ct-sum"); if (el) el.textContent = S.custfmt && String(S.custfmt.tpl || "").trim() ? "自己改过的格式；开头：" + String(S.custfmt.tpl).trim().split("\n")[0] : "默认格式：Hi 名字! Here's your order: → 口味 → 总价、付了没、时间、地点"; }
+
   async function copyPlace(n) {
     const t = placeCopyText(n);
     try { await navigator.clipboard.writeText(t); toast("已复制「" + n + "」" + (t === n ? "（还没写地址，点「地点」→「改」写上）" : "，粘贴给客人就行") + "。"); }
@@ -6958,7 +7011,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   /* 复制口味的格式、活动 也存一份在这台手机（2026-12-04 Bowen：粘贴不稳定——写了系列标题、开头、结尾，切回 App 马上点复制，有时候没有这些）。
      快照（fb-snap）只有账本那几类，格式（meta/copyfmt）、活动（meta/promos）要等 Firebase 读完才到；这几秒里点复制 = 默认格式、活动显示「还没有活动」。
      现在读到一次就存进 localStorage fb-meta:<uid>，下次打开马上有；Firebase 读到新的照样换掉再存 */
-  const META_C = ["copyfmt", "promos", "series"], metaKnown = {};
+  const META_C = ["copyfmt", "promos", "series", "custfmt"], metaKnown = {};
   /* 每次现取：第一次登录时脚本开头还没有 fb-last-user（快照的 snapKey 是开头定死的，第一次打开不存） */
   const metaKeyNow = () => { try { const u = JSON.parse(localStorage.getItem("fb-last-user") || "null"); return u && u.uid ? "fb-meta:" + u.uid : ""; } catch (_) { return ""; } };
   const metaWait = {};
@@ -7084,6 +7137,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     /* 见面地点：本地没有 ≠ 没有（没网时别把上次的清空） */
     db.doc("meta/pprice").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.pprice = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
     db.doc("meta/copyfmt").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.copyfmt = s.exists ? s.data() || null : null; metaGot("copyfmt"); cfSum(); }, () => {});
+    db.doc("meta/custfmt").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.custfmt = s.exists ? s.data() || null : null; metaGot("custfmt"); ctSum(); }, () => {});
     db.doc("meta/series").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.series = s.exists ? s.data() || null : null; metaGot("series"); gdSum(); if (!snapOn) render(); }, () => {});
     db.doc("meta/promos").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.promos = s.exists ? s.data() || null : null; metaGot("promos"); PFILES.clear(); if (!$("sheet").hidden && $("sheet-title").textContent === "活动") promoBoard(); }, () => {});
     db.doc("meta/places").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.places = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
