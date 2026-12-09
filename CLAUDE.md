@@ -26,7 +26,7 @@
   **不要改回 CDN**：<script> 跨域加载是不透明响应，Service Worker 存不住，没网时 App 会空白
 - `public/sw.js`：安装时预存 App + vendor；**SHELL 里的文件（App 本身）先用存的**（2026-11-16，以前网络优先 3 秒超时，信号差白屏 3 秒 × 2）；带 `cache:"reload"/"no-store"` 的照旧走网络；其他本站文件网络优先 3 秒；vendor 缓存优先；字体先用缓存。
   新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版。**装新版时 App 本身的文件带 `?v=版本号` 找服务器要、核对 index.html 的版本号（v55 起，见下面「换新版」）**
-- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-06 线上 fb-app-v58）
+- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-06 线上 fb-app-v58；v59、v60 在分支 feat-fruit-group 上等「同步到 App」）
 
 ## v2 数据结构：每件事只记一次（分支 v2，2026-11-10；上线 = 店主在设置页迁移后 meta/schema.version = 2）
 - `public/v2.js`：`migrate(旧各集合)` → v2；`project(v2)` → App 原来的样子（流水、支出、结账反向指针），**内存里现算，不存**；`createStore(db, getItems, onChange)` = 读写翻译层
@@ -684,3 +684,10 @@
 - 一单的几条写入还不是一个 batch（中途关掉 App 理论上可能只存一半）—— v2 下一单只写一条源头，基本解决
 - （已查，2026-11-10）约 60 处 catch：大部分是记住界面设置（localStorage）、删照片、复制文字的退路，吞掉没事；
   会让账出错的 5 处已改（数据结构版本 ×2、确认迁移、迁移后旧结构改动、中转站「写入过没有」）。写入失败本来就由 shim 的红字计数兜底
+
+## v60：水果分组改成小圆点（fix-fruit-dot，2026-12-09 09:35 Bowen：这些颜色太丑了，完全没质感）
+- v59 的样子：12 种高饱和色、格子左边 4px 粗边条（`box-shadow: inset 4px`）。还有一个 bug：颜色变量叫 `--fg`，跟全局文字色重名 → 选中的格子里「整盒」「−」（`color: var(--fg)`）被染成水果色（草莓组是红字）
+- 用真实数据截了四种给 Bowen 看（/home/claude/d1209/design，仓库外）：不用颜色 / 中文名前小圆点 / 整块淡底色 / 淡色细边条。
+  淡底色在 Bar Pro（一组好几个）区域感最好，但 Ali（每组一两个）变成花布、深色模式发脏；细边条在圆角处弯着、还是条。**选小圆点**：不跟「剩」绿、「订」橙这些状态色抢
+- 现在：`.tile.fgN .t-cn::before` 7px 圆点，变量改叫 `--fgc`；12 色同明度同低饱和（OKLCH L .72 C .10；烟草 L .58 偏棕），浅色深色同一套；「其他」（fg11）不画点（灰点像不能点）。没有中文名（t-cn）的格子没有点
+- test_fruit_group 16（旧代码 12/16：有边条、按钮红字）

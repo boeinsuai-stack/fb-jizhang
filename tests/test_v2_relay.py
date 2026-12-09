@@ -12,6 +12,10 @@ PUB = (ROOT.parent / "public").resolve()
 FIX1, FIX2 = (json.loads(pathlib.Path(a).read_text(encoding="utf8")) for a in sys.argv[1:3])
 # 真实数据库里一次性的「补记录人」早就做过（meta/backfill.done）；种子里补上这个标记，不然旧版会在测试里再补一遍
 for F in (FIX1, FIX2): F.setdefault("meta", {})["backfill"] = {"done": True}
+# 中转站上传的真实数据带着 meta/relay_applied（Bowen 上次确认的那份改动）、meta/series：测试发的改动日期比它早会被当成已经处理过，
+# series 已经有了 base 对不上 → 去掉这两样，跟以前没有它们的 fixture 一样（2026-12-09 用 12-08 的数据跑出来的）
+for F in (FIX1, FIX2):
+    for k in ("relay_applied", "series"): F["meta"].pop(k, None)
 MOCK = (ROOT / "mockfb.js").read_text(encoding="utf8")
 EXPOSE = "\nwindow.__GM = { S };\n})();"
 OWNER = hashlib.sha256(b"test@example.com").hexdigest()

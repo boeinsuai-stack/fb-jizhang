@@ -1,6 +1,6 @@
 """口味格子按水果分组（2026-12-08 Bowen：快速下单里同一种水果放在一起更好找）
 - 快速下单：有货的在前、按水果分组（草莓 → 莓果 → 西瓜 → 葡萄 → 桃 → 苹果 → 热带 → 柑橘 → 薄荷 → 糖果饮料 → 烟草 → 其他）、组内按英文字母；
-  没货的在后面同样分组，中间一行「没货 · 点了找合伙人拿」；同组左边同色细条（fg 类）
+  没货的在后面同样分组，中间一行「没货 · 点了找合伙人拿」；同组中文名前同色小圆点（fg 类）
 - 组按英文名 + 括号说明里第一个出现的水果词定；Grapefruit 算柑橘不算葡萄；没有水果词才看薄荷 / 糖果
 - 卖掉几根不换位置（以前有货的按剩几根排，位置老在变）；搜的时候不分组
 - 订货单口味格子同样分组（不分有货没货）
@@ -57,6 +57,15 @@ with sync_playwright() as p:
         g = pg.evaluate(GRID, "#qo-tiles")
         check("快速下单：有货的按水果分组（草莓 → 莓果 → 热带 → 柑橘 → 薄荷 → 糖果）、组内按字母，再「没货」一行，没货的同样分组", g == IN + ["|没货 · 点了找合伙人拿"] + OUT, g)
         check("Chupa Chups Strawberry 算草莓（牌子词不算）、Grapefruit Lemon 算柑橘（不算葡萄）、Fruity Skittles 算糖果", g[0].startswith("Chupa") and "Grapefruit Lemon:7" in g and "Fruity Skittles:9" in g, g)
+        # 样子（12-09 Bowen：彩色边条太丑）：没有边条；中文名前一个小圆点；格子里按钮的字是正常文字色（以前 --fg 重名，被染成水果色）
+        st = pg.evaluate("""() => { const t = document.querySelector('#qo-tiles .tile.fg0:not(.out)'), m = t.querySelector('.t-main'), b = getComputedStyle(t.querySelector('.t-cn'), '::before');
+          return { shadow: getComputedStyle(m).boxShadow, w: b.width, bg: b.backgroundColor }; }""")
+        check("水果组：不画彩色边条，中文名前 7px 小圆点", st["shadow"] == "none" and st["w"] == "7px" and st["bg"] not in ("rgba(0, 0, 0, 0)", "transparent"), st)
+        pg.click("#qo-tiles .tile.fg0:not(.out) .t-main"); pg.wait_for_selector("#qo-tiles .tile.fg0.on .t-minus", timeout=3000)
+        cs = pg.evaluate("""() => { const t = document.querySelector('#qo-tiles .tile.fg0.on'), c = (s) => getComputedStyle(t.querySelector(s)).color;
+          return { minus: c('.t-minus'), box: c('[data-qbox], .t-box'), body: getComputedStyle(document.body).color }; }""")
+        check("选中的格子里「整盒」「−」是正常文字色，不是水果色", cs["minus"] == cs["body"] == cs["box"], cs)
+        pg.click("#qo-tiles .tile.fg0.on .t-minus"); pg.wait_for_timeout(200)
         # 卖掉几根：Mango Ice 剩 30 → 5，位置不变（以前按剩几根排，它会从第一个掉到后面）
         pg.evaluate("window.__remoteWrite('" + ("v2_movements" if mode == "新结构" else "movements") + "', 'adj-1', { type: 'adjust', sku: 'XF-01', name: 'XF-01', qty: -25, date: '" + D + "', at: '" + D + "T05:00:00Z', note: '盘点' })")
         pg.wait_for_function("document.querySelector('#qo-tiles [data-add=\"XF-01\"]').closest('.tile').textContent.includes('剩 5')", timeout=5000)

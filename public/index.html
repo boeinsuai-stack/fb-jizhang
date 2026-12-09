@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v59"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v60"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
 <script>/* 窗口没到屏幕底（iOS 26 主屏幕 App）就不再垫底部安全区，见 :root 那段说明 */(function(){function f(){var d=document.documentElement,sa=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),full=Math.max(screen.width,screen.height),port=innerHeight>=innerWidth;d.classList.toggle("ios-app",navigator.standalone===true);d.classList.toggle("vp-short",!!(sa&&port&&innerHeight<full-8));}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);addEventListener("load",function(){f();setTimeout(f,600);});if(window.visualViewport)visualViewport.addEventListener("resize",f);})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -77,10 +77,13 @@ main { display: grid; gap: 24px; }
 .cf-al.cf-row { display: grid; grid-template-columns: auto minmax(44px, .8fr) minmax(0, 1.2fr) 56px; gap: 5px; align-items: center; margin-top: 6px; } .cf-row input { min-width: 0; padding-left: 8px; padding-right: 6px; } .cf-mv { display: flex; gap: 2px; } .cf-mv .btn { padding: 4px 7px; min-width: 28px; }
 .cf-sr { overflow-wrap: anywhere; font-size: .88rem; }
 .cf-sr small { color: var(--muted); font-size: .72rem; } .cf-paste { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; margin-bottom: 6px; } .cf-paste textarea { min-height: 44px; } .cf-hf { min-height: 52px; resize: vertical; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); } .nf-secs { margin: 4px 0 8px; }
-    /* 水果分组的细色条：草莓 / 莓果 / 西瓜 / 葡萄 / 桃 / 苹果 / 热带 / 柑橘 / 薄荷 / 糖果饮料 / 烟草 / 其他 */
-    .tile[class*=" fg"] .t-main { box-shadow: inset 4px 0 0 var(--fg, transparent); }
-    .tile.fg0 { --fg: #e05a6b; } .tile.fg1 { --fg: #7b5bb5; } .tile.fg2 { --fg: #4caf6d; } .tile.fg3 { --fg: #9c4f96; } .tile.fg4 { --fg: #f2a07b; } .tile.fg5 { --fg: #9bc25a; }
-    .tile.fg6 { --fg: #f2b632; } .tile.fg7 { --fg: #e8d13a; } .tile.fg8 { --fg: #3fb6a8; } .tile.fg9 { --fg: #e57fbf; } .tile.fg10 { --fg: #8d6e63; } .tile.fg11 { --fg: #c9c9c9; }
+    /* 水果分组 fg0–fg11：草莓 / 莓果 / 西瓜 / 葡萄 / 桃 / 苹果 / 热带 / 柑橘 / 薄荷 / 糖果饮料 / 烟草 / 其他 */
+    /* 水果组：中文名前一个小圆点（2026-12-09 Bowen：彩色边条太丑没质感）。12 色同明度同低饱和（OKLCH L .72 C .10，烟草 L .58），浅色深色都用这一套；「其他」不加点。
+       变量叫 --fgc：以前叫 --fg 跟全局文字色重名，格子里的「整盒」「−」被染成水果色 */
+    .tile[class*=" fg"] .t-cn::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--fgc, transparent); margin: 0 5px 1px 0; vertical-align: middle; }
+    .tile.fg11 .t-cn::before { display: none; }
+    .tile.fg0 { --fgc: #db8a94; } .tile.fg1 { --fgc: #a39adf; } .tile.fg2 { --fgc: #75b683; } .tile.fg3 { --fgc: #c58fc7; } .tile.fg4 { --fgc: #d8916c; } .tile.fg5 { --fgc: #92b16c; }
+    .tile.fg6 { --fgc: #cb9a5b; } .tile.fg7 { --fgc: #b5a558; } .tile.fg8 { --fgc: #4eb9ad; } .tile.fg9 { --fgc: #d68aa8; } .tile.fg10 { --fgc: #957256; }
     .tiles .t-sec { grid-column: 1 / -1; margin: 10px 2px 0; padding-top: 8px; border-top: 1px dashed var(--line); font-size: .78rem; color: var(--muted); } .it-del { margin-top: 14px; padding-top: 10px; border-top: 1px dashed var(--line); } .it-del .hint { margin-top: 6px; } .nf-secs .chips { margin: 4px 0; } .nf-secs .chip[aria-pressed="false"] { text-decoration: line-through; opacity: .6; }
 .pm-c { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; background: var(--surface); }
 .pm-c + .pm-c, .pm-off .pm-c { margin-top: 10px; } .pm-c.off { opacity: .7; }
@@ -1382,7 +1385,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const g = first(FRUIT_G) || first(REST_G) || "其他"; FGC.set(key, g); return g;
   }
   const byFruit = (a, b) => FG_ORDER.indexOf(fruitGroup(a)) - FG_ORDER.indexOf(fruitGroup(b)) || enOf(a).localeCompare(enOf(b), "en", { sensitivity: "base" }) || bySku(a, b);
-  /* 格子按组画：格子照样连着排（组名单独占一行会把 Ali 有货的 3 行拉成 7 行，试过）；同组左边一条同色细条（fgCls）。
+  /* 格子按组画：格子照样连着排（组名单独占一行会把 Ali 有货的 3 行拉成 7 行，试过）；同组中文名前一个同色小圆点（fgCls；12-09 以前是左边彩色细条，Bowen 嫌丑）。
      sec(i) 变了的地方（有货 → 没货 → 停售）画一行分段 */
   const fgCls = (i) => " fg" + FG_ORDER.indexOf(fruitGroup(i));
   function groupedTiles(list, tile, sec) {
