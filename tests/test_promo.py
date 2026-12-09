@@ -65,8 +65,8 @@ with sync_playwright() as p:
         for x in ("**/firebase-auth-compat.js", "**/firebase-firestore-compat.js"): pg.route(x, lambda r: r.fulfill(body="", content_type="text/javascript"))
         print("== " + mode)
         pg.goto(URL + "#inventory"); pg.wait_for_function("window.__GM && window.__GM.S.loaded === 15", timeout=15000); pg.wait_for_timeout(300)
-        # 2026-12-05：标题右边的「活动」换成「介绍」（test_guide），活动挪到 设置 →「活动（图片和话术）」#set-promo
-        check("库存页标题右边是「介绍」（活动挪到设置里）", pg.is_visible("#hd-guide") and pg.locator("#hd-promo").count() == 0)
+        # 2026-12-05：标题右边的「活动」换成「介绍」，活动挪到 设置 →「活动（图片和话术）」#set-promo；v61（12-09）「介绍」也并进「复制口味」（test_guide）
+        check("库存页标题右边没有「活动」「介绍」（活动在设置里，介绍并进复制口味）", pg.locator("#hd-guide").count() == 0 and pg.locator("#hd-promo").count() == 0 and pg.is_visible("#inv-copy"))
         hb = pg.evaluate("(() => { const r = document.querySelector('.hd-btns').getBoundingClientRect(); return [r.left, r.right, document.documentElement.scrollWidth]; })()")
         check("390 宽：标题右边几个按钮放得下，没有横向溢出", hb[1] <= 390 and hb[2] <= 390, hb)
         tops = {}
@@ -75,7 +75,7 @@ with sync_playwright() as p:
         print("   （375 宽：复制口味离顶 " + str(tops[375]) + "，字体不同的机器上可能掉到第二行）")
         check("390 / 393 宽（Bowen 这类 iPhone）按钮还跟标题在一行（页头不多一行）", tops[390] < 120 and tops[393] < 120, tops)
         go(pg, "reserve")
-        check("别的页面不显示「介绍」", pg.is_hidden("#hd-guide"))
+        check("别的页面不显示「复制口味」", pg.is_hidden("#inv-copy"))
         go(pg, "settings")
         pg.click("#set-promo"); pg.wait_for_selector("#pm-new")
         check("还没有活动：一句说明 +「＋ 新活动」", "还没有活动" in pg.inner_text("#sheet-form"))

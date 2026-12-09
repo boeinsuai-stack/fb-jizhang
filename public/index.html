@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v60"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v61"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
 <script>/* 窗口没到屏幕底（iOS 26 主屏幕 App）就不再垫底部安全区，见 :root 那段说明 */(function(){function f(){var d=document.documentElement,sa=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),full=Math.max(screen.width,screen.height),port=innerHeight>=innerWidth;d.classList.toggle("ios-app",navigator.standalone===true);d.classList.toggle("vp-short",!!(sa&&port&&innerHeight<full-8));}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);addEventListener("load",function(){f();setTimeout(f,600);});if(window.visualViewport)visualViewport.addEventListener("resize",f);})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,7 +73,7 @@ main { display: grid; gap: 24px; }
 .hd-btns .hd-copy { padding: 10px 9px; font-size: .9rem; } .hd-btns #inv-copy { padding: 10px 11px; } @media (max-width: 385px) { .hd-btns .hd-copy { padding: 10px 7px; } .hd-btns #inv-copy { padding: 10px 9px; } } /* 2026-12-02 加了「活动」：四个按钮要在 375 / 390 宽的手机上跟标题排在一行（不然页头多一行、内容往下掉） */
 #sb-cols li[data-sbe] { cursor: pointer; }
 .cx-short { margin: 8px 0 2px; }
-.gd-r { display: grid; gap: 4px; margin-top: 8px; } .gd-h { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; } .gd-h small { color: var(--muted); font-size: .78rem; text-align: right; } .gd-r textarea { min-height: 52px; }
+.cf-sblk { padding: 4px 0 8px; border-bottom: 1px solid var(--line); } .cf-sblk:last-child { border-bottom: 0; } .cf-desc { display: block; width: 100%; min-height: 36px; margin-top: 5px; font-size: .88rem; resize: none; overflow: hidden; }
 .cf-al.cf-row { display: grid; grid-template-columns: auto minmax(44px, .8fr) minmax(0, 1.2fr) 56px; gap: 5px; align-items: center; margin-top: 6px; } .cf-row input { min-width: 0; padding-left: 8px; padding-right: 6px; } .cf-mv { display: flex; gap: 2px; } .cf-mv .btn { padding: 4px 7px; min-width: 28px; }
 .cf-sr { overflow-wrap: anywhere; font-size: .88rem; }
 .cf-sr small { color: var(--muted); font-size: .72rem; } .cf-paste { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; margin-bottom: 6px; } .cf-paste textarea { min-height: 44px; } .cf-hf { min-height: 52px; resize: vertical; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); } .nf-secs { margin: 4px 0 8px; }
@@ -925,7 +925,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       <p class="eyebrow">BOWEN · 香氛棒</p>
       <h1 id="view-title">库存</h1>
     </div>
-    <div class="hd-btns"><button class="btn hd-copy" id="hd-place" type="button">地点</button><button class="btn hd-copy" id="hd-guide" type="button">介绍</button><button class="btn primary hd-copy" id="inv-copy" type="button">复制口味</button><button class="btn hd-copy" id="hd-fu" type="button" hidden>＋ 记要找的人</button><a class="hd-set" id="nav-set" href="#settings" aria-label="设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/></svg><i class="nav-dot" id="set-dot" hidden></i></a></div>
+    <div class="hd-btns"><button class="btn hd-copy" id="hd-place" type="button">地点</button><button class="btn primary hd-copy" id="inv-copy" type="button">复制口味</button><button class="btn hd-copy" id="hd-fu" type="button" hidden>＋ 记要找的人</button><a class="hd-set" id="nav-set" href="#settings" aria-label="设置"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/></svg><i class="nav-dot" id="set-dot" hidden></i></a></div>
     <nav class="switch" aria-label="切换系统">
       <a id="nav-inv" href="#inventory" aria-current="page"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.6 12 3.4l8.5 4.2v8.8L12 20.6l-8.5-4.2z"/><path d="M3.5 7.6 12 11.8l8.5-4.2M12 11.8v8.8"/></svg></span>库存</a>
       <a id="nav-rv" href="#reserve"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8.8 15l2.2 2 4.2-4.2"/></svg><i class="nav-badge" id="rv-badge" hidden></i></span>预定</a>
@@ -1084,8 +1084,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
       <div class="card" style="padding:14px 16px;display:grid;gap:10px"><p class="hint" id="ct-sum"></p><div class="actions"><button class="btn small" id="ct-edit" type="button">改格式</button></div></div>
     </section>
     <section>
-      <h2>复制介绍</h2>
-      <div class="card" style="padding:14px 16px;display:grid;gap:10px"><p class="hint" id="gd-sum"></p><div class="actions"><button class="btn small" id="gd-edit" type="button">改介绍</button><button class="btn small ghost" id="set-promo" type="button">活动（图片和话术）</button></div></div>
+      <h2>活动</h2>
+      <div class="card" style="padding:14px 16px;display:grid;gap:10px"><p class="hint">推销用的图片和话术，点开复制或发图片。系列介绍在上面「复制口味的格式」里，跟口味一起复制。</p><div class="actions"><button class="btn small" id="set-promo" type="button">活动（图片和话术）</button></div></div>
     </section>
     <section>
       <h2>备份</h2>
@@ -5694,9 +5694,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
   /* 复制口味的格式（2026-12-01 Bowen：复制口味那里要能编辑、能定格式）。存 meta/copyfmt（两台手机一样）：
      head / foot = 开头 / 结尾那一行；series 写不写【系列】；price 写不写价钱；fruits 写不写（水果）；cn 写不写中文名；alias = 系列在复制里的叫法 */
   /* order：系列在复制里的先后（2026-12-05 Bowen 定的 Ali → Ali Plus → Bar Pro → IGET One → Storm → Star；没列的排后面，照原来的按价钱） */
-  const FMT0 = { head: "", foot: "", series: true, price: true, fruits: true, cn: false, alias: { One: "IGET ONE" }, order: [], ghead: "" }; // ghead：复制介绍的第一行（如「📖 Product Guide」）
+  const FMT0 = { head: "", foot: "", series: true, price: true, fruits: true, cn: false, desc: true, alias: { One: "IGET ONE" }, order: [], ghead: "" }; // desc：系列标题下面写介绍（v61）；ghead：以前「复制介绍」的第一行，v61 起不用了（粘贴新口味照旧拿它当要跳过的行）
   const copyFmt = () => { const f = S.copyfmt || {}, o = {}; for (const k of Object.keys(FMT0)) o[k] = k === "alias" ? Object.assign({}, FMT0.alias, f.alias || {}) : k === "order" ? (Array.isArray(f.order) ? f.order.slice() : []) : k in f ? f[k] : FMT0[k]; return o; };
-  /* 系列资料 meta/series（2026-12-05 Bowen：几 K 是每个产品（系列）的特征，不是复制格式）：{ puffs: { 系列: "9K" } }，在「系列价格」里改；价钱照旧是口味上的售价 */
+  /* 系列资料 meta/series（2026-12-05 Bowen：几 K 是每个产品（系列）的特征，不是复制格式）：{ puffs: { 系列: "9K" }, desc: { 系列: "介绍" } }，口数在「系列价格」或复制格式里改，介绍在复制格式里改；价钱照旧是口味上的售价 */
   const puffsOf = (sr, m) => String(((m || (S.series && S.series.puffs) || {}))[sr] || "").trim();
   /* 系列标题：【叫法】口数 | $价钱；没写口数 =【叫法】$价钱（跟以前一样） */
   const serHead = (sr, f, price, pm) => { const sp = puffsOf(sr, pm); return "【" + copySer(sr, f) + "】" + (sp && price ? sp + " | " + price : sp || price || ""); };
@@ -5707,8 +5707,10 @@ details.restock > summary::-webkit-details-marker { display: none; }
   const famRoot = (sr, all) => { let r = sr, seen = 0; while (seen++ < 9) { const f = famOf(r, all); if (f === r) break; r = f; } return r; };
   /* 按原来的先后排，每一家紧跟在这家最前面那个后面 */
   const famSort = (order) => { const out = []; for (const sr of order) { const r = famRoot(sr, order); if (out.includes(sr)) continue; for (const x of order) if (famRoot(x, order) === r && !out.includes(x)) out.push(x); } return out; };
-  function plainFlavours(f, pm) {
-    f = f || copyFmt();
+  /* 复制口味（v61，2026-12-09 Bowen：介绍和口味整合成一个按钮，每个系列标题下面一行介绍）：
+     【叫法】口数 | $价钱 → 介绍（meta/series.desc，复制格式里每个系列下面那一格；没写就没有这行；关了「系列标题」也不写）→ 口味。整个系列没货 = 整段不写，介绍也跟着不写 */
+  function plainFlavours(f, pm, dm) {
+    f = f || copyFmt(); dm = dm || (S.series && S.series.desc) || {};
     const D = derive(), RV = reservedQty();
     const items = S.items.filter((i) => !isGeneric(i) && (D.st[i.sku] || 0) - (RV[i.sku] || 0) > 0);
     const order = SERIES.concat([...new Set(items.map(seriesOf))].filter((x) => !SERIES.includes(x)));
@@ -5719,7 +5721,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const ps = [...new Set(list.map(pr).filter((v) => v != null))], oneP = f.price && ps.length === 1 && list.every((i) => pr(i) != null), one = f.series && oneP;
       const line = (i) => enOf(i) + (f.cn && i.name && i.name !== enOf(i) ? " " + i.name : "") + (f.fruits && i.fruits && String(i.fruits).trim() ? " (" + String(i.fruits).trim() + ")" : "") + (f.price && !one && pr(i) != null ? " " + $p(pr(i)) : "");
       return { sr, low: list.length ? key(pr(list[0])) : Infinity, rank: order.indexOf(sr), head: serHead(sr, f, oneP ? $p(ps[0]) : "", pm),
-        text: (f.series ? serHead(sr, f, one ? $p(ps[0]) : "", pm) + "\n" : "") + list.map(line).join("\n"), n: list.length };
+        text: (f.series ? serHead(sr, f, one ? $p(ps[0]) : "", pm) + "\n" + (f.desc && String(dm[sr] || "").trim() ? String(dm[sr]).trim() + "\n" : "") : "") + list.map(line).join("\n"), n: list.length };
     }).filter((b) => b.n);
     /* 先按这一家最便宜的价钱从低到高排「家」，同一家里面再按价钱从低到高 */
     const all = blocks.map((b) => b.sr), fam = {};
@@ -5728,26 +5730,17 @@ details.restock > summary::-webkit-details-marker { display: none; }
     if (f.order && f.order.length) { const oi = (b, i) => { const k = f.order.indexOf(b.sr); return k >= 0 ? k : 1e3 + i; }; const idx = new Map(blocks.map((b, i) => [b, oi(b, i)])); blocks.sort((a, b) => idx.get(a) - idx.get(b)); }
     return { text: [f.head.trim(), blocks.map((b) => b.text).join("\n\n"), f.foot.trim()].filter(Boolean).join("\n\n"), n: items.length, sers: blocks.map((b) => b.sr), heads: Object.fromEntries(blocks.map((b) => [b.sr, b.head])) };
   }
-  /* 复制介绍（2026-12-05 Bowen：发一条口味、一条介绍；介绍跟库存联动——整个系列没货就不写它）。
-     每个系列一段：标题跟复制口味一样现算（【叫法】口数 | $价钱，价钱照系统的），下面是系列资料里写的介绍（meta/series desc）。
-     只写「写了介绍、而且现在复制口味里有它（扣掉预定还有能卖的）」的系列，顺序跟复制口味一样 */
-  function guideText(f, sm) {
-    f = f || copyFmt(); sm = sm || S.series || {};
-    const desc = sm.desc || {}, pf = plainFlavours(f, sm.puffs || {});
-    const sers = pf.sers.filter((sr) => String(desc[sr] || "").trim());
-    const body = sers.map((sr) => pf.heads[sr] + "\n" + String(desc[sr]).trim()).join("\n\n");
-    return { text: body ? [String(f.ghead || "").trim(), body].filter(Boolean).join("\n\n") : "", sers, off: Object.keys(desc).filter((sr) => String(desc[sr] || "").trim() && !pf.sers.includes(sr)) };
-  }
   /* 点「复制口味」一下就复制（2026-12-01 13:27 Bowen：v47 要点两下才复制出去；格式在别的地方设好一次，以后点一下就照那个格式复制）。
      格式在 设置 →「复制口味的格式」（copyFmtForm） */
   async function copyPlain() {
     if (!S.loaded) { toast("数据还没读完，稍等再复制。"); return; } // 读到一半复制出来的数字不对（2026-11-16）
     let { text, n } = plainFlavours();
     if (!n) { toast("现在没有能卖的口味。"); return; }
-    if (!metaKnown.copyfmt && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
-      /* 这台手机还没读到过「复制口味的格式」：iPhone 要在点的那一下交出剪贴板，所以先交一个「等格式到了再填」的（ClipboardItem 里放 Promise） */
+    const need = ["copyfmt", "series"].filter((k) => !metaKnown[k]); // 格式；系列资料（口数、介绍）
+    if (need.length && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      /* 这台手机还没读到过格式 / 系列资料：iPhone 要在点的那一下交出剪贴板，所以先交一个「等读到了再填」的（ClipboardItem 里放 Promise） */
       let late = false;
-      const body = fmtReady().then((ok) => { late = !ok; const r = plainFlavours(); text = r.text; n = r.n; return new Blob([r.text], { type: "text/plain" }); });
+      const body = Promise.all(need.map(metaReady)).then((oks) => { const ok = oks.every(Boolean); late = !ok; const r = plainFlavours(); text = r.text; n = r.n; return new Blob([r.text], { type: "text/plain" }); });
       try { await navigator.clipboard.write([new ClipboardItem({ "text/plain": body })]); toast(late ? "复制口味的格式还没读到（没网？），这次按默认格式复制了 " + n + " 个口味。" : "已复制 " + n + " 个能卖的口味。"); return; }
       catch (_) { await body.catch(() => {}); }
     }
@@ -5771,32 +5764,37 @@ details.restock > summary::-webkit-details-marker { display: none; }
   }
   function copyFmtForm() {
     const f = copyFmt(), first = plainFlavours(f), have = first.sers || [];
-    /* 每个系列一行：先后（↑↓）、叫法、口数。顺序 = 存的顺序 → 现在复制出来的顺序 → 其他系列 */
+    /* 每个系列一块：先后（↑↓）、叫法、口数，下面一格介绍（v61）。顺序 = 存的顺序 → 现在复制出来的顺序 → 其他系列 */
+    const dsc = (S.series && S.series.desc) || {};
     const sers = [...new Set(f.order.filter((x) => allSeries().includes(x)).concat(have, allSeries()))];
     const chk = (id, on, t) => '<label class="chip"><input type="checkbox" id="' + id + '"' + (on ? " checked" : "") + "> " + t + "</label>";
-    const html = '<div class="chips">' + chk("cf-series", f.series, "【系列】标题") + chk("cf-price", f.price, "价钱") + chk("cf-fruits", f.fruits, "括号说明") + chk("cf-cn", f.cn, "中文名") + "</div>" +
+    const html = '<div class="chips">' + chk("cf-series", f.series, "【系列】标题") + chk("cf-price", f.price, "价钱") + chk("cf-fruits", f.fruits, "括号说明") + chk("cf-cn", f.cn, "中文名") + chk("cf-desc", f.desc, "系列介绍") + "</div>" +
       '<p class="hint">每个口味括号里写什么：库存 → 点口味 →「编辑」→ 括号说明；一次改好几个：<button type="button" class="linkbtn" id="cf-fr">粘贴带括号的口味清单</button></p>' +
       /* 开头、结尾可以写好几行（12-06 Bowen 要在最后放自取地点 + 配送说明两行）；以前是单行框，回车被吞掉 */
       '<div class="field"><label for="cf-head">开头（可以写几行）</label><textarea id="cf-head" class="cf-hf" rows="2" placeholder="不写就空着">' + esc(f.head) + '</textarea></div>' +
       '<div class="field"><label for="cf-foot">结尾（可以写几行）</label><textarea id="cf-foot" class="cf-hf" rows="2" placeholder="不写就空着，比如&#10;📍Pickup in …&#10;🚗Delivery …">' + esc(f.foot) + '</textarea></div>' +
-      '<div class="field"><span class="lbl">系列标题（先后、叫法、口数）</span>' +
+      '<div class="field"><span class="lbl">每个系列：先后、叫法、口数，下面一格写介绍（复制时在标题下面一行；不写就没有）</span>' +
         '<div class="cf-paste"><textarea id="cf-hp" rows="2" placeholder="粘贴标题，一行一个，比如&#10;【Ali】9K | $60&#10;【IGET One】12K | $90"></textarea><button type="button" class="btn small" id="cf-hpgo">按这个设</button></div><p class="hint" id="cf-hpmsg" hidden></p>' +
-        '<div id="cf-rows">' + sers.map((sr) => '<div class="cf-al cf-row" data-cfr="' + esc(sr) + '"><span class="cf-mv"><button type="button" class="btn small ghost" data-cfup aria-label="往上">↑</button><button type="button" class="btn small ghost" data-cfdn aria-label="往下">↓</button></span><span class="cf-sr">' + esc(sr) + (have.includes(sr) ? "" : " <small>没货</small>") + '</span><input data-cfa="' + esc(sr) + '" value="' + esc(f.alias[sr] || "") + '" placeholder="' + esc(sr) + '" aria-label="' + esc(sr) + ' 的叫法"><input class="cf-spec" data-cfs="' + esc(sr) + '" value="' + esc(puffsOf(sr)) + '" placeholder="口数" aria-label="' + esc(sr) + ' 的口数"></div>').join("") + "</div></div>" +
+        '<div id="cf-rows">' + sers.map((sr) => '<div class="cf-sblk" data-cfr="' + esc(sr) + '"><div class="cf-al cf-row"><span class="cf-mv"><button type="button" class="btn small ghost" data-cfup aria-label="往上">↑</button><button type="button" class="btn small ghost" data-cfdn aria-label="往下">↓</button></span><span class="cf-sr">' + esc(sr) + (have.includes(sr) ? "" : " <small>没货</small>") + '</span><input data-cfa="' + esc(sr) + '" value="' + esc(f.alias[sr] || "") + '" placeholder="' + esc(sr) + '" aria-label="' + esc(sr) + ' 的叫法"><input class="cf-spec" data-cfs="' + esc(sr) + '" value="' + esc(puffsOf(sr)) + '" placeholder="口数" aria-label="' + esc(sr) + ' 的口数"></div><textarea class="cf-desc" data-cfd="' + esc(sr) + '" rows="1" placeholder="介绍 ' + esc(sr) + '（不写就没有）" aria-label="' + esc(sr) + ' 的介绍">' + esc(dsc[sr] || "") + '</textarea></div>').join("") + "</div></div>" +
       '<div class="field"><span class="lbl">复制出来是这样（现在能卖的）</span><pre class="cf-prev" id="cf-prev"></pre></div>';
     const read = () => { const a = Object.assign({}, f.alias); document.querySelectorAll("#sheet [data-cfa]").forEach((x) => { const v = x.value.trim(), k = x.dataset.cfa; if (v || k in FMT0.alias) a[k] = v; else delete a[k]; });
       const order = Array.from(document.querySelectorAll("#sheet [data-cfr]")).map((x) => x.dataset.cfr);
-      return { head: $("cf-head").value, foot: $("cf-foot").value, series: $("cf-series").checked, price: $("cf-price").checked, fruits: $("cf-fruits").checked, cn: $("cf-cn").checked, alias: a, order }; };
+      return { head: $("cf-head").value, foot: $("cf-foot").value, series: $("cf-series").checked, price: $("cf-price").checked, fruits: $("cf-fruits").checked, cn: $("cf-cn").checked, desc: $("cf-desc").checked, alias: a, order }; };
     /* 口数是系列资料：这里填的跟系列价格里是同一个（meta/series） */
     const readPuffs = () => { const m = Object.assign({}, (S.series && S.series.puffs) || {}); document.querySelectorAll("#sheet [data-cfs]").forEach((x) => { const v = x.value.trim(); if (v) m[x.dataset.cfs] = v; else delete m[x.dataset.cfs]; }); return m; };
+    /* 介绍也是系列资料（meta/series.desc）；表里没列的系列原样留着 */
+    const readDesc = () => { const m = Object.assign({}, dsc); document.querySelectorAll("#sheet [data-cfd]").forEach((x) => { const v = x.value.trim(); if (v) m[x.dataset.cfd] = v; else delete m[x.dataset.cfd]; }); return m; };
+    const grow = (t) => { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }; // 介绍框跟着字长高
     openSheet("复制口味的格式", html, async () => {
       /* 跟原来的合并：这张表没有的字段（介绍的标题 ghead）要留着。12-05 22:31 以前整份换掉，把「📖 Product Guide」冲掉了 */
-      needDb(); const nf = Object.assign({}, S.copyfmt || {}, read(), { at: new Date().toISOString() }), pm = readPuffs();
-      await db.doc("meta/copyfmt").set(nf); S.copyfmt = nf; metaGot("copyfmt"); cfSum(); // 两台手机一样
-      await savePuffs(pm);
+      needDb(); const nf = Object.assign({}, S.copyfmt || {}, read(), { at: new Date().toISOString() }), pm = readPuffs(), dm = readDesc();
+      await db.doc("meta/copyfmt").set(nf); S.copyfmt = nf; metaGot("copyfmt"); // 两台手机一样
+      await saveSeriesDoc({ puffs: pm, desc: dm }); cfSum();
       return "格式存好了，以后点「复制口味」就照这个。";
     }, () => {
-      const fill = () => { $("cf-prev").textContent = plainFlavours(read(), readPuffs()).text || "（现在没有能卖的口味）"; };
-      fill(); sheetOn("input", fill); sheetOn("change", fill);
+      const fill = () => { $("cf-prev").textContent = plainFlavours(read(), readPuffs(), readDesc()).text || "（现在没有能卖的口味）"; };
+      fill(); sheetOn("input", (e) => { if (e.target.matches("[data-cfd]")) grow(e.target); fill(); }); sheetOn("change", fill);
+      document.querySelectorAll("#sheet [data-cfd]").forEach(grow);
       $("cf-fr").addEventListener("click", () => pasteFlavors(""));
       sheetOn("click", (e) => {
         const b = e.target.closest("[data-cfup], [data-cfdn]"); if (!b) return;
@@ -6004,36 +6002,17 @@ details.restock > summary::-webkit-details-marker { display: none; }
     else { $("ver-sum").textContent = r === "same" ? "这台手机现在是 " + verOf(verMine()) + "，已经是最新的" : "这台手机现在是 " + verOf(verMine()) + "；查不到线上的版本（没网？），等会儿再试"; }
     b.disabled = false; b.textContent = "检查新版";
   });
-  $("set-promo").addEventListener("click", () => { if (!S.loaded && !S.promos) { toast("数据还没读完，稍等。"); return; } promoBoard(); }); // 2026-12-05 活动挪到设置，标题右边换成「介绍」
-  /* 点「介绍」一下就复制（跟「复制口味」一样）。格式 / 系列资料这台手机还没读到过：先交剪贴板，读到了再填 */
-  async function copyGuide() {
-    if (!S.loaded) { toast("数据还没读完，稍等再复制。"); return; }
-    const need = ["copyfmt", "series"].filter((k) => !metaKnown[k]);
-    if (need.length && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
-      let g = null;
-      const body = Promise.all(need.map(metaReady)).then(() => { g = guideText(); if (!g.text) throw new Error("empty"); return new Blob([g.text], { type: "text/plain" }); });
-      try { await navigator.clipboard.write([new ClipboardItem({ "text/plain": body })]); toast("已复制介绍（" + g.sers.length + " 个系列）。"); return; }
-      catch (_) { await body.catch(() => {}); if (g && !g.text) { guideEmpty(g); return; } }
-    }
-    const g = guideText();
-    if (!g.text) { guideEmpty(g); return; }
-    try { await navigator.clipboard.writeText(g.text); toast("已复制介绍（" + g.sers.length + " 个系列）" + (g.off.length ? "；" + g.off.join("、") + " 现在没货，没写" : "") + "。"); }
-    catch (_) { openSheet("复制介绍", '<div class="field"><label for="c-text">浏览器不让自动复制，长按选中复制</label><textarea id="c-text" rows="10"></textarea></div>', async () => { try { await navigator.clipboard.writeText($("c-text").value); return "已复制。"; } catch (e) { throw userError("还是复制不了，长按文字选中复制。"); } }, () => { $("c-text").value = g.text; }); }
-  }
-  function guideEmpty(g) {
-    if (g.off.length) toast("写了介绍的系列（" + g.off.join("、") + "）现在都没货，没东西可复制。");
-    else { toast("还没写介绍：在这里写好，以后点一下就复制。"); guideForm(); }
-  }
-  $("hd-guide").addEventListener("click", copyGuide);
+  $("set-promo").addEventListener("click", () => { if (!S.loaded && !S.promos) { toast("数据还没读完，稍等。"); return; } promoBoard(); }); // 2026-12-05 活动挪到设置；v61 标题右边的「介绍」并进「复制口味」
   $("cf-edit").addEventListener("click", copyFmtForm);
   /* 设置页那一行：现在的格式一句话 */
   function cfSum() {
-    const f = copyFmt(), on = [f.series && "【系列】标题", f.price && "价钱", f.fruits && "括号说明", f.cn && "中文名"].filter(Boolean), al = Object.entries(f.alias).filter(([k, v]) => v && v !== k);
+    const d = (S.series && S.series.desc) || {}, nd = Object.keys(d).filter((k) => String(d[k] || "").trim()).length;
+    const f = copyFmt(), on = [f.series && "【系列】标题", f.series && f.desc && nd && "系列介绍（" + nd + " 个系列写了）", f.price && "价钱", f.fruits && "括号说明", f.cn && "中文名"].filter(Boolean), al = Object.entries(f.alias).filter(([k, v]) => v && v !== k);
     const one = (s) => s.trim().split(/\s*\n\s*/).filter(Boolean).join(" / "); // 几行的写成一行
     $("cf-sum").textContent = "写：" + (on.join("、") || "只有口味") + (f.head.trim() ? "；开头「" + one(f.head) + "」" : "") + (f.foot.trim() ? "；结尾「" + one(f.foot) + "」" : "") + (al.length ? "；" + al.map(([k, v]) => k + " 叫 " + v).join("、") : "");
   }
   cfSum();
-  /* 认一行系列标题「【IGET One】12K | $90」→ 哪个系列 + 口数 + 写的价钱（parseHeads、parseGuide 共用） */
+  /* 认一行系列标题「【IGET One】12K | $90」→ 哪个系列 + 口数 + 写的价钱（parseHeads 用） */
   function headLine(raw, all, f) {
     const low = (x) => String(x || "").toLowerCase().trim();
     const m = String(raw).trim().match(/^[【\[]\s*([^】\]]+?)\s*[】\]]\s*(.*)$/); if (!m) return null;
@@ -6045,62 +6024,11 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const its = sr ? S.items.filter((i) => seriesOf(i) === sr && i.status !== "停售" && numOrNull(i.price_aud) > 0) : [], ps = [...new Set(its.map((i) => numOrNull(i.price_aud)))];
     return { sr, name, spec, price, now: ps.length === 1 ? ps[0] : null };
   }
-  /* 粘贴整段介绍：第一个【】之前 = 标题一行；每个【系列】下面到下一个【】之前 = 这个系列的介绍 */
-  function parseGuide(text) {
-    const all = allSeries(), f = copyFmt(), lines = String(text || "").replace(/\r/g, "").split("\n"), head = [], ok = [], bad = [];
-    let cur = null;
-    for (const raw of lines) {
-      const h = /^\s*[【\[]/.test(raw) ? headLine(raw, all, f) : null;
-      if (h) { if (!h.sr || ok.some((x) => x.sr === h.sr)) { bad.push(raw.trim()); cur = null; } else { cur = Object.assign(h, { desc: [] }); ok.push(cur); } continue; }
-      if (cur) cur.desc.push(raw); else if (raw.trim()) head.push(raw.trim());
-    }
-    for (const x of ok) x.desc = x.desc.join("\n").trim();
-    return { head: head.join("\n"), ok, bad };
-  }
-  function gdSum() {
-    const sm = S.series || {}, d = sm.desc || {}, w = Object.keys(d).filter((k) => String(d[k] || "").trim()), g = guideText();
-    $("gd-sum").textContent = w.length ? "写了 " + w.length + " 个系列的介绍；现在复制会写 " + g.sers.length + " 个" + (g.off.length ? "（" + g.off.join("、") + " 没货，不写）" : "") + "。库存页标题右边「介绍」点一下就复制。" : "还没写。写好以后，库存页标题右边「介绍」点一下就复制；整个系列没货的不写。";
-  }
-  gdSum();
   async function saveSeriesDoc(patch) {
     const cur = S.series || {}, doc = Object.assign({}, cur, patch, { at: new Date().toISOString() });
     if (JSON.stringify(Object.assign({}, cur, { at: 0 })) === JSON.stringify(Object.assign({}, doc, { at: 0 }))) return false;
     await db.doc("meta/series").set(doc); S.series = doc; metaGot("series"); return true;
   }
-  function guideForm() {
-    const f = copyFmt(), sm = S.series || {}, desc = sm.desc || {}, pf = plainFlavours(f), have = pf.sers;
-    const sers = [...new Set(f.order.filter((x) => allSeries().includes(x)).concat(have, allSeries()))];
-    const html = '<div class="field"><label for="gd-paste">粘贴整段介绍（一次设好）</label><div class="cf-paste"><textarea id="gd-paste" rows="3" placeholder="📖 Product Guide&#10;&#10;【Ali】9K | $60&#10;A well-known classic…"></textarea><button type="button" class="btn small" id="gd-go">按这个设</button></div><p class="hint" id="gd-msg" hidden></p></div>' +
-      '<div class="field"><label for="gd-head">第一行（标题，可空）</label><input id="gd-head" value="' + esc(f.ghead || "") + '" placeholder="例如 📖 Product Guide"></div>' +
-      '<div class="field"><span class="lbl">每个系列的介绍（空着 = 不写这个系列；整个系列没货时自动不写）</span>' +
-        sers.map((sr) => '<div class="gd-r"><div class="gd-h"><b>' + esc(sr) + "</b><small>" + esc(pf.heads[sr] || ("【" + copySer(sr, f) + "】" + (puffsOf(sr) ? puffsOf(sr) : ""))) + (have.includes(sr) ? "" : " · 现在没货") + '</small></div><textarea data-gdd="' + esc(sr) + '" rows="2" placeholder="不写就不介绍 ' + esc(sr) + '">' + esc(desc[sr] || "") + "</textarea></div>").join("") + "</div>" +
-      '<div class="field"><span class="lbl">复制出来的样子（跟着库存现算）</span><pre class="cf-prev" id="gd-prev"></pre></div>';
-    const read = () => { const d = {}; document.querySelectorAll("#sheet [data-gdd]").forEach((x) => { const v = x.value.trim(); if (v) d[x.dataset.gdd] = v; }); return d; };
-    let puffs = Object.assign({}, sm.puffs || {});
-    const fill = () => { const ff = Object.assign({}, f, { ghead: $("gd-head").value }); $("gd-prev").textContent = guideText(ff, Object.assign({}, sm, { desc: read(), puffs })).text || "（现在没有能写的：要么还没写介绍，要么写了的系列都没货）"; };
-    openSheet("复制介绍", html, async () => {
-      needDb();
-      const nf = Object.assign({}, S.copyfmt || {}, { ghead: $("gd-head").value.trim() });
-      if ((S.copyfmt || {}).ghead !== nf.ghead) { await db.doc("meta/copyfmt").set(Object.assign({}, nf, { at: new Date().toISOString() })); S.copyfmt = nf; metaGot("copyfmt"); }
-      await saveSeriesDoc({ desc: read(), puffs });
-      gdSum(); cfSum();
-      const g = guideText();
-      return "介绍存好了：现在复制会写 " + g.sers.length + " 个系列" + (g.off.length ? "（" + g.off.join("、") + " 没货，不写）" : "") + "。";
-    }, () => {
-      fill(); sheetOn("input", fill);
-      $("gd-go").addEventListener("click", () => {
-        const r = parseGuide($("gd-paste").value), msg = $("gd-msg");
-        if (r.head) $("gd-head").value = r.head;
-        for (const x of r.ok) { const t = document.querySelector('#sheet [data-gdd="' + CSS.escape(x.sr) + '"]'); if (t) t.value = x.desc; if (x.spec) puffs[x.sr] = x.spec; }
-        const warn = r.ok.filter((h) => h.price != null && h.now != null && h.price !== h.now).map((h) => h.sr + " 账上是 $" + h.now + "（你写的 $" + h.price + "，复制按账上的）");
-        const offNow = r.ok.filter((x) => !have.includes(x.sr)).map((x) => x.sr);
-        msg.hidden = false; msg.textContent = (r.ok.length ? "设好了 " + r.ok.length + " 个系列的介绍。" : "没认出系列（每个系列要有一行「【系列】…」）。") + (r.bad.length ? " 认不出：" + r.bad.join("、") + "。" : "") + (warn.length ? " " + warn.join("；") + "。" : "") + (offNow.length ? " " + offNow.join("、") + " 现在没货，先不写，到货了自动写上。" : "") + (r.ok.length ? " 看下面的样子，没问题点「保存」。" : "");
-        fill();
-      });
-      $("sheet-form").querySelector(".sheet-actions").classList.add("stick");
-    }, { focus: false });
-  }
-  $("gd-edit").addEventListener("click", guideForm);
   $("ct-edit").addEventListener("click", custFmtForm); ctSum();
   /* 地点：点一个就把写好的那段话（地址、停哪）复制下来，粘贴给客人；点「改」编辑 */
   /* 复制给客人：这一单会拿到什么（2026-12-07 Bowen：已经记好的预定里，一键复制给客人「会拿到什么」的清单）。
@@ -6137,8 +6065,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
     for (const raw of String(tpl).replace(/\r/g, "").split("\n")) {
       let line = raw; const ks = [...line.matchAll(CUST_RE)].map((m) => m[1]);
       if (ks.includes("名字") && !v.名字) line = line.replace(/^\s*(?:hi|hey|hello|dear|嗨|你好)?\s*\{名字\}[\s!！,，~。.、\p{Extended_Pictographic}\u{FE0F}\u{200D}]*/iu, "").replace(/\s*\{名字\}/g, "");
-      const rest = ks.filter((k) => k !== "名字" || v.名字);
-      if (ks.length && (rest.length ? rest.every((k) => !v[k]) : !line.trim())) continue; // 这一行要的这一单都没有 → 整行不要
+      /* 这一行要的这一单都没有 → 整行不要。{名字} 不算数（v61：12-09 Bowen 的模板最后一行成了「📍 {地点}{名字}{名字}」，不填地址时复制出来「📍 TomTom」）；只有 {名字} 的行照旧 */
+      const other = ks.filter((k) => k !== "名字");
+      if (ks.length && (other.length ? other.every((k) => !v[k]) : !v.名字 && !line.trim())) continue;
       out.push(line.replace(CUST_RE, (m, k) => v[k] || ""));
     }
     return out.join("\n").replace(/\n{3,}/g, "\n\n").replace(/^\n+|\s+$/g, "");
@@ -6164,7 +6093,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const o = rs[0] || { customer: "Sam Lee", lines: [], delivery_fee: 0, meet_date: today(), meet_time: "18:00" };
     const html = '<div class="field"><label for="ct-tpl">模板</label><textarea id="ct-tpl" class="cf-text" rows="8"></textarea></div>' +
       '<div class="field"><span class="lbl">点一下插入（插在光标那里）</span><div class="chips">' + CUST_K.map((k) => '<button type="button" class="chip" data-ins="{' + k + '}">{' + k + "}</button>").join("") + "</div>" +
-      '<p class="hint">哪一行里的 {…} 这一单都没有（没付钱、没定时间、不是配送），这一行就不出来。{口味} 的系列叫法、括号说明照「复制口味的格式」。</p></div>' +
+      '<p class="hint">哪一行里的 {…}（{名字} 不算）这一单都没有（没付钱、没定时间、不是配送、没选地点），这一行就不出来。{口味} 的系列叫法、括号说明照「复制口味的格式」。</p></div>' +
       '<div class="field"><span class="lbl">复制出来是这样（' + esc(rs[0] ? (o.customer || "没写名字") + " 那单" : "举例") + '）</span><pre class="cf-prev" id="ct-prev"></pre></div>' +
       '<div class="actions"><button class="btn small ghost" type="button" id="ct-reset">恢复默认</button></div>';
     openSheet("复制给客人的格式", html, async () => {
@@ -6176,9 +6105,20 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const fill = () => { fit(); $("ct-prev").textContent = fillCust(ta.value, orderCustVals(o)) || "（空的）"; };
       ta.value = custTpl(); fill();
       sheetOn("input", (e) => { if (e.target.id === "ct-tpl") fill(); });
+      /* 插在最后点过的地方（v61）：以前直接用 selectionStart——iPhone 上点按钮时模板框已经失焦、光标位置不可靠，12-09 Bowen 点的 {名字} 跑到了最后一行末尾。
+         记下模板框里光标最后在哪；一次都没点过模板框 → 不乱插，提示先点位置。插完把光标放回去、滚到看得见 */
+      let at = null; const keep = () => { at = [ta.selectionStart, ta.selectionEnd]; };
+      for (const ev of ["keyup", "click", "select", "input", "blur"]) ta.addEventListener(ev, keep);
+      sheetOn("pointerdown", (e) => { if (e.target.closest("[data-ins]")) e.preventDefault(); }); // 点按钮不让模板框失焦
       sheetOn("click", (e) => {
-        const b = e.target.closest("[data-ins]"); if (b) { const a = ta.selectionStart ?? ta.value.length, z = ta.selectionEnd ?? a; ta.setRangeText(b.dataset.ins, a, z, "end"); fill(); return; }
-        if (e.target.id === "ct-reset") { ta.value = CUST0; fill(); }
+        const b = e.target.closest("[data-ins]");
+        if (b) {
+          if (!at) { toast("先在模板里点一下要插的地方，再点 " + b.dataset.ins + "。"); return; }
+          ta.setRangeText(b.dataset.ins, at[0], at[1], "end"); at = [ta.selectionStart, ta.selectionEnd]; fill();
+          try { ta.focus({ preventScroll: true }); ta.setSelectionRange(at[0], at[1]); } catch (_) {}
+          return;
+        }
+        if (e.target.id === "ct-reset") { ta.value = CUST0; at = null; fill(); }
       });
       $("sheet-form").querySelector(".sheet-actions").classList.add("stick");
     });
@@ -6901,7 +6841,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     L(renderHealth); L(resolveNames);
     if (view === "inventory" && invStockStale) L(renderInvStock);
     if (view === "reserve" || view === "settings") L(() => { renderQuick(derive()); renderInvStock(); }); // 以前这两页也顺带画库存页（读完没读完看 sb-total 的地方照旧）
-    if (view === "settings") L(gdSum); // 「复制介绍」那行写现在复制会写几个系列，跟着库存变
+    if (view === "settings") L(cfSum); // 「复制口味的格式」那行写几个系列写了介绍
     if (view === "inventory" && !STANDALONE) L(renderLog);
     L(renderBackup);
   }
@@ -6913,7 +6853,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     view = VIEWS[h] ? h : "inventory";
     try { localStorage.setItem("mk-view", view); } catch (_) {}
     for (const [k, [vid, nid]] of Object.entries(VIEWS)) { $(vid).hidden = k !== view; if (k === view) $(nid).setAttribute("aria-current", "page"); else $(nid).removeAttribute("aria-current"); }
-    $("view-title").textContent = VIEWS[view][2]; $("inv-copy").hidden = view !== "inventory"; $("hd-guide").hidden = view !== "inventory"; $("hd-place").hidden = !["inventory", "customers", "reserve"].includes(view); $("hd-fu").hidden = view !== "customers";
+    $("view-title").textContent = VIEWS[view][2]; $("inv-copy").hidden = view !== "inventory"; $("hd-place").hidden = !["inventory", "customers", "reserve"].includes(view); $("hd-fu").hidden = view !== "customers";
     render();
   }
   window.addEventListener("hashchange", route);
@@ -7176,7 +7116,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     db.doc("meta/pprice").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.pprice = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
     db.doc("meta/copyfmt").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.copyfmt = s.exists ? s.data() || null : null; metaGot("copyfmt"); cfSum(); }, () => {});
     db.doc("meta/custfmt").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.custfmt = s.exists ? s.data() || null : null; metaGot("custfmt"); ctSum(); }, () => {});
-    db.doc("meta/series").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.series = s.exists ? s.data() || null : null; metaGot("series"); gdSum(); if (!snapOn) render(); }, () => {});
+    db.doc("meta/series").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.series = s.exists ? s.data() || null : null; metaGot("series"); cfSum(); if (!snapOn) render(); }, () => {});
     db.doc("meta/promos").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.promos = s.exists ? s.data() || null : null; metaGot("promos"); PFILES.clear(); if (!$("sheet").hidden && $("sheet-title").textContent === "活动") promoBoard(); }, () => {});
     db.doc("meta/places").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.places = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
     window.claude.use("downloads").then((d) => { downloads = d; $("xl-btn").disabled = !d; }).catch(() => { $("xl-btn").disabled = true; });

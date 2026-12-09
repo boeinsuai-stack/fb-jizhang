@@ -86,6 +86,25 @@ with sync_playwright() as p:
         pg.click("#ct-reset"); pg.wait_for_timeout(100); pg.click("#sheet-save"); pg.wait_for_timeout(600)
         pg.evaluate("location.hash = '#reserve'"); pg.wait_for_timeout(500)
         check("恢复默认 → 跟原来一样", copy("o-1") == WANT1 and "默认格式" in pg.evaluate("document.getElementById('ct-sum').textContent"))
+        # 2026-12-09 Bowen：「地址不填就有 bug」——他 09:24 存的模板最后一行成了「📍 {地点}{名字}{名字}」（点 {名字} 插到了最后），
+        # 以前一行里只要 {名字} 有值整行就留着 → 配送、没选地点的单复制出来「📍 SamSam」。现在 {名字} 不算数
+        BOWEN = " Here's your order:\n\n{口味}\n\n💰 Total: {总价}\n✅ {已付}\n📅 {时间}\n🚗 {配送}\n📍 {地点}{名字}{名字}"
+        pg.evaluate("location.hash = '#settings'"); pg.wait_for_timeout(300); pg.click("#ct-edit"); pg.wait_for_selector("#sheet #ct-tpl", timeout=4000)
+        pg.fill("#ct-tpl", BOWEN); pg.click("#sheet-save"); pg.wait_for_timeout(600)
+        pg.evaluate("location.hash = '#reserve'"); pg.wait_for_timeout(500)
+        pg.evaluate("(o) => window.__remoteWrite(o[0], 'o-3', o[1])", ["v2_orders" if mode == "新结构" else "orders", resv("Tom Ng", [L("XF-02", "薄荷", 1, 60)], delivery_fee=10) | ({"picks": []} if mode == "新结构" else {})]); pg.wait_for_timeout(700)
+        t5 = copy("o-3")
+        check("Bowen 的模板、配送没填地址：没有「📍 名字名字」那行", "📍" not in t5 and "Tom" not in t5 and t5.rstrip().endswith("🚗 Delivery"), "\n" + t5)
+        # 插入按钮：一次都没点过模板框 → 不乱插（以前插到最后），提示先点位置；点到开头再插 → 插在开头
+        pg.evaluate("location.hash = '#settings'"); pg.wait_for_timeout(300); pg.click("#ct-edit"); pg.wait_for_selector("#sheet #ct-tpl", timeout=4000)
+        pg.click("#ct-reset"); pg.wait_for_timeout(100); before = pg.input_value("#ct-tpl")
+        pg.click('#sheet [data-ins="{名字}"]'); pg.wait_for_timeout(150)
+        check("没点过模板框就点 {名字}：不插，提示先点位置", pg.input_value("#ct-tpl") == before and "先在模板里点一下" in pg.inner_text("#toast"), pg.inner_text("#toast"))
+        pg.click("#ct-tpl"); pg.keyboard.press("Control+Home"); pg.click('#sheet [data-ins="{时间}"]'); pg.wait_for_timeout(150)
+        check("点到开头再点 {时间}：插在开头，模板框还在编辑", pg.input_value("#ct-tpl").startswith("{时间}Hi {名字}!") and pg.evaluate("document.activeElement.id") == "ct-tpl", pg.input_value("#ct-tpl")[:30])
+        pg.click('#sheet [data-ins="{地点}"]'); pg.wait_for_timeout(150)
+        check("接着再点 {地点}：接在刚才插的后面（不跑到最后）", pg.input_value("#ct-tpl").startswith("{时间}{地点}Hi"), pg.input_value("#ct-tpl")[:30])
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
         check("没有报错", not errs, errs[:3])
         ctx.close()
     br.close()

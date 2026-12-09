@@ -26,7 +26,7 @@
   **不要改回 CDN**：<script> 跨域加载是不透明响应，Service Worker 存不住，没网时 App 会空白
 - `public/sw.js`：安装时预存 App + vendor；**SHELL 里的文件（App 本身）先用存的**（2026-11-16，以前网络优先 3 秒超时，信号差白屏 3 秒 × 2）；带 `cache:"reload"/"no-store"` 的照旧走网络；其他本站文件网络优先 3 秒；vendor 缓存优先；字体先用缓存。
   新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版。**装新版时 App 本身的文件带 `?v=版本号` 找服务器要、核对 index.html 的版本号（v55 起，见下面「换新版」）**
-- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-06 线上 fb-app-v58；v59、v60 在分支 feat-fruit-group 上等「同步到 App」）
+- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-06 线上 fb-app-v58；v59、v60、v61 在分支 feat-fruit-group 上等「同步到 App」）
 
 ## v2 数据结构：每件事只记一次（分支 v2，2026-11-10；上线 = 店主在设置页迁移后 meta/schema.version = 2）
 - `public/v2.js`：`migrate(旧各集合)` → v2；`project(v2)` → App 原来的样子（流水、支出、结账反向指针），**内存里现算，不存**；`createStore(db, getItems, onChange)` = 读写翻译层
@@ -691,3 +691,21 @@
   淡底色在 Bar Pro（一组好几个）区域感最好，但 Ali（每组一两个）变成花布、深色模式发脏；细边条在圆角处弯着、还是条。**选小圆点**：不跟「剩」绿、「订」橙这些状态色抢
 - 现在：`.tile.fgN .t-cn::before` 7px 圆点，变量改叫 `--fgc`；12 色同明度同低饱和（OKLCH L .72 C .10；烟草 L .58 偏棕），浅色深色同一套；「其他」（fg11）不画点（灰点像不能点）。没有中文名（t-cn）的格子没有点
 - test_fruit_group 16（旧代码 12/16：有边条、按钮红字）
+
+## v61：介绍并进「复制口味」；复制给客人的 {名字} 不算数（feat-copy-desc，2026-12-09 18:16 Bowen）
+- Bowen：介绍和口味整合成一个按钮「复制口味」；每个系列下面给一行让我编辑、介绍那个系列；「介绍」按钮去掉。
+- `plainFlavours(f, pm, dm)`：每段 =【叫法】口数 | $价钱 → **介绍一行**（meta/series.desc，没写就没有）→ 口味。整个系列没货 = 整段不写，介绍也不写。
+  复制格式新选项 `desc`（「系列介绍」，FMT0 默认开）；关掉「【系列】标题」时也不写介绍（介绍跟着标题）
+- 「复制口味的格式」每个系列一块 `.cf-sblk[data-cfr]`：↑↓ / 叫法 / 口数 + 下面 `textarea[data-cfd]` 介绍（跟着字长高，↑↓ 整块一起挪）。保存 `saveSeriesDoc({puffs, desc})`（合并，别的字段不动）
+- copyPlain：格式**或系列资料**这台手机还没读到过 → 先交 ClipboardItem(Promise)，等两样都到（以前只等格式，口数也可能缺）
+- 去掉：标题右边 `#hd-guide`、设置「复制介绍」（gd-sum / guideForm / parseGuide / guideText / copyGuide）。设置里改成一块「活动」放 `#set-promo`。
+  `meta/copyfmt.ghead`（以前介绍的第一行「📖 Product Guide」）不再用，数据留着；粘贴新口味照旧拿它当要跳过的行
+- **复制给客人「地址不填就有 bug」**（同日 09:35）：真实数据里 Bowen 09:24 存的模板最后一行是 `📍 {地点}{名字}{名字}`（点 {名字} 插到了最后——iPhone 上点按钮时模板框失焦，selectionStart 不可靠），
+  「一行里有一个 {…} 有值就留着」→ 配送没选地点的单复制出来「📍 名字名字」。
+  - fillCust：**{名字} 不算数**——一行里除 {名字} 以外的 {…} 都空就整行不要；只有 {名字} 的行照旧
+  - 插入按钮：记住模板框里光标最后在哪（keyup / click / select / input / blur），pointerdown preventDefault 不让模板框失焦；一次都没点过模板框 → 不插、提示先点位置；插完光标留在后面
+  - Bowen 存的模板本身还要他自己去掉末尾的 {名字}{名字}（中转站改动不让写 custfmt）
+- **镜像库存算成负数**（顺手查到，main 上也一样）：业务代码每类记录 `limit(1000)` 没有 orderBy，手机 shim 早就不管（feat12），镜像外壳以前照着截 →
+  流水过了 1000 条（12-09 真实数据 1376 条）后镜像只读到 1000 条，库存 −1106。mirror_shell 的 wrapQ 现在也是：没排序的 limit 不管，orderBy().limit(n) 照旧。
+  test_mirror 用真实 fixture 才测得出（GitHub 上编的数据不到 1000 条）
+- 测试：test_guide 40 重写（复制口味带介绍、联动、格式里改介绍 / 挪顺序 / 关选项、再打开先用手机存的、新手机等系列资料）；test_resv_copy 34（Bowen 的模板、插入位置；旧代码 3 项不过）；test_promo 64

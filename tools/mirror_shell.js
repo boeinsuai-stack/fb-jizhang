@@ -40,8 +40,10 @@
   /* ---------- 只读数据库 ---------- */
   const roReject = () => { roNotice(); const e = new Error(RO_MSG); e.code = "read_only"; e.userMsg = RO_MSG; return Promise.reject(e); };
   const wrapDoc = (d) => ({ id: d.id, path: d.path, get: (...a) => d.get(...a), onSnapshot: (...a) => d.onSnapshot(...a), set: roReject, update: roReject, delete: roReject });
-  const wrapQ = (q) => ({
-    where: (...a) => wrapQ(q.where(...a)), orderBy: (...a) => wrapQ(q.orderBy(...a)), limit: (...a) => wrapQ(q.limit(...a)),
+  /* 业务代码每类记录写的 limit(1000) 没有 orderBy：手机上 shim 早就不管它（feat12），镜像以前照着截 → 流水过了 1000 条（12-09 真实数据 1376 条）后镜像里库存算成负数。
+     跟手机一样：没排序的 limit 不管；orderBy().limit(n)（操作记录 200 条）照旧 */
+  const wrapQ = (q, sorted) => ({
+    where: (...a) => wrapQ(q.where(...a), sorted), orderBy: (...a) => wrapQ(q.orderBy(...a), true), limit: (...a) => (sorted ? wrapQ(q.limit(...a), true) : wrapQ(q, false)),
     get: (...a) => q.get(...a), onSnapshot: (...a) => q.onSnapshot(...a), doc: (id) => wrapDoc(q.doc(id)),
   });
   const roDb = () => real.db && {
