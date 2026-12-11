@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v61"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v62"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
 <script>/* 窗口没到屏幕底（iOS 26 主屏幕 App）就不再垫底部安全区，见 :root 那段说明 */(function(){function f(){var d=document.documentElement,sa=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),full=Math.max(screen.width,screen.height),port=innerHeight>=innerWidth;d.classList.toggle("ios-app",navigator.standalone===true);d.classList.toggle("vp-short",!!(sa&&port&&innerHeight<full-8));}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);addEventListener("load",function(){f();setTimeout(f,600);});if(window.visualViewport)visualViewport.addEventListener("resize",f);})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,7 +73,8 @@ main { display: grid; gap: 24px; }
 .hd-btns .hd-copy { padding: 10px 9px; font-size: .9rem; } .hd-btns #inv-copy { padding: 10px 11px; } @media (max-width: 385px) { .hd-btns .hd-copy { padding: 10px 7px; } .hd-btns #inv-copy { padding: 10px 9px; } } /* 2026-12-02 加了「活动」：四个按钮要在 375 / 390 宽的手机上跟标题排在一行（不然页头多一行、内容往下掉） */
 #sb-cols li[data-sbe] { cursor: pointer; }
 .cx-short { margin: 8px 0 2px; }
-.cf-sblk { padding: 4px 0 8px; border-bottom: 1px solid var(--line); } .cf-sblk:last-child { border-bottom: 0; } .cf-desc { display: block; width: 100%; min-height: 36px; margin-top: 5px; font-size: .88rem; resize: none; overflow: hidden; }
+.op-picks { display: grid; gap: 6px; } .op-pk { display: flex; gap: 8px; align-items: center; justify-content: space-between; } .op-pk span { min-width: 0; } .op-pk small { color: var(--muted); white-space: nowrap; } .op-pk .btn { white-space: nowrap; flex: none; }
+    .cf-sblk { padding: 4px 0 8px; border-bottom: 1px solid var(--line); } .cf-sblk:last-child { border-bottom: 0; } .cf-desc { display: block; width: 100%; min-height: 36px; margin-top: 5px; font-size: .88rem; resize: none; overflow: hidden; }
 .cf-al.cf-row { display: grid; grid-template-columns: auto minmax(44px, .8fr) minmax(0, 1.2fr) 56px; gap: 5px; align-items: center; margin-top: 6px; } .cf-row input { min-width: 0; padding-left: 8px; padding-right: 6px; } .cf-mv { display: flex; gap: 2px; } .cf-mv .btn { padding: 4px 7px; min-width: 28px; }
 .cf-sr { overflow-wrap: anywhere; font-size: .88rem; }
 .cf-sr small { color: var(--muted); font-size: .72rem; } .cf-paste { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; margin-bottom: 6px; } .cf-paste textarea { min-height: 44px; } .cf-hf { min-height: 52px; resize: vertical; } .cx-short .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); } .nf-secs { margin: 4px 0 8px; }
@@ -1747,9 +1748,12 @@ details.restock > summary::-webkit-details-marker { display: none; }
     }
     return { html, bind, setShort, read, paint };
   }
-  async function commitSale(oid, lines, date, at, pfrom, split) {
-    const Dn = derive(), RVx = reservedQty(oid);
-    const picks = lines.map((l) => ({ l, qty: Math.max(0, l.qty - Math.max(0, (Dn.st[l.sku] || 0) - (RVx[l.sku] || 0))) })).filter((x) => x.qty > 0);
+  /* short（结算预定时，v62）：{sku: 还差几根}，在把订单改成已卖出之前按 resvShort 算好传进来。
+     没给（直接记一笔卖出）：这单比所有预定都晚，手上的货先留给预定 → 差的 = 根数 − (库存 − 别的预定) */
+  async function commitSale(oid, lines, date, at, pfrom, split, short) {
+    let picks;
+    if (short) { const rem = Object.assign({}, short); picks = lines.map((l) => { const n = Math.min(Number(l.qty) || 0, rem[l.sku] || 0); rem[l.sku] = (rem[l.sku] || 0) - n; return { l, qty: n }; }).filter((x) => x.qty > 0); }
+    else { const Dn = derive(), RVx = reservedQty(oid); picks = lines.map((l) => ({ l, qty: Math.max(0, l.qty - Math.max(0, (Dn.st[l.sku] || 0) - (RVx[l.sku] || 0))) })).filter((x) => x.qty > 0); }
     await Promise.all(lines.map((l) => db.collection("movements").doc(oid + "-" + l.sku).set({ type: "out", sku: l.sku, name: l.name, qty: l.qty, date, at, order_id: oid })));
     if (!picks.length) return "，库存已扣。";
     const bid = oid + "-pick", o0 = S.orders.find((x) => x.id === oid), name = (pfrom != null ? pfrom : (o0 && o0.pick_from) || "") || null;
@@ -2151,7 +2155,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
       (isReserved(o) && lines.length ? pnameField(o.pick_from || "", false) + (splitter = pickSplitter(o.pick_split || null)).html : "") +
       (lines.length ? lumpHtml(o.lump_total != null, o.lump_total) : "") +
       '<p class="total">合计<b id="f-total">–</b></p><p id="f-baltot" hidden></p>' +
-      '<p class="hint">数量改不了：要改数量，请撤销这单再重新记。</p>';
+      '<p class="hint">数量改不了：要改数量，请撤销这单再重新记。</p>' +
+      (isReserved(o) ? "" : '<div id="f-opk">' + opkHtml(o) + "</div>");
     const readLines = () => lines.map((l, k) => ({ qty: Number(l.qty) || 0, price: numOrNull($("f-price-" + k).value) }));
     let bal = null;
     openSheet(isReserved(o) ? "编辑预定" : "编辑订单", html, async () => {
@@ -2174,11 +2179,37 @@ details.restock > summary::-webkit-details-marker { display: none; }
       bal = wireBal(o, () => $("f-cust").value, () => !isReserved(o));
       const upd = () => { lumpSync(); const fee = Number($("f-fee").value) || 0; $("f-total").textContent = lines.length ? totalText(readLines(), fee) : money(fee); mixSync(lines.length ? formTotalNum(readLines(), fee) : fee); bal.setTotal(lines.length ? formTotalNum(readLines(), fee) : fee); };
       wireCust(id);
+      sheetOn("click", (e) => { const b = e.target.closest("[data-unpick]"); if (!b) return; e.preventDefault();
+        arm(b, "再点一下：改成用自己的货", async () => { try { toast(await unpick(o, b.dataset.unpick)); const w = $("f-opk"), o2 = S.orders.find((x) => x.id === id); if (w && o2) w.innerHTML = opkHtml(o2); } catch (er) { toast(er.userMsg || errText(er)); } }); });
       if ($("f-pfrom") && splitter) { splitter.bind(); splitter.setShort(Object.entries(resvAlloc().RS[id] || {})); }
       sheetOn("input", upd); sheetOn("change", upd); upd(); wirePay(() => (lines.length ? formTotalNum(readLines(), Number($("f-fee").value) || 0) : Number($("f-fee").value) || 0));
     });
   }
 
+  /* 已卖出的单：这单找合伙人拿的货（v62，2026-12-11 Bowen：明明用的是自己的货，账上记成找合伙人拿，还找不到地方改）。
+     「没找他拿，用自己的货」= 删掉那条拿货流水、拿货支出减掉这部分 → 不再欠他，这几根算从自己库存出。
+     跟他结过账的不给改（先撤销那次结账）；手上不够顶上的不给改（那就真是找他拿的） */
+  const orderPicks = (o) => S.moves.filter((m) => m.order_id === o.id && m.type === "in" && /-pick$/.test(m.batch_id || ""));
+  function opkHtml(o) {
+    const ps = orderPicks(o); if (!ps.length) return "";
+    return '<div class="field op-picks"><span class="lbl">这单找合伙人拿的</span>' + ps.map((m) => { const w = m.partner || whoFrom(o), sid = oSidFor(o, w);
+      return '<div class="op-pk"><span>' + esc(nm(m.sku, m.name)) + " ×" + esc(m.qty) + " · 找" + esc(w) + "拿" + (m.cost != null ? " · " + money(m.cost) : "") + "</span>" +
+        (sid ? "<small>已跟" + esc(w) + "结过账</small>" : '<button type="button" class="btn small ghost" data-unpick="' + esc(m.id) + '">没找他拿，用自己的货</button>') + "</div>"; }).join("") +
+      '<p class="hint">点了：这几根改成从你自己的库存出，不再欠他，拿货成本也去掉。</p></div>';
+  }
+  async function unpick(o, mid) {
+    needDb();
+    const m = S.moves.find((x) => x.id === mid); if (!m) throw userError("这条拿货记录已经没有了。");
+    const w = m.partner || whoFrom(o), q = Number(m.qty) || 0;
+    if (oSidFor(o, w)) throw userError("这几根已经跟" + w + "结过账了：要改，先在财务底部「和合伙人的结账记录」里撤销那次结账。");
+    const have = derive().st[m.sku] || 0; // 现在的库存里含这 q 根
+    if (have - q < 0) throw userError("你手上的 " + nm(m.sku, m.name) + " 只有 " + Math.max(0, have - q) + " 根，顶不上这 " + q + " 根：那就是真的找" + w + "拿的。");
+    await db.doc("movements/" + m.id).delete();
+    const bid = o.id + "-pick", ex = S.expenses.find((x) => x.batch_id === bid), rest = orderPicks(o).filter((x) => x.id !== m.id);
+    if (ex) { if (!rest.length) await db.doc("expenses/" + ex.id).delete(); else await db.doc("expenses/" + ex.id).update({ amount: r2(rest.reduce((a, x) => a + (Number(x.cost) || 0), 0)) }); }
+    if (!rest.length && (o.pick_from || o.pick_split)) await db.doc("orders/" + o.id).update({ pick_from: null, pick_split: null });
+    return "已改成用自己的货：" + nm(m.sku, m.name) + " " + q + " 根，不再欠" + w + "；你手上还剩 " + (have - q) + " 根。";
+  }
   async function voidOrder(id) {
     try {
       needDb();
@@ -4179,9 +4210,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const prices = resvPrices(o), lines = o.lines.map((l, k) => ({ sku: l.sku, name: l.name, qty: l.qty, unit_price: prices[k] }));
     /* 结算那天 = 卖出那天（2026-11-25 Bowen：昨天记的预定、交货点「明天」，今天结算却记成昨天卖的）。
        以前用 o.date（记预定那天），一点结算 / 「客人怎么付的」都会把卖出记到记预定那天；「结算」表单本来就默认今天 */
-    const date = today(), at = new Date().toISOString();
+    const date = today(), at = new Date().toISOString(), sh = resvShort(o, lines); // 改成已卖出之前算：它在预定里排第几
     await db.doc("orders/" + o.id).update(Object.assign({ status: "paid", date, at, lines, payment: pay }, split || {}));
-    const msg = await commitSale(o.id, lines, date, at);
+    const msg = await commitSale(o.id, lines, date, at, undefined, undefined, sh);
     const t = orderTotal(Object.assign({}, o, { lines }));
     return "已结算" + (t != null ? " " + money(t) : "") + "（" + (pay === MIX && split && split.pay_cash != null ? "现金 " + money(split.pay_cash) + " + " + split.pay_other : pay) + "），算作卖出" + msg;
   }
@@ -4229,9 +4260,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
       if (prices.some((p) => p != null && p < 0)) throw userError("单价不能是负数。");
       const newLines = lines.map((l, k) => ({ sku: l.sku, name: l.name, qty: l.qty, unit_price: prices[k] }));
       const date = $("f-date").value || today(), at = new Date().toISOString(), fee = numOrNull($("f-fee").value);
-      const P = readPay(true, orderTotal({ lines: newLines, lump_total: lump, delivery_fee: fee == null ? 0 : fee })), B = bal.read(true);
+      const P = readPay(true, orderTotal({ lines: newLines, lump_total: lump, delivery_fee: fee == null ? 0 : fee })), B = bal.read(true), sh = resvShort(o, newLines);
       await db.doc("orders/" + id).update(Object.assign({ status: "paid", date, at, lines: newLines, lump_total: lump, delivery_fee: fee == null ? 0 : fee }, P, { bal: B }, !String(o.customer || "").trim() && custNow() ? { customer: custNow() } : {}));
-      const msg = await commitSale(id, newLines, date, at);
+      const msg = await commitSale(id, newLines, date, at, undefined, undefined, sh);
       return "已结算，算作卖出" + msg;
     }, () => {
       bal = wireBal(o, custNow, () => true);
@@ -4280,6 +4311,25 @@ details.restock > summary::-webkit-details-marker { display: none; }
   }
   /* reservations, earliest first, take stock on hand; a reservation first uses sticks already picked up for it.
      what is left short is a pending pick-up from that reservation's partner */
+  /* 结算一个预定时，它还差几根要找合伙人拿（v62，2026-12-11 Bowen：一单明明手上有货，结算却记成找合伙人拿）。
+     跟预定页 resvAlloc 同一个规矩：按记单先后，比它早的预定先用手上的货，比它晚的不算；各单已经拿到的货归各单。
+     以前 commitSale 把所有别的预定都排在前面：12-11 手上 5 根草莓椰子西瓜，12-10 另记了一单 5 根的预定，12-07 记的那单结算时就差 1 根 → 找合伙人拿。
+     lines = 结算时的口味（可能改过）。→ {sku: 还差几根} */
+  function resvShort(o, lines) {
+    const D = derive(), cmp = (a, b) => (a.date || "").localeCompare(b.date || "") || (a.at || "").localeCompare(b.at || "");
+    const resv = S.orders.filter((x) => isReserved(x) && x.id !== o.id), rid = new Set(resv.map((x) => x.id).concat([o.id])), own = {}, ownTot = {};
+    for (const m of S.moves) if (m.type === "in" && rid.has(m.order_id) && /-pick$/.test(m.batch_id || "")) { const q = Number(m.qty) || 0; (own[m.order_id] = own[m.order_id] || {})[m.sku] = ((own[m.order_id] || {})[m.sku] || 0) + q; ownTot[m.sku] = (ownTot[m.sku] || 0) + q; }
+    const left = {}, pool = (sku) => { if (!(sku in left)) left[sku] = Math.max(0, (D.st[sku] || 0) - (ownTot[sku] || 0)); return left[sku]; };
+    for (const x of resv.filter((x) => cmp(x, o) < 0).sort(cmp)) for (const l of x.lines || []) {
+      if (isGeneric(itemBy(l.sku))) continue;
+      const q = Number(l.qty) || 0, mine = Math.min(q, (own[x.id] || {})[l.sku] || 0);
+      left[l.sku] = pool(l.sku) - Math.min(q - mine, pool(l.sku));
+    }
+    const need = {}, out = {};
+    for (const l of lines) need[l.sku] = (need[l.sku] || 0) + (Number(l.qty) || 0);
+    for (const [sku, q] of Object.entries(need)) { const sh = Math.max(0, q - ((own[o.id] || {})[sku] || 0) - pool(sku)); if (sh > 0) out[sku] = sh; }
+    return out;
+  }
   function resvAlloc() {
     const D = derive(), resv = S.orders.filter(isReserved).sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.at || "").localeCompare(b.at || ""));
     const rid0 = new Set(resv.map((o) => o.id)), own = {}, ownTot = {};
@@ -5475,6 +5525,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
         desc = r.t === "swap" ? '<span class="l-sub">我给</span>' + ln(lnArr(r.x.out)) + '<span class="l-sub">他给</span>' + ln(lnArr(r.x.in)) : ln(r.lines) + (r.sub ? '<span class="l-sub">' + esc(r.sub) + "</span>" : "");
         amt = r.amt ? money(r.amt) : "–";
         if (r.id && r.t !== "po" && !r.done) act = '<div class="l-actions"><button class="btn small ghost danger" type="button" data-void-xfer="' + esc(r.id) + '">撤销这笔</button></div>';
+        /* 随单拿的、还没结（v62，12-11 Bowen：记错成找合伙人拿，找不到地方改）：打开那一单的「编辑订单」，最下面能改成用自己的货 */
+        else if (r.oid && !r.done && S.orders.some((o) => o.id === r.oid && !isReserved(o))) act = '<div class="l-actions"><button class="btn small ghost" type="button" data-pk-order="' + esc(r.oid) + '">看这单 · 没找他拿？</button></div>';
       }
       /* 口味清单占满整行（右边的金额不再把它挤窄、根数对不齐） */
       return '<div class="lrow"><div><span class="l-date">' + fmtD(r.date) + " · " + W + '</span><div class="lg-h"><span class="lg-k ' + cls + '">' + tg + "</span>" + (r.src ? "<small>" + r.src + "</small>" : "") + st + "</div></div>" +
@@ -5486,7 +5538,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   let ptLogWho = "";
   function historyRows() {
     const rows = [];
-    for (const g of pickups()) rows.push({ t: "in", date: g.date, at: g.at || "", who: gWho(g), lines: lnArr(g.moves), amt: g.cost, done: g.sid ? "已结" : "", src: "随单" });
+    for (const g of pickups()) rows.push({ t: "in", date: g.date, at: g.at || "", who: gWho(g), lines: lnArr(g.moves), amt: g.cost, done: g.sid ? "已结" : "", src: "随单", oid: g.oid });
     for (const t of S.transfers) { const k = xferKind(t);
       rows.push({ t: k === "take" ? "out" : k === "give" ? "in" : "swap", date: t.date, at: t.at || "", who: xWho(t), x: t, id: t.id, lines: k === "take" ? lnArr(t.out) : k === "give" ? lnArr(t.in) : [], amt: Math.abs(xferEff(t)), done: t.partner_settlement_id ? "已结" : t.closed ? "两清" : "" }); }
     for (const q of S.purchases) if (q.supplier || q.paid === false) { const C = consOf(q); rows.push({ t: "po", cs: !!C, date: q.date, at: q.at || "", who: poWho(q), id: q.id, amt: poOweAmt(q),
@@ -5513,6 +5565,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   $("ptx-logwho").addEventListener("click", (e) => { const c = e.target.closest("[data-logwho]"); if (!c) return; ptLogWho = c.dataset.logwho; ptLogN = 15; renderPartnerPage(); });
   $("ptx-log").addEventListener("click", (e) => {
     if (e.target.closest("[data-ptx-more]")) { ptLogN += 20; renderPartnerPage(); return; }
+    { const b = e.target.closest("[data-pk-order]"); if (b) { orderEditForm(b.dataset.pkOrder); setTimeout(() => { const w = $("f-opk"); if (w) w.scrollIntoView({ block: "center" }); }, 80); return; } }
     const cs = e.target.closest("[data-copy-settle]"); if (cs) { settleCopy(cs.dataset.copySettle); return; }
     const us = e.target.closest("[data-unsettle]"); if (us) { arm(us, "确认撤销？", () => unsettle(us.dataset.unsettle)); return; }
     const v = e.target.closest("[data-void-xfer]"); if (v) arm(v, "确认撤销？", () => voidXfer(v.dataset.voidXfer));

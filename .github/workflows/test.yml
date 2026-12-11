@@ -105,6 +105,8 @@ jobs:
         run: python tests/test_item_del.py
       - name: 口味格子按水果分组
         run: python tests/test_fruit_group.py
+      - name: 结算预定按记单先后找合伙人拿、改掉记错的拿货（test_settle_pick）
+        run: python tests/test_settle_pick.py
       - name: 粘贴客人的清单一次下单（识别盲测 2000 份 + 界面）
         run: node tests/parsesale_test.js && python tests/test_paste_order.py
       - name: 库存页「能卖」也列零库存的口味
