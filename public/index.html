@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v62"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v63"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
 <script>/* 窗口没到屏幕底（iOS 26 主屏幕 App）就不再垫底部安全区，见 :root 那段说明 */(function(){function f(){var d=document.documentElement,sa=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),full=Math.max(screen.width,screen.height),port=innerHeight>=innerWidth;d.classList.toggle("ios-app",navigator.standalone===true);d.classList.toggle("vp-short",!!(sa&&port&&innerHeight<full-8));}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);addEventListener("load",function(){f();setTimeout(f,600);});if(window.visualViewport)visualViewport.addEventListener("resize",f);})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -439,6 +439,7 @@ label.chip:has(input:checked) { background: var(--accent-soft); color: var(--acc
 .t-stock { color: var(--accent); font-weight: 700; }
 .t-resv { color: var(--warn); font-weight: 600; margin-left: 6px; }
 .t-pick { color: var(--muted); }
+.t-stock.t-lock { color: var(--muted); font-weight: 600; }
 .t-ser { color: var(--muted); }
 .who { color: var(--accent); font-weight: 500; }
 .tile.out .t-main { background: var(--bg); border-style: dashed; }
@@ -1748,12 +1749,12 @@ details.restock > summary::-webkit-details-marker { display: none; }
     }
     return { html, bind, setShort, read, paint };
   }
-  /* short（结算预定时，v62）：{sku: 还差几根}，在把订单改成已卖出之前按 resvShort 算好传进来。
-     没给（直接记一笔卖出）：这单比所有预定都晚，手上的货先留给预定 → 差的 = 根数 − (库存 − 别的预定) */
+  /* short（结算预定时，v62）：{sku: 还差几根}，在把订单改成已卖出之前按 resvShort 算好传进来；直接卖出（v63）由记单表算好传进来。
+     没给：只有手上真的不够才找合伙人拿 → 差的 = 根数 − 手上的库存（v63 以前是 根数 − (库存 − 预定)，手上明明有、被预定占着也记成找合伙人拿） */
   async function commitSale(oid, lines, date, at, pfrom, split, short) {
     let picks;
     if (short) { const rem = Object.assign({}, short); picks = lines.map((l) => { const n = Math.min(Number(l.qty) || 0, rem[l.sku] || 0); rem[l.sku] = (rem[l.sku] || 0) - n; return { l, qty: n }; }).filter((x) => x.qty > 0); }
-    else { const Dn = derive(), RVx = reservedQty(oid); picks = lines.map((l) => ({ l, qty: Math.max(0, l.qty - Math.max(0, (Dn.st[l.sku] || 0) - (RVx[l.sku] || 0))) })).filter((x) => x.qty > 0); }
+    else { const Dn = derive(); picks = lines.map((l) => ({ l, qty: Math.max(0, l.qty - Math.max(0, Dn.st[l.sku] || 0)) })).filter((x) => x.qty > 0); }
     await Promise.all(lines.map((l) => db.collection("movements").doc(oid + "-" + l.sku).set({ type: "out", sku: l.sku, name: l.name, qty: l.qty, date, at, order_id: oid })));
     if (!picks.length) return "，库存已扣。";
     const bid = oid + "-pick", o0 = S.orders.find((x) => x.id === oid), name = (pfrom != null ? pfrom : (o0 && o0.pick_from) || "") || null;
@@ -2015,7 +2016,19 @@ details.restock > summary::-webkit-details-marker { display: none; }
       custNameHtml(custPre) + meetHtml(edit, !!(edit || reserve)) + balHtml(edit, !edit) +
       '<p class="total">合计<b id="f-total">–</b></p><p id="f-baltot" hidden></p>' +
       '<div class="field"><label for="f-note">备注</label><textarea id="f-note" rows="2" placeholder="其他说明">' + esc(edit ? edit.note || "" : "") + "</textarea></div>" +
+      '<div class="callout" id="f-rvhit" hidden><p id="f-rvhit-t"></p><label class="check"><input type="checkbox" id="f-steal"><span>其实是找合伙人拿的（手上的留给预定的客人）</span></label></div>' +
       '<p class="callout" id="f-pickhint" hidden></p>' + pnameField(edit ? edit.pick_from || "" : "", true) + splitter.html;
+    /* 要找合伙人拿几根（v63）：直接卖出 = 只有手上真的不够才找人拿；手上有、但被预定占着的照常从手上扣（那单预定先差着，到货补上 / 结算时再找人拿），
+       勾了「其实是找合伙人拿的」才把这几根也记成找合伙人拿。预定 / 改预定照旧：按预定页的分法，早记的预定先用手上的货 */
+    function shortNow(want) {
+      const D = derive(), resv = $("f-resv") && $("f-resv").checked;
+      if (resv || edit) { const RVn = reservedQty(edit ? edit.id : undefined); return { short: Object.entries(want).map(([sku, q]) => [sku, Math.max(0, q - Math.max(0, (D.st[sku] || 0) - (RVn[sku] || 0)))]).filter((x) => x[1] > 0), hit: [], steal: false }; }
+      const RV = reservedQty(), use = {}, sh = {}; let touch = false;
+      for (const [sku, q] of Object.entries(want)) { const on = Math.max(0, D.st[sku] || 0), u = Math.min(q, on); if (u) use[sku] = u; if (q > u) sh[sku] = q - u; if (u > on - (RV[sku] || 0)) touch = true; }
+      const hit = touch ? resvHit(use) : [], steal = !!hit.length && $("f-steal").checked;
+      if (steal) for (const h of hit) sh[h.sku] = (sh[h.sku] || 0) + h.n;
+      return { short: Object.entries(sh), hit, steal };
+    }
     function addLine(sku, qty) {
       const k = n++;
       const row = document.createElement("div");
@@ -2044,12 +2057,17 @@ details.restock > summary::-webkit-details-marker { display: none; }
       if (bal) bal.setTotal(formTotalNum(ls, Number($("f-fee").value) || 0));
       const want = {};
       $("f-lines").querySelectorAll(".line").forEach((row) => { const k = row.dataset.line, sku = $("f-sku-" + k).value; if (sku) want[sku] = (want[sku] || 0) + (Number($("f-qty-" + k).value) || 0); });
-      const RVn = reservedQty(edit ? edit.id : undefined), short = Object.entries(want).map(([sku, q]) => [sku, Math.max(0, q - Math.max(0, (D.st[sku] || 0) - (RVn[sku] || 0)))]).filter((x) => x[1] > 0);
+      const SN = shortNow(want), short = SN.short, hb = $("f-rvhit");
       const ph = $("f-pickhint"), resv = $("f-resv") && $("f-resv").checked;
+      hb.hidden = !SN.hit.length;
+      if (SN.hit.length) { const TR = inTransit(), tr = [...new Set(SN.hit.map((h) => h.sku))].filter((sku) => TR[sku] > 0);
+        $("f-rvhit-t").textContent = "手上有，但是客人预定的：" + SN.hit.map((h) => nm(h.sku) + " ×" + h.n + "（" + (h.o.customer || (h.o.note || "").trim().slice(0, 12) || "没写名字") + " · " + (meetTxt(h.o) || "还没定时间") + "）").join("、") +
+          (SN.steal ? "。手上的留给预定，这" + (SN.hit.length > 1 ? "几" : "") + "根记成找合伙人拿。" : "。照常从手上扣，那" + (SN.hit.length > 1 ? "几" : "") + "单预定先差着：进货到了自动补上，没补上的话预定页会提醒找合伙人拿。") +
+          (tr.length ? "进货单里 " + tr.map((sku) => nm(sku) + " 还有 " + TR[sku] + " 根在路上").join("、") + "。" : ""); }
       ph.hidden = !short.length; $("f-pfrom-wrap").hidden = !short.length;
       const pf = $("f-pfrom"); if (short.length && !pf.value && !pf.dataset.touched) { pf.value = defaultPartner(); if (pf.__syncChips) pf.__syncChips(); } // 自动带上最近一次找的合伙人
       splitter.setShort(short);
-      ph.textContent = short.length ? "手上不够，要找合伙人拿：" + short.map(([sku, q]) => nm(sku) + " ×" + q).join("、") + (resv ? "。预定先记着，结算时会记成合伙人拿货。" : "。保存时会自动记成合伙人拿货。") : "";
+      ph.textContent = short.length ? (SN.steal ? "要找合伙人拿：" : "手上不够，要找合伙人拿：") + short.map(([sku, q]) => nm(sku) + " ×" + q).join("、") + (resv ? "。预定先记着，结算时会记成合伙人拿货。" : "。保存时会自动记成合伙人拿货。") : "";
     }
     async function submit() {
       needDb();
@@ -2078,7 +2096,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
       await db.collection("orders").doc(oid).set(Object.assign({ status: resv ? "reserved" : "paid", date, at, lines, delivery_fee: fee == null ? 0 : fee, note: $("f-note").value.trim() }, resv ? dropNulls(readMeet()) : {}, { payment: P.payment }, dropNulls({ pay_cash: P.pay_cash, pay_other: P.pay_other }), dropNulls(readCust(null)),
         lump != null ? { lump_total: lump } : {}, pfrom ? { pick_from: pfrom } : {}, pk.pick_split ? { pick_split: pk.pick_split } : {}, B ? { bal: B } : {}));
       if (resv) { await afterMeet($("f-cust").value.trim(), readMeet()); const vt = await vipCommit(); if (onDone) onDone(); return "已记预定 " + lines.reduce((a, l) => a + l.qty, 0) + " 根" + vt + "，在「客户」页结算。"; }
-      const msg = "已记一笔卖出" + await commitSale(oid, lines, date, at, pfrom, pk.pick_split), vt = await vipCommit();
+      const want = {}; for (const l of lines) want[l.sku] = (want[l.sku] || 0) + l.qty;
+      const msg = "已记一笔卖出" + await commitSale(oid, lines, date, at, pfrom, pk.pick_split, Object.fromEntries(shortNow(want).short)), vt = await vipCommit();
       if (onDone) onDone();
       if (vt) return msg.replace(/。?$/, vt + "。");
       return msg;
@@ -4330,7 +4349,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
     for (const [sku, q] of Object.entries(need)) { const sh = Math.max(0, q - ((own[o.id] || {})[sku] || 0) - pool(sku)); if (sh > 0) out[sku] = sh; }
     return out;
   }
-  function resvAlloc() {
+  /* minus（v63）：{sku: 根数}，假设先从手上卖掉这么多，再按同样的规矩分给预定 → 算直接卖掉被预定的货会让哪几单差货 */
+  function resvAlloc(minus) {
     const D = derive(), resv = S.orders.filter(isReserved).sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.at || "").localeCompare(b.at || ""));
     const rid0 = new Set(resv.map((o) => o.id)), own = {}, ownTot = {};
     for (const m of S.moves) if (m.type === "in" && rid0.has(m.order_id) && /-pick$/.test(m.batch_id || "")) { const q = Number(m.qty) || 0; (own[m.order_id] = own[m.order_id] || {})[m.sku] = ((own[m.order_id] || {})[m.sku] || 0) + q; ownTot[m.sku] = (ownTot[m.sku] || 0) + q; }
@@ -4338,7 +4358,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     for (const o of resv) for (const l of o.lines || []) {
       const it = itemBy(l.sku); if (isGeneric(it)) continue;
       const q = Number(l.qty) || 0, mine = Math.min(q, (own[o.id] || {})[l.sku] || 0);
-      if (!(l.sku in left)) left[l.sku] = Math.max(0, (D.st[l.sku] || 0) - (ownTot[l.sku] || 0));
+      if (!(l.sku in left)) left[l.sku] = Math.max(0, (D.st[l.sku] || 0) - (ownTot[l.sku] || 0) - ((minus || {})[l.sku] || 0));
       const take = Math.min(q - mine, left[l.sku]), sh = q - mine - take; left[l.sku] -= take;
       if (sh > 0) (RS[o.id] = RS[o.id] || {})[l.sku] = sh;
     }
@@ -4354,6 +4374,13 @@ details.restock > summary::-webkit-details-marker { display: none; }
       }
     }
     return { RS, RW, groups };
+  }
+  /* 直接卖掉手上的货、其中有的是客人预定的（v63，2026-12-12 Bowen：预定在几天后，现在来了客人就先拿手上的卖，到时候肯定有货给预定的客人，
+     以前却自动记成找合伙人拿）：want = {sku: 用手上的几根}，返回 [{o, sku, n}] = 卖掉之后哪一单预定会差几根（晚记的预定先差，跟预定页一个分法） */
+  function resvHit(want) {
+    const before = resvAlloc().RS, after = resvAlloc(want).RS, out = [];
+    for (const [oid, sh] of Object.entries(after)) for (const [sku, n] of Object.entries(sh)) { const d = n - ((before[oid] || {})[sku] || 0); if (d > 0) out.push({ o: S.orders.find((x) => x.id === oid), sku, n: d }); }
+    return out;
   }
   /* everything owed (picked up, not settled) or about to be owed (reserved, not picked up yet), optionally for one partner */
   const partnerItems = (who) => pickups().filter((g) => !g.sid).filter((g) => !who || gWho(g) === who);
@@ -5297,15 +5324,16 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const inTab = qoTab !== "live" && ql; // 选了某个系列再搜：只在这个系列里找
     let list = ql ? all.filter((i) => hit(i) && (!inTab || seriesOf(i) === qoTab))
       : qoTab === "live" ? live : all.filter((i) => seriesOf(i) === qoTab);
-    const rank = (i) => (st(i) > 0 ? 0 : i.status === "停售" ? 2 : 1);
+    const on = (i) => Math.max(0, D.st[i.sku] || 0); // 手上真有的（v63：被预定占满的照样能卖，不再归到「没货 · 找合伙人拿」）
+    const rank = (i) => (on(i) > 0 ? 0 : i.status === "停售" ? 2 : 1);
     list = list.slice().sort((a, b) => rank(a) - rank(b) || byFruit(a, b)); // 有货在前，然后按水果分组、字母（以前有货的按剩几根排，位置老在变）
     const showSer = qoTab === "live";
     const tile = (i) => {
-      const q = st(i), n = cart[i.sku] || 0, r = RV[i.sku] || 0;
-      return '<div class="tile' + fgCls(i) + (n ? " on" : "") + (q > 0 ? "" : " out") + (i.status === "停售" && q <= 0 ? " off" : "") + '">' +
+      const q = st(i), n = cart[i.sku] || 0, r = RV[i.sku] || 0, h = on(i);
+      return '<div class="tile' + fgCls(i) + (n ? " on" : "") + (h > 0 ? "" : " out") + (i.status === "停售" && h <= 0 ? " off" : "") + '">' +
         '<button type="button" class="t-main" data-add="' + esc(i.sku) + '" aria-label="' + esc(seriesOf(i) + " " + enOf(i)) + '，加一根' + (n ? "，已选 " + n + " 根" : "") + '">' +
           '<span class="t-en">' + esc(enOf(i)) + "</span>" + (i.variant ? '<span class="t-cn">' + esc(i.name) + "</span>" : "") +
-          '<span class="t-meta">' + (showSer ? serTag(seriesOf(i)) : "") + (q > 0 ? '<span class="t-stock">剩 ' + q + "</span>" : '<span class="t-pick">' + (r ? "剩 0" : "合伙人拿") + "</span>") + (r ? '<span class="t-resv">订 ' + r + "</span>" : "") + "</span>" +
+          '<span class="t-meta">' + (showSer ? serTag(seriesOf(i)) : "") + (q > 0 ? '<span class="t-stock">剩 ' + q + "</span>" : h > 0 ? '<span class="t-stock t-lock">手上 ' + h + "</span>" : '<span class="t-pick">' + (r ? "剩 0" : "合伙人拿") + "</span>") + (r ? '<span class="t-resv">订 ' + r + "</span>" : "") + "</span>" +
         "</button>" +
         (n ? '<span class="t-n" aria-hidden="true">' + n + '</span><button type="button" class="t-box" data-box="' + esc(i.sku) + '" aria-label="' + esc(enOf(i)) + (n >= BOX ? " 再加一盒（" + BOX + " 根）" : " 整盒 " + BOX + " 根") + '">' + (n >= BOX ? "+1盒" : "整盒") + "</button>" +
           '<button type="button" class="t-minus" data-sub="' + esc(i.sku) + '" aria-label="' + esc(enOf(i)) + ' 减一根">−</button>' : "") +
@@ -5340,8 +5368,10 @@ details.restock > summary::-webkit-details-marker { display: none; }
     }
     const price = (sku) => numOrNull((itemBy(sku) || {}).price_aud);
     const priced = ls.every((l) => price(l.sku) != null), sum = ls.reduce((a, l) => a + l.qty * (price(l.sku) || 0), 0);
-    const D = derive(), RV = reservedQty(), short = ls.reduce((a, l) => a + Math.max(0, l.qty - Math.max(0, (D.st[l.sku] || 0) - (RV[l.sku] || 0))), 0);
-    $("cb-text").innerHTML = "已选 <b>" + n + "</b> 根" + (priced ? " · " + money(sum) : "") + (short ? ' · <span class="cb-pick">' + short + " 根找合伙人拿</span>" : "");
+    /* v63：直接下单只有手上真的不够才找合伙人拿；手上有、被预定占着的单独说一声（记单表里能选） */
+    const D = derive(), RV = reservedQty(), on = (sku) => Math.max(0, D.st[sku] || 0), short = ls.reduce((a, l) => a + Math.max(0, l.qty - on(l.sku)), 0),
+      lock = ls.reduce((a, l) => a + Math.max(0, Math.min(l.qty, on(l.sku)) - Math.max(0, on(l.sku) - (RV[l.sku] || 0))), 0);
+    $("cb-text").innerHTML = "已选 <b>" + n + "</b> 根" + (priced ? " · " + money(sum) : "") + (short ? ' · <span class="cb-pick">' + short + " 根找合伙人拿</span>" : "") + (lock ? ' · <span class="cb-pick">' + lock + " 根是预定的</span>" : "");
     $("cb-list").textContent = ls.map((l) => enOf(itemBy(l.sku)) + " ×" + l.qty).join("、");
   }
   function bump(sku, d) {
@@ -5376,7 +5406,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
      识别用 FBParse.parseSale（夹聊天、价钱、and、没写系列都认）；同一个口味几个系列都有又没写系列：只有一个系列有货就先用它（标「猜的」，下面一点就换），
      都有货 / 都没货就列出来让你点。认好了「记预定」/「直接下单」= 换掉购物车、打开平常的记单表（客户、价钱、找谁拿照旧在那里填） */
   function pasteOrderSheet() {
-    const D = derive(), RV = reservedQty(), avail = (sku) => Math.max(0, (D.st[sku] || 0) - (RV[sku] || 0));
+    const D = derive(), RV = reservedQty(), avail = (sku) => Math.max(0, (D.st[sku] || 0) - (RV[sku] || 0)), onH = (sku) => Math.max(0, D.st[sku] || 0);
     const pool = S.items.filter((i) => !isGeneric(i) && !/合伙人拿货|partner pickup/i.test((i.name || "") + " " + (i.variant || "")));
     const stock = Object.fromEntries(pool.map((i) => [i.sku, avail(i.sku)]));
     const price = (sku) => numOrNull((itemBy(sku) || {}).price_aud);
@@ -5386,16 +5416,18 @@ details.restock > summary::-webkit-details-marker { display: none; }
       '<div id="f-psres"></div>' + (old ? '<p class="hint">购物车里原来的 ' + old + " 根会换成这份清单。</p>" : "");
     const label = (sku) => { const i = itemBy(sku); return i ? enOf(i) : sku; };
     const stTag = (l) => { const a = avail(l.sku), i = itemBy(l.sku);
-      return (i && i.status === "停售" ? '<span class="pill bad">停售</span>' : "") + (a >= l.qty ? '<span class="pill">剩 ' + a + "</span>" : '<span class="pill warn">' + (a ? "只剩 " + a + " · " : "没货 · ") + "差 " + (l.qty - a) + " 根找合伙人拿</span>"); };
+      const h = onH(l.sku), lk = Math.max(0, Math.min(l.qty, h) - a), ph = Math.max(0, l.qty - h); // v63：手上有、被预定占着的照常能卖（直接下单），真不够的才找合伙人拿
+      return (i && i.status === "停售" ? '<span class="pill bad">停售</span>' : "") + (a >= l.qty ? '<span class="pill">剩 ' + a + "</span>" :
+        (lk ? '<span class="pill warn">' + lk + " 根是预定的</span>" : "") + (ph ? '<span class="pill warn">' + (h ? "只剩 " + h + " · " : "没货 · ") + "差 " + ph + " 根找合伙人拿</span>" : "")); };
     const paint = () => {
       const box = $("f-psres");
       if (!$("f-ps").value.trim()) { box.innerHTML = ""; return; }
       if (!sel.length && !unk.length) { box.innerHTML = '<p class="hint warn">没认出口味。一行写一个口味，最好带上系列（Bar Pro / Ali …）。</p>'; return; }
       const n = sel.reduce((a, l) => a + l.qty, 0), priced = sel.every((l) => price(l.sku) != null), sum = sel.reduce((a, l) => a + l.qty * (price(l.sku) || 0), 0);
-      const short = sel.reduce((a, l) => a + Math.max(0, l.qty - avail(l.sku)), 0), guess = sel.filter((l) => l.assumed).length;
+      const short = sel.reduce((a, l) => a + Math.max(0, l.qty - onH(l.sku)), 0), lock = sel.reduce((a, l) => a + Math.max(0, Math.min(l.qty, onH(l.sku)) - avail(l.sku)), 0), guess = sel.filter((l) => l.assumed).length;
       const groups = {}; sel.forEach((l, k) => { const sr = seriesOf(itemBy(l.sku)); (groups[sr] = groups[sr] || []).push([l, k]); });
       box.innerHTML = '<p class="ps-sum">认出 <b>' + sel.length + "</b> 种 · <b>" + n + "</b> 根" + (priced ? " · " + money(sum) : "") +
-          (short ? ' · <span class="cb-pick">' + short + " 根找合伙人拿</span>" : "") + (guess ? ' · <span class="cb-pick">' + guess + " 种是猜的系列，看一眼</span>" : "") + (unk.length ? ' · <span class="cb-pick">' + unk.length + " 段没认出</span>" : "") + "</p>" +
+          (short ? ' · <span class="cb-pick">' + short + " 根找合伙人拿</span>" : "") + (lock ? ' · <span class="cb-pick">' + lock + " 根是预定的</span>" : "") + (guess ? ' · <span class="cb-pick">' + guess + " 种是猜的系列，看一眼</span>" : "") + (unk.length ? ' · <span class="cb-pick">' + unk.length + " 段没认出</span>" : "") + "</p>" +
         Object.entries(groups).sort((a, b) => serRank(a[0]) - serRank(b[0])).map(([sr, ls]) => '<div class="ps-g"><div class="ps-gh"><span>' + esc(sr) + "</span><span>" + ls.reduce((a, [l]) => a + l.qty, 0) + " 根</span></div>" +
           ls.map(([l, k]) => { const i = itemBy(l.sku);
             return '<div class="ps-r" data-psk="' + k + '"><div class="ps-n"><b>' + esc(label(l.sku)) + "</b>" + (i && i.variant && i.name && i.name !== i.variant ? "<small>" + esc(i.name) + "</small>" : "") + "</div>" +
