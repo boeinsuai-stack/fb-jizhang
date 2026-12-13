@@ -26,7 +26,7 @@
   **不要改回 CDN**：<script> 跨域加载是不透明响应，Service Worker 存不住，没网时 App 会空白
 - `public/sw.js`：安装时预存 App + vendor；**SHELL 里的文件（App 本身）先用存的**（2026-11-16，以前网络优先 3 秒超时，信号差白屏 3 秒 × 2）；带 `cache:"reload"/"no-store"` 的照旧走网络；其他本站文件网络优先 3 秒；vendor 缓存优先；字体先用缓存。
   新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版。**装新版时 App 本身的文件带 `?v=版本号` 找服务器要、核对 index.html 的版本号（v55 起，见下面「换新版」）**
-- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-11 线上 fb-app-v62）
+- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-11 线上 fb-app-v62；v63 在分支 feat-1213 等 Bowen 看）
 
 ## v2 数据结构：每件事只记一次（分支 v2，2026-11-10；上线 = 店主在设置页迁移后 meta/schema.version = 2）
 - `public/v2.js`：`migrate(旧各集合)` → v2；`project(v2)` → App 原来的样子（流水、支出、结账反向指针），**内存里现算，不存**；`createStore(db, getItems, onChange)` = 读写翻译层
@@ -678,6 +678,20 @@
 - 用在：快速下单（有货 → 「没货 · 点了找合伙人拿」一行 → 没货 → 停售；搜的时候、「在全部系列里找」不分段，`groupedTiles`）、订货单口味格子（只按组，不分有货没货）、合伙人点口味（选了系列时有货 / 没货分段）、库存一览（有货在前，组内按水果字母，不加色条）。
   到货分配照旧按字母（11-29 Bowen 要的）
 - 测试 `tests/test_fruit_group.py` 12（旧/新结构：分组顺序、Grapefruit、卖掉几根不换位置、搜的时候不分段、订货单）；test_po_quick 改成新顺序（莓果 → 葡萄 → 热带）
+
+## v63：库存复制、预定里就处理上次少给多给、优惠（feat-1213，2026-12-13 10:22 Bowen）
+- 12-12 另一个改法（直接卖掉被预定的货不记找合伙人拿）Bowen 看完说不改：他照旧记找合伙人拿，预定取消了就把同口味还给合伙人（记往来「他拿」，同系列一根抵一根）。分支 resv-steal 没合进来
+- **库存一览每个系列一个「复制」**（`.sb-cp[data-sbcp]`，能卖的 > 0 才有）→ `copyStockList(sr)` / `stockListText(sr)`：「系列叫法 口数」一行（copySer + puffsOf），下面「English Name ×N」，最后「Total: N」。
+  数字跟库存一览一样 = 扣掉预定还能卖的，0 根不列；`noCJK()` 去掉所有中文（Bowen：不要中文）。copySer / puffsOf 定义在后面，只在点的时候用
+- **上次少给 / 多给（下次核对）在记预定时就处理**：saleForm 的 wireBal take 一律 true；提醒 `#f-balold` 在 layout() 里挪到客户名字下面（交货那块上面）。
+  勾「这单少收 $X 抵掉 / 这单一起收回来」→ 存在预定上（bal 里 kind back；custBal 不算预定）；合计下面「到时候收 $X（合计 … − 上次多给的 …）」。
+  这个客人别的预定已经说好了 → 只写「已经说好在 X 那单预定里抵掉」，不给再勾（记卖出也一样）。预定卡片「上次多给 $10 · 这单抵掉，收 $50」（`balBack(o)`）；复制给客人的总价写到时候收的数「$50 ($10 credit from last time)」/「$65 (incl. $5 owed from last time)」。
+  结算：预定上有 back 也先弹出选付款那页（payPickSettle），wireBal 按那时候的数重算——中间点了「不追了」或别的单抵掉了，就不再抵（不会凭空多一笔欠款）
+- **优惠**（`#f-discon` 跟「按整单总价」并排，只能选一个）：照单价算，减掉优惠，配送费照收；合计写「$185（货 $180 − 优惠 $15 + 配送费 $20）」。
+  存法跟整单总价一样：`lump_total` = 货款 − 优惠、单价按比例摊开（收入、净赚、对账都不变），另外存 `disc`（优惠）、`disc_list`（填的单价，编辑时还原；对不上就按比例放大）。
+  改已卖出的单 / 结算要填价只有整单总价：总价没改留着 disc，改了去掉（`discKeep`）。卡片「优惠 $15」；复制给客人「(incl. $20 delivery, $15 off)」
+  - 真实数据（12-13）：11-20 以来 306 单里 37 单用整单总价，几乎都是照单价少一个整数，其中 16 单有配送费 → 本来就是在打折
+- 测试 `tests/test_disc_bal_copy.py` 90（编的数据，旧/新结构；旧代码第一项就不过）；test_cust_bal 改了一项（预定上现在能勾）
 
 ## 已知问题
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超

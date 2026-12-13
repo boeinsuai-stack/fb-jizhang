@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v62"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v63"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
 <script>/* 窗口没到屏幕底（iOS 26 主屏幕 App）就不再垫底部安全区，见 :root 那段说明 */(function(){function f(){var d=document.documentElement,sa=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),full=Math.max(screen.width,screen.height),port=innerHeight>=innerWidth;d.classList.toggle("ios-app",navigator.standalone===true);d.classList.toggle("vp-short",!!(sa&&port&&innerHeight<full-8));}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);addEventListener("load",function(){f();setTimeout(f,600);});if(window.visualViewport)visualViewport.addEventListener("resize",f);})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -332,6 +332,7 @@ label.chip:has(input:checked) { background: var(--accent-soft); color: var(--acc
 .fixed-line { display: grid; grid-template-columns: minmax(0, 1fr) 48px 96px; gap: 6px; align-items: center; font-size: .9rem; }
 .total { margin: 0; text-align: right; color: var(--muted); }
 .total b { font-family: var(--font-display); font-size: 1.5rem; color: var(--fg); margin-left: 6px; font-variant-numeric: tabular-nums; }
+.total b .tot-sub { display: block; font-family: var(--font-body); font-size: .8rem; font-weight: 500; color: var(--muted); margin-top: 2px; }
 .hint { margin: 0; font-size: .82rem; color: var(--muted); }
 .err { margin: 0; padding: 8px 12px; border-radius: 8px; background: var(--bad-soft); color: var(--bad); font-size: .88rem; }
 .sheet-actions { display: flex; justify-content: flex-end; gap: 8px; }
@@ -533,6 +534,9 @@ body.has-cart .toast { bottom: calc(136px + var(--sab)); }
 .sb-col + .sb-col { border-left: 1px solid var(--line); }
 .sb-col h3 { margin: 0 0 4px; font-size: .8rem; letter-spacing: .04em; display: flex; justify-content: space-between; gap: 6px; color: var(--muted); font-weight: 700; }
 .sb-col h3 b { color: var(--fg); font-variant-numeric: tabular-nums; }
+.sb-col h3 .sb-hr { display: flex; align-items: center; gap: 6px; }
+.sb-cp { all: unset; cursor: pointer; font-size: .72rem; font-weight: 600; letter-spacing: 0; color: var(--accent); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; line-height: 1.5; }
+.sb-cp:active { background: var(--hover); }
 .sb-col ul { list-style: none; margin: 0; padding: 0; }
 .sb-col li { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; padding: 4px 0; font-size: .86rem; border-bottom: 1px dashed var(--line); }
 .sb-col li:last-child { border-bottom: 0; }
@@ -1303,7 +1307,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   const settlePay = (s) => { if (s.payment !== MIX) return s.payment || ""; const t = Math.abs(numOrNull(s.paid) ?? numOrNull(s.amount) ?? 0), c = Number(s.pay_cash) || 0; return "现金 " + money(c) + " + " + (s.pay_other || "PayID") + " " + money(r2(t - c)); };
   const payText = (o) => { if (o.payment !== MIX) return o.payment || ""; const t = orderTotal(o), c = Number(o.pay_cash) || 0; return "现金 " + c + " + " + (o.pay_other || "PayID") + " " + (t == null ? "?" : r2(t - c)); };
   /* live total of an open form, or null while prices are missing */
-  const formTotalNum = (ls, fee) => { if (lumpOn()) { const v = numOrNull($("f-lump").value); return v == null ? null : r2(v + fee); } if (!ls.length || ls.some((l) => l.price == null)) return null; return r2(ls.reduce((a, l) => a + l.qty * l.price, 0) + fee); };
+  const formTotalNum = (ls, fee) => { if (lumpOn()) { const v = numOrNull($("f-lump").value); return v == null ? null : r2(v + fee); } if (!ls.length || ls.some((l) => l.price == null)) return null; return r2(ls.reduce((a, l) => a + l.qty * l.price, 0) + fee - discVal()); };
   const EXP = ["进货成本", "包装材料", "配送/油费", "推广", "其他"];
   /* 其他成本（2026-11-21 Bowen：配送的邮费、Facebook 广告费这些要算进去，单独一个账本）：进货成本以外的支出，净赚照旧扣掉 */
   const COST_CATS = ["邮费", "广告费", "油费", "包装", "其他"];
@@ -1776,8 +1780,26 @@ details.restock > summary::-webkit-details-marker { display: none; }
   const lumpHtml = (on, val) =>
     '<label class="check"><input type="checkbox" id="f-lumpon"' + (on ? " checked" : "") + '><span>按整单总价算（比如一整盒），不用填单价</span></label>' + lumpWrapHtml(on, val);
   const lumpOn = () => !!($("f-lumpon") && $("f-lumpon").checked);
+  /* 优惠（v63，2026-12-13 Bowen：整单总价不含配送费，每次要先算总价再减配送费 → 跟「按整单总价」并排一个「优惠」：照单价算，减掉优惠，配送费照收）。
+     存法跟整单总价一样：lump_total = 货款 − 优惠、单价按比例摊开（收入、净赚、对账怎么算都不变）；另外记 disc（优惠多少）和 disc_list（填的单价），编辑时还原。
+     真实数据（12-13）：11-20 以来 306 单里 37 单用了整单总价，几乎都是「照单价少一个整数」，其中 16 单有配送费 */
+  const discWrapHtml = (on, val) => '<div class="field" id="f-discwrap"' + (on ? "" : " hidden") + '><label for="f-disc">优惠 $（照单价算，减掉这么多；配送费照收）</label><input id="f-disc" type="number" min="0" step="0.01" inputmode="decimal" value="' + (val == null ? "" : esc(val)) + '"></div>';
+  const discOn = () => !lumpOn() && !!($("f-discon") && $("f-discon").checked);
+  const discVal = () => (discOn() ? numOrNull($("f-disc").value) || 0 : 0);
+  function readDisc(lines) { // lines：合并好的 [{qty, unit_price}] → { lump, disc, list }
+    const d = numOrNull($("f-disc").value);
+    if (d == null) throw userError("选了优惠，填一下优惠多少钱。");
+    if (d < 0) throw userError("优惠不能是负数。");
+    if (lines.some((l) => l.unit_price == null)) throw userError("用优惠要先填好每种的单价。");
+    const goods = r2(lines.reduce((a, l) => a + l.qty * l.unit_price, 0));
+    if (d > goods) throw userError("优惠比货款 " + money(goods) + " 还多。");
+    return { lump: r2(goods - d), disc: d, list: lines.map((l) => l.unit_price) };
+  }
+  /* 别的表单（改已卖出的单、结算要填价）只有整单总价：总价没改就留着优惠的记录，改了就去掉 */
+  const discKeep = (o, lump) => (o.disc == null || (lump != null && r2(lump) === r2(Number(o.lump_total))) ? {} : { disc: null, disc_list: null });
   function lumpSync() {
     const on = lumpOn(); if ($("f-lumpwrap")) $("f-lumpwrap").hidden = !on;
+    if ($("f-discwrap")) $("f-discwrap").hidden = !discOn();
     document.querySelectorAll('#sheet-form [id^="f-price-"]').forEach((x) => { x.disabled = on; });
   }
   /* reference per-stick prices for a whole-order price; lump_total stays the real amount */
@@ -1790,7 +1812,14 @@ details.restock > summary::-webkit-details-marker { display: none; }
     if (!lines.length) return "–";
     if (lumpOn()) { const lump = numOrNull($("f-lump").value); return lump == null ? "填一下总价" : money(lump + fee) + (fee ? "（含配送费 " + money(fee) + "）" : ""); }
     if (lines.some((l) => l.price == null)) return "单价未填全";
-    return money(lines.reduce((a, l) => a + l.qty * l.price, 0) + fee) + (fee ? "（含配送费 " + money(fee) + "）" : "");
+    const goods = r2(lines.reduce((a, l) => a + l.qty * l.price, 0)), d = discVal();
+    if (d) return money(goods - d + fee) + "（货 " + money(goods) + " − 优惠 " + money(d) + (fee ? " + 配送费 " + money(fee) : "") + "）";
+    return money(goods + fee) + (fee ? "（含配送费 " + money(fee) + "）" : "");
+  }
+  /* 合计：大字只写钱，括号里怎么算的（含配送费 / 货 − 优惠 + 配送费）换一行小字（v63：优惠那行太长，大字折成两行很难看） */
+  function paintTotal(t) {
+    const el = $("f-total"); if (!el) return;
+    const m = /^([^（]+)（(.*)）$/.exec(t || ""); el.innerHTML = m ? esc(m[1]) + '<small class="tot-sub">' + esc(m[2]) + "</small>" : esc(t || "");
   }
   function readLump() {
     if (!lumpOn()) return null;
@@ -1891,6 +1920,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
      多给的可以标「送我的，不用还」（gift: true，2026-11-18 Bowen：有的客人多给就是送我的）：只记在那一单上，不算你欠他、不提醒。
      一个客人欠多少 = 他所有已付款的单的 bal（送你的不算）加起来（按名字，不分大小写；预定上记的少给/多给等结算了才算）。钱的数字（收入、净赚）照订单合计算，不受影响 ---------- */
   const balOf = (o) => (Array.isArray(o && o.bal) ? o.bal : []);
+  const balBack = (o) => r2(balOf(o).filter((e) => e.kind === "back").reduce((a, e) => a + (Number(e.amt) || 0), 0)); // 这单收回 / 抵掉上次的（< 0 = 多收，> 0 = 少收）
   function custBal(name, exceptId) {
     const k = normName(name); if (!k) return { amt: 0, why: [] };
     const os = S.orders.filter((o) => o.id !== exceptId && !isReserved(o) && normName(o.customer) === k && balOf(o).length).sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.at || "").localeCompare(b.at || ""));
@@ -1926,9 +1956,12 @@ details.restock > summary::-webkit-details-marker { display: none; }
       box.hidden = !cur.amt;
       if (cur.amt) {
         const owe = cur.amt > 0, a = money(Math.abs(cur.amt)), was = $("f-baltake") ? $("f-baltake").checked : !!had;
+        /* 这个客人别的预定已经说好这单处理了（v63）：不再勾一次，免得两单都抵 */
+        const k = normName(nm0), other = S.orders.find((x) => x.id !== id && isReserved(x) && normName(x.customer) === k && balOf(x).some((e) => e.kind === "back"));
         box.className = "bal-old" + (owe ? "" : " due");
         box.innerHTML = "<p><b>" + esc(nm0) + (owe ? " 上次少给你 " : " 上次多给了你 ") + a + "</b><br><small>" + esc(balWhy(cur)) + "</small></p>" +
-          (take() ? '<label class="check"><input type="checkbox" id="f-baltake"' + (was ? " checked" : "") + "><span>" + (owe ? "这单一起收回来（多收 " + a + "）" : "这单少收 " + a + " 抵掉") + "</span></label>" : "<p><small>预定还没付钱：结算的时候会再提醒你。</small></p>");
+          (other ? "<p><small>已经说好在 " + esc(meetTxt(other) || fmtD(other.date) + " 记") + " 那单预定里" + (owe ? "收回来" : "抵掉") + "。</small></p>" :
+           take() ? '<label class="check"><input type="checkbox" id="f-baltake"' + (was ? " checked" : "") + "><span>" + (owe ? "这单一起收回来（多收 " + a + "）" : "这单少收 " + a + " 抵掉") + "</span></label>" : "<p><small>预定还没付钱：结算的时候会再提醒你。</small></p>");
       }
       tot();
     };
@@ -1944,7 +1977,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       el.hidden = (!back && !d) || total == null; if (el.hidden) return;
       const got = r2(total - d + back);
       el.className = got >= total ? (back > 0 ? "" : "due") : "";
-      el.textContent = "这次实际收 " + money(got) + "（合计 " + money(total) +
+      el.textContent = ($("f-resv") && $("f-resv").checked && !d ? "到时候收 " : "这次实际收 ") + money(got) + "（合计 " + money(total) + // 预定上只是说好收回 / 抵掉 → 到时候收；记了这单少给多给（交货时）照旧「这次实际收」
         (d ? (d > 0 ? " − 这单少给的 " : " + 这单多给的 ") + money(Math.abs(d)) : "") +
         (back ? (back > 0 ? " + 上次少给的 " : " − 上次多给的 ") + money(Math.abs(back)) : "") + "）";
     };
@@ -1973,7 +2006,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
           const gift = !$("f-track").checked; // 没点「下次核对」= 只记在这单上，不提醒、不算谁欠谁
           out.push(Object.assign({ amt: r2(Number(dk) * da), why: dw || null, kind: "diff", date }, gift ? { gift: true } : {}));
         }
-        if (isPaid && cur.amt && $("f-baltake") && $("f-baltake").checked) out.push({ amt: r2(-cur.amt), why: (cur.amt > 0 ? "收回上次少给的" : "抵掉上次多给的") + (cur.why.length ? "：" + cur.why.map((x) => x.why).filter(Boolean).join("、") : ""), kind: "back", date });
+        /* v63：预定上勾了「这单收回 / 抵掉」也存在预定上（custBal 不算预定，结算时 wireBal 按那时候的数重算一次） */
+        if (cur.amt && $("f-baltake") && $("f-baltake").checked) out.push({ amt: r2(-cur.amt), why: (cur.amt > 0 ? "收回上次少给的" : "抵掉上次多给的") + (cur.why.length ? "：" + cur.why.map((x) => x.why).filter(Boolean).join("、") : ""), kind: "back", date });
         for (const e of balOf(o)) if (e.kind === "waive") out.push(e);
         return out.length ? out : null;
       },
@@ -1990,7 +2024,10 @@ details.restock > summary::-webkit-details-marker { display: none; }
   function saleForm(pre, reserve, onDone, custPre, edit) {
     const D = derive();
     /* edit = 一个还没结算的预定：用下单同一张表，口味、数量、行都能改（预定还没出库，改了不影响库存） */
-    if (edit) { pre = (edit.lines || []).map((l) => ({ sku: l.sku, qty: Number(l.qty) || 1, price: l.unit_price })); reserve = true; custPre = edit; }
+    const eDisc = edit && edit.disc != null && edit.lump_total != null, eLump = !!edit && edit.lump_total != null && !eDisc;
+    if (edit) { /* 用了优惠的：单价还原成当时填的（disc_list；对不上就按比例放大回去） */
+      const dl = eDisc && Array.isArray(edit.disc_list) && edit.disc_list.length === (edit.lines || []).length ? edit.disc_list : null, k0 = eDisc && Number(edit.lump_total) > 0 ? (Number(edit.lump_total) + Number(edit.disc)) / Number(edit.lump_total) : 1;
+      pre = (edit.lines || []).map((l, k) => ({ sku: l.sku, qty: Number(l.qty) || 1, price: dl ? dl[k] : eDisc && l.unit_price != null ? r2(Number(l.unit_price) * k0) : l.unit_price })); reserve = true; custPre = edit; }
     const preset = Array.isArray(pre) ? pre : pre ? [{ sku: pre, qty: 1 }] : [];
     const avail = S.items.filter((i) => !isGeneric(i)).sort((a, b) => ((a.status === "停售") - (b.status === "停售")) || bySku(a, b));
     if (!avail.length) { toast("还没有在售的香型，先「新增香型」。"); return; }
@@ -2001,8 +2038,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
       '<div class="lines-head"><span>香型</span><span>数量</span><span>单价 $</span><span></span></div>' +
       '<div id="f-lines"></div>' +
       /* 「按整单总价」做成加一行旁边的小开关（以前单独一整行） */
-      '<div class="addrow"><button type="button" class="btn ghost small" id="f-addline">+ 再加一种香型</button><label class="chip lumpchip"><input type="checkbox" id="f-lumpon"' + (edit && edit.lump_total != null ? " checked" : "") + '> 按整单总价</label></div>' +
-      lumpWrapHtml(!!edit && edit.lump_total != null, edit ? edit.lump_total : null) +
+      '<div class="addrow"><button type="button" class="btn ghost small" id="f-addline">+ 再加一种香型</button><label class="chip lumpchip"><input type="checkbox" id="f-lumpon"' + (eLump ? " checked" : "") + '> 按整单总价</label>' +
+        '<label class="chip lumpchip"><input type="checkbox" id="f-discon"' + (eDisc ? " checked" : "") + "> 优惠</label></div>" +
+      lumpWrapHtml(eLump, eLump ? edit.lump_total : null) + discWrapHtml(eDisc, eDisc ? edit.disc : null) +
       /* 付款方式：一排小标签，点一下（以前是下拉框，iPhone 上要 点开 → 滚轮 → 完成）；再点一下已选的 = 取消。预定时收起来（结算时才选），已经付了点一下再出来 */
       '<button type="button" class="linkbtn" id="f-payshow" hidden>付款方式（结算时再选；已经付了点这里）</button>' +
       '<div class="field" id="f-payf"><span class="lbl">付款方式</span><div class="chips" id="f-paychips" role="radiogroup" aria-label="付款方式">' + PAY.concat([MIX]).map((x) => '<label class="chip"><input type="radio" name="f-payr" value="' + esc(x) + '"' + (edit && edit.payment === x ? " checked" : "") + "> " + esc(x) + "</label>").join("") + "</div></div>" +
@@ -2039,7 +2077,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
         const k = row.dataset.line, sku = $("f-sku-" + k).value; if (!sku) return;
         ls.push({ qty: Number($("f-qty-" + k).value) || 0, price: numOrNull($("f-price-" + k).value) });
       });
-      $("f-total").textContent = totalText(ls, Number($("f-fee").value) || 0);
+      paintTotal(totalText(ls, Number($("f-fee").value) || 0));
       mixSync(formTotalNum(ls, Number($("f-fee").value) || 0));
       if (bal) bal.setTotal(formTotalNum(ls, Number($("f-fee").value) || 0));
       const want = {};
@@ -2069,26 +2107,27 @@ details.restock > summary::-webkit-details-marker { display: none; }
       }
       const lines = Object.values(merged);
       if (!lines.length) throw userError("至少选一种香型（在搜索结果里点一下）。");
-      if (lump != null) spreadLump(lines, lump).forEach((u, k) => { lines[k].unit_price = u; });
+      const dsc = discOn() ? readDisc(lines) : null, L = dsc ? dsc.lump : lump, DS = dsc ? { disc: dsc.disc, disc_list: dsc.list } : edit && edit.disc != null ? { disc: null, disc_list: null } : {};
+      if (L != null) spreadLump(lines, L).forEach((u, k) => { lines[k].unit_price = u; });
       const fee = numOrNull($("f-fee").value);
-      if (edit) return saveResvEdit(lines, lump, fee, date);
+      if (edit) return saveResvEdit(lines, L, fee, date, DS);
       const oid = rid("o"), at = new Date().toISOString(), resv = $("f-resv").checked, B = bal.read(!resv);
       const pk = $("f-pfrom-wrap").hidden ? { pick_from: null, pick_split: null } : splitter.read(), pfrom = pk.pick_from;
-      const P = readPay(!resv, orderTotal({ lines, lump_total: lump, delivery_fee: fee == null ? 0 : fee }));
+      const P = readPay(!resv, orderTotal({ lines, lump_total: L, delivery_fee: fee == null ? 0 : fee }));
       await db.collection("orders").doc(oid).set(Object.assign({ status: resv ? "reserved" : "paid", date, at, lines, delivery_fee: fee == null ? 0 : fee, note: $("f-note").value.trim() }, resv ? dropNulls(readMeet()) : {}, { payment: P.payment }, dropNulls({ pay_cash: P.pay_cash, pay_other: P.pay_other }), dropNulls(readCust(null)),
-        lump != null ? { lump_total: lump } : {}, pfrom ? { pick_from: pfrom } : {}, pk.pick_split ? { pick_split: pk.pick_split } : {}, B ? { bal: B } : {}));
+        L != null ? { lump_total: L } : {}, DS, pfrom ? { pick_from: pfrom } : {}, pk.pick_split ? { pick_split: pk.pick_split } : {}, B ? { bal: B } : {}));
       if (resv) { await afterMeet($("f-cust").value.trim(), readMeet()); const vt = await vipCommit(); if (onDone) onDone(); return "已记预定 " + lines.reduce((a, l) => a + l.qty, 0) + " 根" + vt + "，在「客户」页结算。"; }
       const msg = "已记一笔卖出" + await commitSale(oid, lines, date, at, pfrom, pk.pick_split), vt = await vipCommit();
       if (onDone) onDone();
       if (vt) return msg.replace(/。?$/, vt + "。");
       return msg;
     }
-    async function saveResvEdit(lines, lump, fee, date) {
+    async function saveResvEdit(lines, lump, fee, date, DS) {
       const id = edit.id;
       const pk = $("f-pfrom-wrap").hidden ? { pick_from: edit.pick_from || null, pick_split: null } : splitter.read();
       const P = readPay(false, orderTotal({ lines, lump_total: lump, delivery_fee: fee == null ? 0 : fee }));
       const MT = readMeet();
-      await db.doc("orders/" + id).update(Object.assign({ date, lines, lump_total: lump, delivery_fee: fee == null ? 0 : fee, note: $("f-note").value.trim() }, MT, P, readCust(edit), { pick_from: pk.pick_from || null, pick_split: pk.pick_split || null }, { bal: bal.read(false) }));
+      await db.doc("orders/" + id).update(Object.assign({ date, lines, lump_total: lump, delivery_fee: fee == null ? 0 : fee, note: $("f-note").value.trim() }, DS, MT, P, readCust(edit), { pick_from: pk.pick_from || null, pick_split: pk.pick_split || null }, { bal: bal.read(false) }));
       await afterMeet($("f-cust").value.trim(), MT);
       /* 已经从合伙人那拿到的货：这个口味换掉了或数量减少了，就留作库存（跟取消预定一样） */
       const want = {}, got = {};
@@ -2109,9 +2148,12 @@ details.restock > summary::-webkit-details-marker { display: none; }
     let bal = null;
     openSheet(edit ? "编辑预定" : reserve ? "记一笔预定" : "记一笔卖出", html, submit, () => {
       splitter.bind();
-      bal = wireBal(edit, () => $("f-cust").value, () => !$("f-resv").checked); // 预定还没付钱：只提醒，不能当场收回
+      bal = wireBal(edit, () => $("f-cust").value, () => true); // v63：预定也能说好这单收回 / 抵掉（2026-12-13 Bowen：记预定时就要处理，不要等结算）
       if (preset.length) preset.forEach((x) => { addLine(x.sku, x.qty); if (x.price != null) $("f-price-" + (n - 1)).value = x.price; }); else addLine("");
       $("f-addline").addEventListener("click", () => { addLine(""); recalc(); });
+      /* 整单总价、优惠只能选一个 */
+      $("f-lumpon").addEventListener("change", () => { if ($("f-lumpon").checked) $("f-discon").checked = false; });
+      $("f-discon").addEventListener("change", () => { if ($("f-discon").checked) $("f-lumpon").checked = false; });
       $("f-lines").addEventListener("click", (e) => {
         const k = e.target.dataset && e.target.dataset.rm; if (k == null) return;
         if ($("f-lines").children.length > 1) { e.target.closest(".line").remove(); recalc(); }
@@ -2122,8 +2164,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
       /* 预定：客户、交货挪到口味下面（预定最要紧的是谁、什么时候、在哪）；付款方式收起来。记卖出照旧 */
       let payShown = false;
       const layout = () => {
-        const r = $("f-resv").checked, cf = $("f-cust").closest(".field"), parts = [cf, $("f-cust-hint"), $("f-meet")];
-        const anchor = r ? $("f-lumpwrap") : $("f-mixwrap"); let at = anchor; for (const el of parts) { at.after(el); at = el; }
+        const r = $("f-resv").checked, cf = $("f-cust").closest(".field"), parts = [cf, $("f-cust-hint"), $("f-balold"), $("f-meet")]; // 上次少给 / 多给紧跟在名字下面（v63）
+        const anchor = r ? $("f-discwrap") : $("f-mixwrap"); let at = anchor; for (const el of parts) { at.after(el); at = el; } // 预定：放在整单总价 / 优惠的框后面
         const chosen = !!document.querySelector('input[name="f-payr"]:checked');
         $("f-payf").hidden = r && !chosen && !payShown; $("f-payshow").hidden = !$("f-payf").hidden;
       };
@@ -2168,7 +2210,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const fee = numOrNull($("f-fee").value);
       const date = $("f-date").value || o.date;
       const P = readPay(!isReserved(o), orderTotal({ lines: newLines, lump_total: lump, delivery_fee: fee == null ? 0 : fee }));
-      await db.doc("orders/" + id).update(Object.assign({ date, lines: newLines, lump_total: lump, delivery_fee: fee == null ? 0 : fee, note: $("f-note").value.trim() }, P, readCust(o), pk ? { pick_from: pk.pick_from || null, pick_split: pk.pick_split || null } : {}, { bal: bal.read(!isReserved(o)) }));
+      await db.doc("orders/" + id).update(Object.assign({ date, lines: newLines, lump_total: lump, delivery_fee: fee == null ? 0 : fee, note: $("f-note").value.trim() }, discKeep(o, lump), P, readCust(o), pk ? { pick_from: pk.pick_from || null, pick_split: pk.pick_split || null } : {}, { bal: bal.read(!isReserved(o)) }));
       if (date !== o.date) {
         await Promise.all(S.moves.filter((m) => m.order_id === id).map((m) => db.doc("movements/" + m.id).update({ date })));
         const px = S.expenses.find((x) => x.batch_id === id + "-pick");
@@ -2177,7 +2219,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       return "订单已更新" + await vipCommit() + (date !== o.date ? "，出入库和拿货支出的日期也一起改了。" : "。");
     }, () => {
       bal = wireBal(o, () => $("f-cust").value, () => !isReserved(o));
-      const upd = () => { lumpSync(); const fee = Number($("f-fee").value) || 0; $("f-total").textContent = lines.length ? totalText(readLines(), fee) : money(fee); mixSync(lines.length ? formTotalNum(readLines(), fee) : fee); bal.setTotal(lines.length ? formTotalNum(readLines(), fee) : fee); };
+      const upd = () => { lumpSync(); const fee = Number($("f-fee").value) || 0; paintTotal(lines.length ? totalText(readLines(), fee) : money(fee)); mixSync(lines.length ? formTotalNum(readLines(), fee) : fee); bal.setTotal(lines.length ? formTotalNum(readLines(), fee) : fee); };
       wireCust(id);
       sheetOn("click", (e) => { const b = e.target.closest("[data-unpick]"); if (!b) return; e.preventDefault();
         arm(b, "再点一下：改成用自己的货", async () => { try { toast(await unpick(o, b.dataset.unpick)); const w = $("f-opk"), o2 = S.orders.find((x) => x.id === id); if (w && o2) w.innerHTML = opkHtml(o2); } catch (er) { toast(er.userMsg || errText(er)); } }); });
@@ -2654,7 +2696,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const byNm = (a, b) => nm(a.sku).localeCompare(nm(b.sku)), on = ON.filter((i) => seriesOf(i) === sr).sort(byNm), zero = OFF.filter((i) => seriesOf(i) === sr).sort(byNm), its = on.concat(zero);
       const n = on.reduce((a, i) => a + av(i), 0); tot[sr] = n; all += n;
       if (!its.length && !SERIES.includes(sr)) return "";
-      return '<div class="sb-col"><h3><span>' + esc(sr) + "</span><b>" + n + " 根</b></h3>" + (its.length ? "<ul>" + its.map((i) => { const z = !on.includes(i), q = z ? 0 : av(i), r = RV[i.sku] || 0;
+      return '<div class="sb-col"><h3><span>' + esc(sr) + '</span><span class="sb-hr"><b>' + n + " 根</b>" + (n > 0 ? '<button type="button" class="sb-cp" data-sbcp="' + esc(sr) + '" aria-label="复制 ' + esc(sr) + ' 的库存">复制</button>' : "") + "</span></h3>" + (its.length ? "<ul>" + its.map((i) => { const z = !on.includes(i), q = z ? 0 : av(i), r = RV[i.sku] || 0;
         return "<li" + (z ? ' class="zero"' : q <= 1 ? ' class="low"' : "") + ' data-sbe="' + esc(i.sku) + '"><span title="' + esc(nm(i.sku)) + '">' + esc(nm(i.sku)) + "</span><b>" + q + (r ? "<i>订" + r + "</i>" : "") + "</b></li>"; }).join("") + "</ul>" : '<p class="sb-empty">没货</p>') + "</div>";
     }).join("");
     $("sb-total").textContent = S.loaded ? all : "–";
@@ -2665,7 +2707,25 @@ details.restock > summary::-webkit-details-marker { display: none; }
   const sbSet = (open) => { $("sb-toggle").setAttribute("aria-expanded", String(open)); $("sb-cols").hidden = !open; $("sb-chev").textContent = open ? "收起" : "展开"; };
   try { if (localStorage.getItem("mk-sb") === "0") sbSet(false); } catch (_) {}
   /* 点口味 = 编辑这个口味（2026-12-02 Bowen：不知道在哪改括号说明——以前要到「管理香型」里点开才有「编辑」） */
-  $("sb-cols").addEventListener("click", (e) => { const li = e.target.closest("[data-sbe]"); if (li && itemBy(li.dataset.sbe)) itemForm(li.dataset.sbe); });
+  $("sb-cols").addEventListener("click", (e) => {
+    const cp = e.target.closest("[data-sbcp]"); if (cp) { copyStockList(cp.dataset.sbcp); return; }
+    const li = e.target.closest("[data-sbe]"); if (li && itemBy(li.dataset.sbe)) itemForm(li.dataset.sbe);
+  });
+  /* 一个系列的库存清单（2026-12-13 Bowen：每个系列右边一个小复制，像 list 一样列出来，不要中文：系列名 + 口数，下面每个口味几根）。
+     数字跟上面一样 = 扣掉预定还能卖的，0 根的不列；系列名用复制口味里的叫法（One → IGET ONE），去掉中文 */
+  const noCJK = (s) => String(s || "").replace(/[\u2e80-\u2fdf\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef【】（）]/g, " ").replace(/\(\s*\)/g, "").replace(/\s+/g, " ").trim();
+  function stockListText(sr) {
+    const D = derive(), RV = reservedQty();
+    const its = S.items.filter((i) => !isGeneric(i) && seriesOf(i) === sr && (D.st[i.sku] || 0) > 0).map((i) => ({ i, q: (D.st[i.sku] || 0) - (RV[i.sku] || 0) })).filter((x) => x.q > 0)
+      .sort((a, b) => nm(a.i.sku).localeCompare(nm(b.i.sku)));
+    const head = [noCJK(copySer(sr)) || noCJK(sr) || sr, noCJK(puffsOf(sr))].filter(Boolean).join(" "), tot = its.reduce((a, x) => a + x.q, 0);
+    return { text: head + "\n" + its.map((x) => (noCJK(enOf(x.i)) || x.i.sku) + " ×" + x.q).join("\n") + "\nTotal: " + tot, n: its.length, tot };
+  }
+  async function copyStockList(sr) {
+    const r = stockListText(sr);
+    try { await navigator.clipboard.writeText(r.text); toast("已复制 " + sr + " 的库存：" + r.n + " 个口味、" + r.tot + " 根。"); }
+    catch (_) { openSheet("复制 " + sr + " 的库存", '<div class="field"><label for="c-text">长按全选后复制</label><textarea id="c-text" rows="12">' + esc(r.text) + "</textarea></div>", async () => "", () => { $("sheet-save").textContent = "关闭"; $("c-text").select(); }); }
+  }
   $("sb-toggle").addEventListener("click", () => { const open = $("sb-toggle").getAttribute("aria-expanded") !== "true"; sbSet(open); try { localStorage.setItem("mk-sb", open ? "1" : "0"); } catch (_) {} });
 
   /* ---------- 补货（2026-11-22 Bowen 重做）：一次补一个系列 N 盒（一盒 10 根、一盒一个口味），口味看供货商当时有什么。
@@ -3651,7 +3711,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   });
   $("resv").addEventListener("click", (e) => {
     const t = e.target.closest("button"); if (!t) return;
-    if (t.dataset.settle) { const o = S.orders.find((x) => x.id === t.dataset.settle); if (!resvReady(o)) settleForm(t.dataset.settle); else if (!o.payment || (o.customer && custBal(o.customer, o.id).amt) || balOf(o).some((e) => e.kind === "diff")) payPickSettle(t.dataset.settle); else arm(t, "再点一次确认", () => quickSettle(t.dataset.settle)); }
+    if (t.dataset.settle) { const o = S.orders.find((x) => x.id === t.dataset.settle); if (!resvReady(o)) settleForm(t.dataset.settle); else if (!o.payment || (o.customer && custBal(o.customer, o.id).amt) || balOf(o).some((e) => e.kind === "back") || balOf(o).some((e) => e.kind === "diff")) payPickSettle(t.dataset.settle); else arm(t, "再点一次确认", () => quickSettle(t.dataset.settle)); }
     else if (t.dataset.editOrder) orderEditForm(t.dataset.editOrder);
     else if (t.dataset.voidOrder) arm(t, "确认取消？", () => voidOrder(t.dataset.voidOrder));
     else if (t.dataset.copyPlace) copyPlace(t.dataset.copyPlace);
@@ -4219,7 +4279,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   async function quickSettle(id) {
     const o = S.orders.find((x) => x.id === id); if (!o) return;
     if (!resvReady(o)) { settleForm(id); return; }
-    if ((o.customer && custBal(o.customer, o.id).amt) || balOf(o).some((e) => e.kind === "diff")) { payPickSettle(id); return; } // 这个客人上次少给/多给了、或这单记了少给多给：先弹出写明实际收多少，不直接结
+    if ((o.customer && custBal(o.customer, o.id).amt) || balOf(o).some((e) => e.kind === "diff" || e.kind === "back")) { payPickSettle(id); return; } // 这个客人上次少给/多给了、或这单记了少给多给：先弹出写明实际收多少，不直接结
     try { toast(await settleNow(o, o.payment)); } catch (e) { toast(e.userMsg || errText(e)); }
   }
   function payPickSettle(id) {
@@ -4261,13 +4321,13 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const newLines = lines.map((l, k) => ({ sku: l.sku, name: l.name, qty: l.qty, unit_price: prices[k] }));
       const date = $("f-date").value || today(), at = new Date().toISOString(), fee = numOrNull($("f-fee").value);
       const P = readPay(true, orderTotal({ lines: newLines, lump_total: lump, delivery_fee: fee == null ? 0 : fee })), B = bal.read(true), sh = resvShort(o, newLines);
-      await db.doc("orders/" + id).update(Object.assign({ status: "paid", date, at, lines: newLines, lump_total: lump, delivery_fee: fee == null ? 0 : fee }, P, { bal: B }, !String(o.customer || "").trim() && custNow() ? { customer: custNow() } : {}));
+      await db.doc("orders/" + id).update(Object.assign({ status: "paid", date, at, lines: newLines, lump_total: lump, delivery_fee: fee == null ? 0 : fee }, discKeep(o, lump), P, { bal: B }, !String(o.customer || "").trim() && custNow() ? { customer: custNow() } : {}));
       const msg = await commitSale(id, newLines, date, at, undefined, undefined, sh);
       return "已结算，算作卖出" + msg;
     }, () => {
       bal = wireBal(o, custNow, () => true);
       const tot = () => { const ps = read(); return formTotalNum(lines.map((l, k) => ({ qty: Number(l.qty) || 0, price: ps[k] })), Number($("f-fee").value) || 0); };
-      const upd = () => { lumpSync(); const ps = read(), ls = lines.map((l, k) => ({ qty: Number(l.qty) || 0, price: ps[k] })), fee = Number($("f-fee").value) || 0; $("f-total").textContent = totalText(ls, fee); mixSync(formTotalNum(ls, fee)); bal.setTotal(formTotalNum(ls, fee)); };
+      const upd = () => { lumpSync(); const ps = read(), ls = lines.map((l, k) => ({ qty: Number(l.qty) || 0, price: ps[k] })), fee = Number($("f-fee").value) || 0; paintTotal(totalText(ls, fee)); mixSync(formTotalNum(ls, fee)); bal.setTotal(formTotalNum(ls, fee)); };
       sheetOn("input", upd); sheetOn("change", upd); upd(); wirePay(tot);
     });
   }
@@ -6110,7 +6170,12 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const tm = /^(\d{1,2}):(\d{2})$/.exec(o.meet_time || ""), h = tm ? Number(tm[1]) : 0;
       when = DW[d.getDay()] + " " + d.getDate() + " " + MN[d.getMonth()] + (tm ? ", " + (h % 12 || 12) + (tm[2] === "00" ? "" : ":" + tm[2]) + (h < 12 ? "am" : "pm") : "");
     }
-    return { 名字: name, 口味: body || "Delivery only", 总价: t != null ? money(t) + (fee && (o.lines || []).length ? " (incl. " + money(fee) + " delivery)" : "") : "", 已付: o.payment ? "Paid" : "", 时间: when,
+    /* v63：优惠写「$10 off」；预定上说好这单收回 / 抵掉上次的，总价写到时候收的数 */
+    const bk = balBack(o), tn = [];
+    if (fee && (o.lines || []).length) tn.push("incl. " + money(fee) + " delivery");
+    if (o.disc) tn.push(money(o.disc) + " off");
+    if (bk) tn.push(bk > 0 ? money(bk) + " credit from last time" : "incl. " + money(-bk) + " owed from last time");
+    return { 名字: name, 口味: body || "Delivery only", 总价: t != null ? money(r2(t - bk)) + (tn.length ? " (" + tn.join(", ") + ")" : "") : "", 已付: o.payment ? "Paid" : "", 时间: when,
       配送: fee > 0 ? "Delivery" + (o.suburb ? " to " + o.suburb : "") : "", 地点: fee > 0 || !o.place ? "" : placeCopyText(o.place) };
   }
   function fillCust(tpl, v) {
@@ -6858,8 +6923,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
         '<span class="rv-who"><b>' + esc(who || "（没写客人名字）") + "</b>" + (() => { const h = handoffOf(o); return '<span class="tag-ho' + (h === "配送" ? " ho-d" : " ho-p") + '">' + h + "</span>"; })() +
           (pl ? '<span class="rv-place">' + esc(pl) + "</span>" : "") + "</span>" +
         '<span class="l-sub">' + esc(serTxt(serQty([o]))) + "</span>" + rvNote +
-        ((() => { const cb = o.customer ? custBal(o.customer, o.id) : { amt: 0 }; const d = balOf(o).find((e) => e.kind === "diff");
-          return (cb.amt ? '<span class="pill ' + (cb.amt > 0 ? "warn" : "ok") + '">' + (cb.amt > 0 ? "上次少给 " : "上次多给 ") + money(Math.abs(cb.amt)) + "</span>" : "") +
+        ((() => { const cb = o.customer ? custBal(o.customer, o.id) : { amt: 0 }; const d = balOf(o).find((e) => e.kind === "diff"), bk = balBack(o);
+          return (cb.amt ? '<span class="pill ' + (cb.amt > 0 ? "warn" : "ok") + '">' + (cb.amt > 0 ? "上次少给 " : "上次多给 ") + money(Math.abs(cb.amt)) + (bk && t != null ? (bk < 0 ? " · 这单收回" : " · 这单抵掉") + "，收 " + money(r2(t - bk)) : "") + "</span>" : "") +
+            (o.disc ? '<span class="pill">优惠 ' + money(o.disc) + "</span>" : "") +
             (d ? '<span class="pill ' + (d.amt > 0 ? "warn" : "ok") + '">' + (d.amt > 0 ? "这单少给 " : "这单多给 ") + money(Math.abs(d.amt)) + (d.gift ? "" : " · 下次核对") + (d.why ? "：" + esc(d.why) : "") + "</span>" : ""); })()) +
         (pk ? '<span class="pick-tag">要找' + Object.entries(RW[o.id] || {}).map(([w, n]) => esc(w) + "拿 " + n + " 根").join("、") + "</span>" : "") +
         (PKO[o.id] ? PKO[o.id].map((g) => '<span class="pick-tag done">已从' + esc(gWho(g)) + "拿货 · " + (g.sid ? "已结账" : "还没结账") + "</span>").join("") : "") + "</span>" +

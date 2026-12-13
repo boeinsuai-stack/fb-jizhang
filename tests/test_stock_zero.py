@@ -70,7 +70,7 @@ with sync_playwright() as p:
         check("有货的在上面（按名字）：Berry Bliss 1、Cola Ice 5", li[:2] == [["low", "Berry Bliss 1"], ["", "Cola Ice 5"]], li)
         check("没货的灰着排在下面写 0：Fresh Mint、Grape Ice（卖完了）、Red Energy（被预定 2 根也写 0 · 订2）", [x[0] for x in li[2:]] == ["zero"] * 3 and [x[1] for x in li[2:]] == ["Fresh Mint 0", "Grape Ice 0", "Red Energy 0订2"], li)
         check("停售的不列", not any("Old Flavour" in x[1] for x in li), li)
-        check("系列合计、能卖总数照旧只算有货的：Storm 6 根", col["h"] == "Storm 6 根" and pg.inner_text("#sb-total") == "6", (col["h"], pg.inner_text("#sb-total")))
+        check("系列合计、能卖总数照旧只算有货的：Storm 6 根", col["h"].replace(" 复制", "") == "Storm 6 根" and pg.inner_text("#sb-total") == "6", (col["h"], pg.inner_text("#sb-total")))
         check("没有报错", not errs, errs)
         ctx.close()
     br.close()

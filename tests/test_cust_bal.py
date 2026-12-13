@@ -117,7 +117,8 @@ with sync_playwright() as p:
         check("结算预定时记「客人多给了 $20」：Ben 欠 −20（你欠他）", order(pg, r1)["status"] == "paid" and bal(pg, "Ben") == -20, (order(pg, r1).get("bal"), bal(pg, "Ben")))
         r2 = sale(pg, "ben", resv=True, keep_open=True, fn=lambda pg: (pg.click('#f-payshow') if pg.is_visible('#f-payshow') else None, pg.click('#f-paychips label:has(input[value="现金"])'))); pg.wait_for_timeout(150)
         r = txt(pg, "#f-balold")
-        check("下一个预定：提醒「上次多给了你 $20」，不能当场抵（还没付钱）；新记的预定不放记少给多给", "上次多给了你 $20" in r and "结算的时候" in r and pg.locator("#f-baltake").count() == 0 and pg.is_hidden("#f-diff-open"), r)
+        # v63（2026-12-13 Bowen：记预定时就要能处理，不要等结算）：预定上也有「这单少收 $20 抵掉」，这里先不勾，结算时再勾
+        check("下一个预定：提醒「上次多给了你 $20」，预定上也能勾「这单少收抵掉」；新记的预定不放记少给多给", "上次多给了你 $20" in r and "结算的时候" not in r and pg.locator("#f-baltake").count() == 1 and pg.is_hidden("#f-diff-open"), r)
         save(pg); r2 = sorted(ids(pg) - {o["id"] for o in pg.evaluate("window.__GM.S.orders") if o.get("status") == "paid" or o["id"] == r1})[0]
         go(pg, "reserve")
         check("预定卡片上标「上次多给 $20」", "上次多给 $20" in pg.evaluate(f"""() => document.querySelector('[data-settle="{r2}"]').closest('details').innerText"""))
