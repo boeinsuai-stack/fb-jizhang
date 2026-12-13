@@ -6210,7 +6210,10 @@ details.restock > summary::-webkit-details-marker { display: none; }
   }
   /* 设置 →「复制给客人的格式」：改模板，点一下插入 {…}，下面用一单真的预定实时预览 */
   function custFmtForm() {
-    const rs = S.orders.filter(isReserved).sort((a, b) => ((b.lines || []).length - (a.lines || []).length) || String(b.at || "").localeCompare(String(a.at || "")));
+    /* 预览挑「填得最全」的一单（v63，2026-12-13 Bowen：复制给客人最后莫名多出客人名字）：真实模板最后一行是「📍 {地点}{名字}{名字}」（v61 以前按钮插错位置留下的），
+       以前预览挑口味最多的那单、那单没选地点 → 这一行整行不出来，预览里看不到，只有选了地点的单复制出来才多两个名字 */
+    const filled = (o) => { const v = orderCustVals(o); return ["总价", "已付", "时间", "配送", "地点"].filter((k) => v[k]).length; };
+    const rs = S.orders.filter(isReserved).map((o) => [o, filled(o)]).sort((a, b) => b[1] - a[1] || ((b[0].lines || []).length - (a[0].lines || []).length) || String(b[0].at || "").localeCompare(String(a[0].at || ""))).map((x) => x[0]);
     const o = rs[0] || { customer: "Sam Lee", lines: [], delivery_fee: 0, meet_date: today(), meet_time: "18:00" };
     const html = '<div class="field"><label for="ct-tpl">模板</label><textarea id="ct-tpl" class="cf-text" rows="8"></textarea></div>' +
       '<div class="field"><span class="lbl">点一下插入（插在光标那里）</span><div class="chips">' + CUST_K.map((k) => '<button type="button" class="chip" data-ins="{' + k + '}">{' + k + "}</button>").join("") + "</div>" +

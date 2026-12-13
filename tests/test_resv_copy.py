@@ -21,7 +21,9 @@ V1 = {"items": {"XF-01": IT("XF-01", "Bar Pro", "Grape Ice", "葡萄冰", 70), "
                 "XF-04": IT("XF-04", "Bar Pro", "Peach Ice", "蜜桃冰", 70)},
       "movements": {f"in-{k}": {"type": "in", "sku": k, "name": k, "qty": 20, "cost": 600, "date": D, "at": D + "T01:00:00Z", "note": "进货"} for k in ("XF-01", "XF-02", "XF-03", "XF-04")},
       "orders": {"o-1": resv("Sam Lee", [L("XF-03", "樱桃", 1, 90), L("XF-01", "葡萄冰", 2, 70), L("XF-02", "薄荷", 1, 60), L("XF-01", "葡萄冰", 1, 70)], meet_time="16:45", place="IGA"),
-                 "o-2": resv("", [L("XF-04", "蜜桃冰", 3, 70)], delivery_fee=10, suburb="Como", payment="PayID", meet_date=None)},
+                 "o-2": resv("", [L("XF-04", "蜜桃冰", 3, 70)], delivery_fee=10, suburb="Como", payment="PayID", meet_date=None),
+                 # 口味行最多、但没选地点 / 没付 / 不是配送的一单（v63：以前预览挑它，最后一行「📍 {地点}…」整行不出来，模板里多出来的东西看不到）
+                 "o-4": resv("Ann Wu", [L("XF-04", "蜜桃冰", 1, 70)] * 5, at=D + "T03:00:00Z")},
       "expenses": {}, "purchases": {}, "transfers": {}, "settlements": {}, "customers": {}, "followups": {}}
 META = {"places": {"list": [{"name": "IGA", "text": "45 George Street, Kensington WA\n\nJust park in the IGA Express car park."}], "at": D + "T00:00:00Z"},
         "copyfmt": {"head": "📦In Stock:", "foot": "📍Pickup in Kensington", "series": True, "price": True, "fruits": True, "cn": False, "alias": {"One": "IGET One"}, "order": ["Ali", "Bar Pro", "One"], "at": D + "T00:00:00Z"}}
@@ -97,6 +99,9 @@ with sync_playwright() as p:
         check("Bowen 的模板、配送没填地址：没有「📍 名字名字」那行", "📍" not in t5 and "Tom" not in t5 and t5.rstrip().endswith("🚗 Delivery"), "\n" + t5)
         # 插入按钮：一次都没点过模板框 → 不乱插（以前插到最后），提示先点位置；点到开头再插 → 插在开头
         pg.evaluate("location.hash = '#settings'"); pg.wait_for_timeout(300); pg.click("#ct-edit"); pg.wait_for_selector("#sheet #ct-tpl", timeout=4000)
+        pv = pg.inner_text("#ct-prev")
+        # 12-13 Bowen：「最底下莫名其妙出现客人名字」= 选了地点的单复制出来最后是「…car park.SamSam」；预览以前挑口味最多的 Ann（没选地点），这行不出来、看不到
+        check("预览挑填得最全的一单（选了地点的 Sam）：Bowen 模板最后多出来的「SamSam」在预览里看得到", pv.rstrip().endswith("car park.SamSam"), "\n" + pv[-80:])
         pg.click("#ct-reset"); pg.wait_for_timeout(100); before = pg.input_value("#ct-tpl")
         pg.click('#sheet [data-ins="{名字}"]'); pg.wait_for_timeout(150)
         check("没点过模板框就点 {名字}：不插，提示先点位置", pg.input_value("#ct-tpl") == before and "先在模板里点一下" in pg.inner_text("#toast"), pg.inner_text("#toast"))
