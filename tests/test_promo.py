@@ -41,7 +41,7 @@ def check(name, ok, extra=""):
 go = lambda pg, h: (pg.evaluate(f"location.hash = '#{h}'"), pg.wait_for_timeout(300))
 def save(pg):
     pg.wait_for_timeout(200); pg.click("#sheet-save")
-    pg.wait_for_selector("#sheet-title:text-is('活动')", timeout=4000); pg.wait_for_timeout(400)
+    pg.wait_for_selector("#sheet-title:text-is('通知')", timeout=4000); pg.wait_for_timeout(400)
 promos = lambda pg: pg.evaluate("(window.__GM.S.promos && window.__GM.S.promos.list) || []")
 idb_keys = lambda pg: pg.evaluate("""new Promise((res) => { const r = indexedDB.open('fb-promo', 1); r.onupgradeneeded = () => r.result.createObjectStore('img');
   r.onsuccess = () => { const t = r.result.transaction('img', 'readonly').objectStore('img').getAllKeys(); t.onsuccess = () => res(t.result); t.onerror = () => res(null); }; r.onerror = () => res(null); })""")
@@ -78,7 +78,10 @@ with sync_playwright() as p:
         check("别的页面不显示「复制口味」", pg.is_hidden("#inv-copy"))
         go(pg, "settings")
         pg.click("#set-promo"); pg.wait_for_selector("#pm-new")
-        check("还没有活动：一句说明 +「＋ 新活动」", "还没有活动" in pg.inner_text("#sheet-form"))
+        check("还没有通知（v63 活动改叫通知）：一句说明 +「＋ 新通知」", "还没有通知" in pg.inner_text("#sheet-form") and pg.inner_text("#pm-new") == "＋ 新通知")
+        pg.click("#sheet-close"); pg.wait_for_timeout(250); go(pg, "customers")
+        check("客户页最上面：还没有在用的通知 → 一行「📢 通知：…」，点了打开通知", "📢 通知" in pg.inner_text("#cx-note") and pg.locator("#cx-note [data-ntcopy]").count() == 0)
+        pg.click("#cx-note [data-ntopen]"); pg.wait_for_selector("#pm-new")
 
         # 新活动：标题、文字、两张图
         pg.click("#pm-new"); pg.wait_for_selector("#pm-text")
@@ -109,6 +112,17 @@ with sync_playwright() as p:
         pg.wait_for_timeout(300)
         check("小图画出来了（从这台手机读的）", pg.locator("#sheet-form .pm-img i.ok").count() == 2)
 
+        # 客户页最上面：在用的通知一行 + 复制（有字有图 = 一起复制）
+        pg.click("#sheet-close"); pg.wait_for_timeout(250); go(pg, "customers"); pg.wait_for_timeout(300)
+        nt = pg.inner_text("#cx-note")
+        check("客户页最上面：「📢 Storm 新品」+ 第一行字 +「复制」", "📢 Storm 新品" in nt and "Storm $90 this week" in nt and pg.locator("#cx-note [data-ntcopy]").count() == 1, nt)
+        check("客户页：通知在「要找 / 等回复」上面", pg.evaluate("(() => { const a = document.getElementById('cx-note'), b = document.getElementById('cx-tabs'); return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })()"))
+        pg.evaluate("window.__clipW = []"); pg.click("#cx-note [data-ntcopy]")
+        try: pg.wait_for_function("window.__clipW.length > 0", timeout=4000)
+        except Exception: pass
+        pg.wait_for_timeout(200); cw = pg.evaluate("window.__clipW")
+        check("客户页点「复制」：文字 + 2 张图一起放进剪贴板（不用先打开通知）", len(cw) == 1 and len(cw[0]) == 3 and cw[0][0] == ["text/plain:" + TXT], cw)
+        pg.click("#cx-note .cx-nt-t"); pg.wait_for_selector("#sheet-form .pm-c"); pg.wait_for_timeout(300)
         # 复制文字
         pg.click("#sheet-form [data-pmtext]"); pg.wait_for_timeout(300)
         check("「复制文字」：剪贴板里就是写的那段", pg.evaluate("navigator.clipboard.readText()") == TXT and "已复制" in pg.inner_text("#toast"))
@@ -147,6 +161,9 @@ with sync_playwright() as p:
         # 停用
         pg.click('#sheet-form .pm-c:has(b:text-is("买三送一")) [data-pmedit]'); pg.wait_for_selector("#pm-on"); pg.uncheck("#pm-on"); save(pg)
         check("改成停了：收在「停了的 1 条」里，不删", "停了的 1 条" in pg.inner_text("#sheet-form") and len(promos(pg)) == 2 and [x["on"] for x in promos(pg)] == [False, True])
+        pg.click("#sheet-close"); pg.wait_for_timeout(250); go(pg, "customers")
+        check("客户页只列在用的：停了的「买三送一」不出现", "买三送一" not in pg.inner_text("#cx-note") and "Storm 新品" in pg.inner_text("#cx-note"), pg.inner_text("#cx-note"))
+        pg.click("#cx-note .cx-nt-t"); pg.wait_for_selector("#sheet-form .pm-c"); pg.wait_for_timeout(300)
         # 改 Storm 新品：去掉一张图 → 这台手机上那张也删掉
         pg.click('#sheet-form .pm-c:has(b:text-is("Storm 新品")) [data-pmedit]'); pg.wait_for_selector("#pm-imgs .pm-img")
         gone = promos(pg)[1]["imgs"][0]
@@ -164,7 +181,7 @@ with sync_playwright() as p:
         p2.goto(URL + "#inventory"); p2.wait_for_function("window.__GM && window.__GM.S.loaded === 15", timeout=15000); p2.wait_for_timeout(300)
         p2.evaluate("location.hash = '#settings'"); p2.wait_for_timeout(300); p2.click("#set-promo"); p2.wait_for_selector(".pm-c"); p2.wait_for_timeout(500)
         t2 = p2.inner_text("#sheet-form")
-        check("另一台手机：活动文字一样（存在云端）", "Storm 新品" in t2 and "Buy 3 get 1 free" in t2)
+        check("另一台手机：通知文字一样（存在云端）", "Storm 新品" in t2 and "Buy 3 get 1 free" in t2)
         check("另一台手机：图片看不到，写「1 张图在另一台手机上」", "1 张图在另一台手机上" in t2 and p2.locator("#sheet-form .pm-img:visible").count() == 0, t2[-200:])
         p2.click("#sheet-form [data-pmshare]"); p2.wait_for_timeout(300)
         check("另一台手机点「发图片」：提示发不了，不打开分享", p2.evaluate("window.__shared.length") == 0 and "另一台手机" in p2.inner_text("#toast"))

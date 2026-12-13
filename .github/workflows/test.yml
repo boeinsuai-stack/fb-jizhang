@@ -1,9 +1,8 @@
-# 自动跑测试：推送到任何分支都跑；推送到 main 时由「发布网站」先调用这里，测试不过就不发布
+# 自动跑测试：推送到任何分支（包括 main）都跑全套，不挡发布（2026-12-14 起发布只等 pages.yml 里几套快测试）；这里红了就马上修 / 撤回
 # 只跑不需要真实数据的几套（真实数据在仓库外面，全套在本地用 tests/run_all.sh）
 name: 测试
 on:
   push:
-    branches-ignore: [main]
   workflow_call:
   workflow_dispatch:
 permissions:

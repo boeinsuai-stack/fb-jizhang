@@ -1,4 +1,6 @@
-# 每次推送到 main：先跑测试（test.yml），通过了才把 public/ 发布成网站（GitHub Pages）
+# 每次推送到 main：先跑几套「不能坏」的快测试（2–4 分钟），通过了就把 public/ 发布成网站（GitHub Pages）
+# 2026-12-14 Bowen：改完直接上线、别让他等。以前发布要等全套测试（约 25 分钟）；现在全套（test.yml）跟发布同时跑，不挡发布，红了马上修 / 撤回
+# 快测试只管：发错了还能靠下一版修好（换新版）、App 打得开、读不到数据时不当成「没有」
 name: 发布网站
 on:
   push:
@@ -12,10 +14,23 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  test:
-    uses: ./.github/workflows/test.yml
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.63.0 && google-chrome --version
+      - name: 有新版能换上（发错了也能靠下一版修好）
+        run: python tests/test_update.py && python tests/test_update_sw.py
+      - name: App 打得开（打开先用手机里的数据）
+        run: python tests/test_fast_start.py
+      - name: 读不到数据时不当成「没有」（数据结构版本 / 迁移）
+        run: python tests/test_v2_failsafe.py
   deploy:
-    needs: test
+    needs: gate
     runs-on: ubuntu-latest
     environment:
       name: github-pages

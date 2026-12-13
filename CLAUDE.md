@@ -26,7 +26,7 @@
   **不要改回 CDN**：<script> 跨域加载是不透明响应，Service Worker 存不住，没网时 App 会空白
 - `public/sw.js`：安装时预存 App + vendor；**SHELL 里的文件（App 本身）先用存的**（2026-11-16，以前网络优先 3 秒超时，信号差白屏 3 秒 × 2）；带 `cache:"reload"/"no-store"` 的照旧走网络；其他本站文件网络优先 3 秒；vendor 缓存优先；字体先用缓存。
   新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版。**装新版时 App 本身的文件带 `?v=版本号` 找服务器要、核对 index.html 的版本号（v55 起，见下面「换新版」）**
-- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-11 线上 fb-app-v62；v63 在分支 feat-1213 等 Bowen 看）
+- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-14 线上 fb-app-v63）
 
 ## v2 数据结构：每件事只记一次（分支 v2，2026-11-10；上线 = 店主在设置页迁移后 meta/schema.version = 2）
 - `public/v2.js`：`migrate(旧各集合)` → v2；`project(v2)` → App 原来的样子（流水、支出、结账反向指针），**内存里现算，不存**；`createStore(db, getItems, onChange)` = 读写翻译层
@@ -66,11 +66,17 @@
 - 没有这些字段的旧数据按订单 `pick_from` 算。代码：gWho、oSidFor、oSids、splitPick、pickSplitter；pickups()/resvAlloc() 按「单+人」分组
 
 ## 规则
-- 公开仓库：不要提交邮箱、人名、金额、客户数据、备份文件
+- **怎么上线（2026-12-14 Bowen 定的）：改完直接推到 main 上线，不用先问他、不用先发镜像预览**；他在手机上看到「有新版」自己点。
+  - 我这边只跑这次改动自己的测试 + 直接相关的几套（几分钟），不跑全套再上线
+  - pages.yml 发布前只等几套快测试（换新版、App 打得开、读不到数据不当成没有，2–4 分钟）；全套 test.yml 跟发布同时跑，不挡发布
+  - 全套红了 / 他说有问题 → 马上修，修不了就 `git revert` + 版本号再加一当新版发（撤回也是一次新版）；**已经写进账里的数据撤回代码也回不去**，所以动到写账（v2 翻译层、中转站、结账、迁移）的改动，上线前把相关几套都跑了
+  - 注意：sw.js 有 skipWaiting，新版装好就生效——他不点「有新版」，下一两次打开也会自动换上
+  - 镜像上线后再发正式版（不带 --preview）
+- 公开仓库：不要提交邮箱、人名（客人名字、合伙人真名都不行）、金额、客户数据、备份文件；推送前 grep 一遍 diff
 - 记账流程要快：快速下单在最上面（上面只有「今天」那一行），记一笔不能强制填客户信息
 - 定价策略不进 App
 - 改完先跑测试再推送：`tests/run_all.sh [真实 fixture] [v2 种子]`（Playwright + /usr/bin/google-chrome，别的路径用环境变量 CHROME）；新功能把测试加进 tests/
-  - GitHub Actions `.github/workflows/test.yml`：推送到任何分支自动跑不需要真实数据的几套；推到 main 时 pages.yml 先跑测试，**不过就不发布**
+  - GitHub Actions `.github/workflows/test.yml`：推送到任何分支（含 main）自动跑不需要真实数据的全套（约 25 分钟），**不挡发布**；pages.yml 只等几套快测试（见上面「怎么上线」）
   - mockfb.js 没网时读本地没有的记录会报 unavailable、`source:"server"` 没网报错（照真 SDK，test_realsdk 实测）
   - tests/mockfb.js 分「云端 + 手机本地数据库」两层，按条计费（`__reads`），`__remoteWrite` 模拟另一台手机。照真 Firestore：本地马上更新，`__MOCK_OFFLINE` 时 set/update 的 promise 永远不完成。**不要改成立刻返回成功**，那样测不出离线问题
   - test_realsdk.py 用 public/vendor 里真的 Firestore SDK + Chrome 真 IndexedDB、断网跑（只把登录换成假的）
@@ -705,6 +711,9 @@
   撤销 `voidRefund`：根数加回去（line 快照用来补回被拿掉的行）。新结构 refunds 跟着订货单源头存（purchases 整份 clone）。
   **现金流**：订货单金额减掉了，付款那天按当时付的算（poPaid + 这张单的退款），收到退款那天算回来（`poBack`），「进货付款」那一周可能是「+$X（退款）」。收入、净赚不变（成本只算到了的货）。
   `poUnpaid`：一行都不剩的订货单不算欠钱（没到的全不要了）。真实数据：12-06 一张 Ali Plus 订货（合伙人那里订的）差 10 根，就是这个情况。测试 `tests/test_po_refund.py` 56（编的数据，旧/新结构）
+- **通知（替代活动）**（12-14 01:48 Bowen：节日时要发通告；标题右边已经有地点、复制口味，太挤；设置太远不好找）：活动的东西原样（meta/promos、图片存这台手机、一起复制），名字都改成「通知」。
+  入口：**客户页最上面 `#cx-note`**（`renderNotice()`，renderCustomers 和 meta/promos 监听里都画）：在用的每条一行「📢 标题 + 第一行字」+「复制」（有字有图 = promoCopyAll 一起复制，只有字 = 复制文字），点标题打开全部通知；
+  一条都没在用 → 一行小字「📢 通知：节日、放假要告诉大家的话…」。设置里那块也改叫「通知」。test_promo 74
 - 测试 `tests/test_disc_bal_copy.py` 92（编的数据，旧/新结构；旧代码第一项就不过）；test_cust_bal、test_stock_zero 各改了一项（预定上现在能勾 / 标题多了「复制」）；test_fruit_group 快速下单那项改成按字母
 
 ## 已知问题

@@ -888,6 +888,12 @@ details.restock > summary::-webkit-details-marker { display: none; }
 .hd-set[aria-current="page"] { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
 .hd-set .nav-dot { top: 5px; right: 5px; }
 /* 客户页：要找 / 等回复 / 约好以后，一次看一个，按钮直接摆出来 */
+/* 通知（v63，原来的活动）：客户页最上面，在用的一条一行、一点就复制 */
+.cx-note { display: grid; gap: 6px; margin: 0 0 12px; }
+.cx-nt { display: flex; align-items: center; gap: 8px; padding: 9px 10px 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.cx-nt-t { all: unset; cursor: pointer; flex: 1; min-width: 0; display: grid; gap: 1px; }
+.cx-nt-t b { font-size: .95rem; } .cx-nt-t small { color: var(--muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-nt-add { all: unset; cursor: pointer; color: var(--muted); font-size: .85rem; padding: 2px 2px 4px; }
 .cx-tabs { display: flex; gap: 6px; margin: 0; } .cx-tabs .chip { padding: 7px 14px; font-size: .9rem; } .cx-tabs .chip b { margin-left: 5px; font-variant-numeric: tabular-nums; }
 .cx-row { display: grid; gap: 3px; padding: 13px 16px; border-top: 1px solid var(--line); } .cx-row:first-child { border-top: 0; }
 .cx-top { display: flex; gap: 8px; align-items: center; min-width: 0; } .cx-top .cx-who { font: inherit; font-weight: 700; font-size: 1.02rem; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1089,8 +1095,8 @@ details.restock > summary::-webkit-details-marker { display: none; }
       <div class="card" style="padding:14px 16px;display:grid;gap:10px"><p class="hint" id="ct-sum"></p><div class="actions"><button class="btn small" id="ct-edit" type="button">改格式</button></div></div>
     </section>
     <section>
-      <h2>活动</h2>
-      <div class="card" style="padding:14px 16px;display:grid;gap:10px"><p class="hint">推销用的图片和话术，点开复制或发图片。系列介绍在上面「复制口味的格式」里，跟口味一起复制。</p><div class="actions"><button class="btn small" id="set-promo" type="button">活动（图片和话术）</button></div></div>
+      <h2>通知</h2>
+      <div class="card" style="padding:14px 16px;display:grid;gap:10px"><p class="hint">节日、放假、新品这些要告诉大家的话（可以带图片）。在用的会出现在「客户」页最上面，点一下就复制。</p><div class="actions"><button class="btn small" id="set-promo" type="button">通知</button></div></div>
     </section>
     <section>
       <h2>备份</h2>
@@ -1135,6 +1141,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   </main>
 
   <main id="cu-view" hidden>
+    <div class="cx-note" id="cx-note"></div>
     <div class="chips cx-tabs" id="cx-tabs" role="group" aria-label="客户">
       <button class="chip" type="button" data-cx="find" aria-pressed="true">要找<b id="cx-n-find"></b></button>
       <button class="chip" type="button" data-cx="wait" aria-pressed="false">等回复<b id="cx-n-wait"></b></button>
@@ -6095,9 +6102,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
         (imgs.length ? '<button type="button" class="btn small" data-pmshare="' + esc(x.id) + '">发图片（' + imgs.length + " 张）</button>" : "") +
         '<button type="button" class="btn small ghost" data-pmedit="' + esc(x.id) + '">编辑</button></div></div>'; };
     const html = (L.length ? on.map(card).join("") + (off.length ? '<details class="pm-off"><summary>停了的 ' + off.length + " 条</summary>" + off.map(card).join("") + "</details>" : "") :
-        '<p class="hint">还没有活动。点下面「＋ 新活动」写一条：比如新品、哪几个口味在打折、买几根送一根。</p>') +
-      '<button type="button" class="btn" id="pm-new">＋ 新活动</button>' + (L.some((x) => (x.imgs || []).length) ? '<p class="hint">「一起复制」= 文字和图片一次放进剪贴板，去聊天输入框长按「粘贴」。点一张图 = 只复制这张图。</p>' : "");
-    openSheet("活动", html, null, () => {
+        '<p class="hint">还没有通知。点下面「＋ 新通知」写一条：比如圣诞节放假安排、哪几天不送货、新品到了。</p>') +
+      '<button type="button" class="btn" id="pm-new">＋ 新通知</button>' + (L.some((x) => (x.imgs || []).length) ? '<p class="hint">「一起复制」= 文字和图片一次放进剪贴板，去聊天输入框长按「粘贴」。点一张图 = 只复制这张图。</p>' : "");
+    openSheet("通知", html, null, () => {
       $("sheet-save").hidden = true; const cl = $("sheet-form").querySelector("[data-close]"); if (cl) cl.textContent = "关闭";
       promoThumbs($("sheet-form"));
       for (const p of L) if ((p.imgs || []).length && !PFILES.has(p.id)) promoFiles(p).then((fs) => PFILES.set(p.id, fs)); // 先读好：分享要在点的那一下调用
@@ -6115,11 +6122,11 @@ details.restock > summary::-webkit-details-marker { display: none; }
   }
   async function promoCopyText(id) {
     const x = promoList().find((p) => p.id === id); if (!x || !x.text) return;
-    try { await navigator.clipboard.writeText(x.text); toast("已复制「" + (x.title || "活动") + "」的文字，去聊天里粘贴。"); }
+    try { await navigator.clipboard.writeText(x.text); toast("已复制「" + (x.title || "通知") + "」的文字，去聊天里粘贴。"); }
     catch (_) { toast("复制不了：在编辑里长按文字选中复制。"); }
   }
   /* 系统分享（iPhone：分享单 → Messenger → 选聊天）。要在点按钮的同一下调用 navigator.share，所以图片先读好 */
-  async function promoFiles(x) { const fs = []; let k = 0; for (const id of x.imgs || []) { const b = await PIMG.get(id); if (b) fs.push(new File([b], (x.title || "活动").replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 20) + "-" + (++k) + ".jpg", { type: b.type || "image/jpeg" })); } return fs; }
+  async function promoFiles(x) { const fs = []; let k = 0; for (const id of x.imgs || []) { const b = await PIMG.get(id); if (b) fs.push(new File([b], (x.title || "通知").replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 20) + "-" + (++k) + ".jpg", { type: b.type || "image/jpeg" })); } return fs; }
   const PFILES = new Map();
   async function promoShare(id) {
     const x = promoList().find((p) => p.id === id); if (!x) return;
@@ -6160,16 +6167,27 @@ details.restock > summary::-webkit-details-marker { display: none; }
         catch (_) { fallText(); }
       });
   }
+  /* 客户页最上面的通知（v63，2026-12-14 Bowen：要一个通知按钮替代以前的活动，圣诞节这种时候发通告；标题上面太挤、设置太远不好找）：
+     在用的每条一行（标题 + 第一行字），右边「复制」= 有图的一起复制（文字 + 这台手机上的图），没图的复制文字；点标题打开全部通知。一条都没在用 → 一行小字「＋ 写个通知」 */
+  function renderNotice() {
+    const el = $("cx-note"); if (!el) return;
+    if (!S.loaded && !S.promos) { el.innerHTML = ""; return; }
+    const on = promoList().filter((x) => x.on !== false && (x.text || (x.imgs || []).length));
+    el.innerHTML = on.length ? on.map((x) => '<div class="cx-nt"><button type="button" class="cx-nt-t" data-ntopen><b>📢 ' + esc(x.title || "通知") + "</b><small>" + esc(String(x.text || "").split("\n").find((l) => l.trim()) || ((x.imgs || []).length + " 张图")) + "</small></button>" +
+        '<button type="button" class="btn small primary" data-ntcopy="' + esc(x.id) + '">复制</button></div>').join("") + '<button type="button" class="cx-nt-add" data-ntopen>全部通知 ›</button>'
+      : '<button type="button" class="cx-nt-add" data-ntopen>📢 通知：节日、放假要告诉大家的话，写好了点一下就复制 ›</button>';
+    for (const x of on) for (const k of x.imgs || []) if (!PKNOWN.has(k)) PIMG.get(k).then((b) => { PKNOWN.add(k); if (b) PLOCAL.add(k); });
+  }
   function promoForm(id) {
     const L = promoList(), x = id ? L.find((p) => p.id === id) : null;
     let imgs = x && Array.isArray(x.imgs) ? x.imgs.slice() : [];
     const fresh = new Map(); // 这次新加、还没保存的图：编号 → Blob
-    const html = '<div class="field"><label for="pm-title">标题（自己看的）</label><input id="pm-title" value="' + esc(x ? x.title || "" : "") + '" placeholder="例如 Storm 新品 / 买三送一"></div>' +
-      '<div class="field"><label for="pm-text">文字（复制给客人的，全部自己写）</label><textarea id="pm-text" rows="8" placeholder="例如：&#10;🔥 This week: Storm \$90&#10;Hot: Berry Bliss, Red Energy&#10;Buy 3 get 1 free">' + esc(x ? x.text || "" : "") + "</textarea></div>" +
+    const html = '<div class="field"><label for="pm-title">标题（自己看的）</label><input id="pm-title" value="' + esc(x ? x.title || "" : "") + '" placeholder="例如 圣诞节安排 / Storm 新品"></div>' +
+      '<div class="field"><label for="pm-text">文字（复制给客人的，全部自己写）</label><textarea id="pm-text" rows="8" placeholder="例如：&#10;🎄 Merry Christmas!&#10;Closed 25–26 Dec, back on the 27th&#10;Order before the 24th for pickup">' + esc(x ? x.text || "" : "") + "</textarea></div>" +
       '<div class="field"><span class="lbl">图片（只存在这台手机）</span><div class="pm-imgs" id="pm-imgs"></div><p class="hint pm-miss" id="pm-miss" hidden></p>' +
         '<div class="row-actions"><label class="btn small pm-add">＋ 加图片<input type="file" id="pm-file" accept="image/*" multiple hidden></label><button type="button" class="btn small ghost" id="pm-paste">粘贴图片</button></div></div>' +
-      '<label class="check"><input type="checkbox" id="pm-on"' + (!x || x.on !== false ? " checked" : "") + "><span>在用（停了的收在下面，不删）</span></label>" +
-      (x ? '<button type="button" class="btn ghost danger small" id="pm-del">删掉这条活动</button>' : "");
+      '<label class="check"><input type="checkbox" id="pm-on"' + (!x || x.on !== false ? " checked" : "") + "><span>在用（在用的出现在「客户」页最上面；停了的收在下面，不删）</span></label>" +
+      (x ? '<button type="button" class="btn ghost danger small" id="pm-del">删掉这条通知</button>' : "");
     const paint = async () => {
       const box = $("pm-imgs"); if (!box) return;
       box.innerHTML = imgs.map((k, i) => '<div class="pm-img ed" data-pthumb><i data-pimg="' + esc(k) + '"></i><button type="button" class="pm-x" data-pmrm="' + i + '" aria-label="去掉这张">×</button></div>').join("");
@@ -6178,7 +6196,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       const m = $("pm-miss"); if (m) { m.hidden = !miss; m.textContent = miss ? miss + " 张图在另一台手机上，这里看不到（保存不会删掉它们）" : ""; }
     };
     const add = async (blobs) => { for (const f of blobs) { const b = await shrink(f), k = rid("pi"); fresh.set(k, b); imgs.push(k); } paint(); };
-    openSheet(x ? "改活动" : "新活动", html, async () => {
+    openSheet(x ? "改通知" : "新通知", html, async () => {
       needDb();
       const title = $("pm-title").value.trim(), text = $("pm-text").value.replace(/\s+$/, "");
       if (!title && !text && !imgs.length) throw userError("写点文字或者加张图。");
@@ -6189,7 +6207,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       await promoSave(list);
       for (const k of gone) PIMG.del(k);
       PFILES.delete(me.id); setTimeout(promoBoard, 0);
-      return (x ? "改好了：" : "加了一条活动：") + (title || "（没写标题）") + "。";
+      return (x ? "改好了：" : "加了一条通知：") + (title || "（没写标题）") + "。";
     }, () => {
       paint();
       $("pm-file").addEventListener("change", (e) => { const fs = Array.from(e.target.files || []); e.target.value = ""; if (fs.length) add(fs); });
@@ -6201,7 +6219,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       sheetOn("click", (e) => { const r = e.target.closest("[data-pmrm]"); if (r) { imgs.splice(Number(r.dataset.pmrm), 1); paint(); } });
       const del = $("pm-del"); if (del) del.addEventListener("click", async () => {
         if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = "确定删掉？再点一下"; setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = "删掉这条活动"; } }, 4000); return; }
-        try { await promoSave(promoList().filter((p) => p.id !== x.id)); for (const k of x.imgs || []) PIMG.del(k); closeSheet(); toast("删掉了：" + (x.title || "活动")); setTimeout(promoBoard, 0); } catch (e) { toast(e.userMsg || errText(e)); }
+        try { await promoSave(promoList().filter((p) => p.id !== x.id)); for (const k of x.imgs || []) PIMG.del(k); closeSheet(); toast("删掉了：" + (x.title || "通知")); setTimeout(promoBoard, 0); } catch (e) { toast(e.userMsg || errText(e)); }
       });
     }, { focus: false });
   }
@@ -6216,6 +6234,11 @@ details.restock > summary::-webkit-details-marker { display: none; }
     if (r === "new") { b.textContent = "正在换成 " + verOf(live) + "…"; $("ver-sum").textContent = "这台手机现在是 " + verOf(verMine()) + "，线上是 " + verOf(live) + "，正在更新"; await window.__fbUpgrade(); }
     else { $("ver-sum").textContent = r === "same" ? "这台手机现在是 " + verOf(verMine()) + "，已经是最新的" : "这台手机现在是 " + verOf(verMine()) + "；查不到线上的版本（没网？），等会儿再试"; }
     b.disabled = false; b.textContent = "检查新版";
+  });
+  $("cx-note").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.ntcopy) { const x = promoList().find((p) => p.id === b.dataset.ntcopy); if (x && x.text && (x.imgs || []).length) promoCopyAll(x.id); else if (x && x.text) promoCopyText(x.id); else if (x) promoCopyAll(x.id); }
+    else if (b.dataset.ntopen != null) { if (!S.loaded && !S.promos) { toast("数据还没读完，稍等。"); return; } promoBoard(); }
   });
   $("set-promo").addEventListener("click", () => { if (!S.loaded && !S.promos) { toast("数据还没读完，稍等。"); return; } promoBoard(); }); // 2026-12-05 活动挪到设置；v61 标题右边的「介绍」并进「复制口味」
   $("cf-edit").addEventListener("click", copyFmtForm);
@@ -6615,6 +6638,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   /* 找客人（2026-11-24 客户页重做）：没打字时列最近的 8 个，打字就搜；点一下弹出他的资料（以前整页列出所有客户、统计、5 个筛选标签） */
   const CX_RECENT = 8;
   function renderCustomers() {
+    renderNotice();
     if (!S.loaded) { $("c-list").innerHTML = '<div class="empty">正在读取…</div>'; return; }
     const all = customerBook(), ql = custQuery.trim().toLowerCase();
     const lastAct = (c) => [c.last || "", ((c.enq[0] || {}).created_at || "").slice(0, 10)].sort().pop();
@@ -7345,7 +7369,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     db.doc("meta/copyfmt").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.copyfmt = s.exists ? s.data() || null : null; metaGot("copyfmt"); cfSum(); }, () => {});
     db.doc("meta/custfmt").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.custfmt = s.exists ? s.data() || null : null; metaGot("custfmt"); ctSum(); }, () => {});
     db.doc("meta/series").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.series = s.exists ? s.data() || null : null; metaGot("series"); cfSum(); if (!snapOn) render(); }, () => {});
-    db.doc("meta/promos").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.promos = s.exists ? s.data() || null : null; metaGot("promos"); PFILES.clear(); if (!$("sheet").hidden && $("sheet-title").textContent === "活动") promoBoard(); }, () => {});
+    db.doc("meta/promos").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.promos = s.exists ? s.data() || null : null; metaGot("promos"); PFILES.clear(); if (!$("sheet").hidden && $("sheet-title").textContent === "通知") promoBoard(); renderNotice(); }, () => {});
     db.doc("meta/places").onSnapshot((s) => { if (!s.exists && s.metadata && s.metadata.fromCache) return; S.places = s.exists && Array.isArray((s.data() || {}).list) ? s.data().list : []; saveSnapSoon(); if (!snapOn) render(); }, () => {});
     window.claude.use("downloads").then((d) => { downloads = d; $("xl-btn").disabled = !d; }).catch(() => { $("xl-btn").disabled = true; });
     mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null;
