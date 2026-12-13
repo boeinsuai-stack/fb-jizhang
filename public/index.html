@@ -3375,13 +3375,16 @@ details.restock > summary::-webkit-details-marker { display: none; }
     for (const st of S.settles) if (inPeriod(st.date)) settled += Number(st.paid != null ? st.paid : st.amount) || 0;
     settled = r2(settled);
     const poExp = r2(S.expenses.filter((x) => x.po_id && x.category === "进货成本" && inPeriod(x.date)).reduce((a, x) => a + (Number(x.amount) || 0), 0));
-    const poCash = r2(S.purchases.filter((x) => x.paid !== false && !x.settlement_id && inPeriod(x.paid_date || x.date)).reduce((a, x) => a + poPaid(x), 0));
-    const batchBuy = r2(T.buy - T.pick - poExp + poCash), cashNet = r2(T.cash - batchBuy - T.opex - settled);
+    /* 缺货退款（v63）：订货单金额、支出已经减掉了 → 付款那天按当时付的算（加回退款），退回来的钱在收到那天算 */
+    const poRefAll = (x) => r2(poRefunds(x).filter((r) => r.kind === "refund").reduce((a, r) => a + (Number(r.amt) || 0), 0));
+    const poCash = r2(S.purchases.filter((x) => x.paid !== false && !x.settlement_id && inPeriod(x.paid_date || x.date)).reduce((a, x) => a + poPaid(x) + poRefAll(x), 0));
+    const poBack = r2(S.purchases.reduce((a, x) => a + poRefunds(x).filter((r) => r.kind === "refund" && r.got && inPeriod(r.got_date || r.date)).reduce((b, r) => b + (Number(r.amt) || 0), 0), 0));
+    const batchBuy = r2(T.buy - T.pick - poExp + poCash - poBack), cashNet = r2(T.cash - batchBuy - T.opex - settled);
     let pay = 0, recv = 0;
     for (const w of partnerNames()) { const b = ptBal(w); if (b > 0) recv += b; else pay -= b; }
     pay = r2(pay); recv = r2(recv);
     $("f-cash").innerHTML = "<h3>现金与库存 · " + plabel() + "</h3>" +
-      row("收款（已填单价的订单）", money(T.cash)) + row("进货付款", batchBuy ? "−" + money(batchBuy) : money(0)) + row("和合伙人结账（拿货、往来、订货）", settled > 0 ? "−" + money(settled) : settled < 0 ? "+" + money(-settled) : money(0)) + row("经营费用付款", T.opex ? "−" + money(T.opex) : money(0)) +
+      row("收款（已填单价的订单）", money(T.cash)) + row("进货付款", batchBuy > 0 ? "−" + money(batchBuy) : batchBuy < 0 ? "+" + money(-batchBuy) + "（退款）" : money(0)) + row("和合伙人结账（拿货、往来、订货）", settled > 0 ? "−" + money(settled) : settled < 0 ? "+" + money(-settled) : money(0)) + row("经营费用付款", T.opex ? "−" + money(T.opex) : money(0)) +
       row("现金净流入", money(cashNet), "sub" + (cashNet < 0 ? " bad" : "")) +
       row("现有库存（按进价）", units + " 根 · " + money(r2(value)) + (noCost ? "*" : "")) + (CSL.n ? row("　其中代销（他的货，卖了才付）", CSL.n + " 根 · " + money(CSL.v)) : "") +
       row("还没结：你欠合伙人", money(pay)) + row("还没结：合伙人欠你", money(recv));
@@ -3759,7 +3762,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   }
   const poPaid = (po) => { const x = S.expenses.find((e) => e.po_id === po.id); return x ? Number(x.amount) || 0 : Number(po.total) || 0; };
   /* 订货单的付款状态：paid === false 表示还没付，记在「你欠 供货人」里；以前的订货单没有这个字段，算已付 */
-  const poUnpaid = (po) => (po.consign ? !!consOf(po) && consOf(po).owed > 0.004 : po.paid === false && !po.settlement_id);
+  const poUnpaid = (po) => (po.consign ? !!consOf(po) && consOf(po).owed > 0.004 : po.paid === false && !po.settlement_id && (po.lines || []).length > 0); // 没到的全不要了（v63 缺货退款）= 一行都不剩，不欠钱
   const poWho = (po) => (po.supplier || "").trim() || "供货人（未填）";
   const openPOs = (who) => S.purchases.filter((p) => poUnpaid(p) && (!who || poWho(p) === who));
   const poOweAmt = (po) => (po.consign ? (consOf(po) || { owed: 0 }).owed : Number(po.total) || 0); // 代销：卖出了、还没结的那几根
@@ -4163,6 +4166,95 @@ details.restock > summary::-webkit-details-marker { display: none; }
       upd();
     }, { focus: false });
   }
+  /* 缺货退款（v63，2026-12-13 Bowen：订的货差几盒、供货人说没有了，剩下的给我退款）：
+     没到的那几根从订货单上去掉（跟换货一样：没到过的减到 0 就拿掉、到过的留着；订货单金额、进货成本支出跟着变），退的钱 = 这几根的单根成本 × 根数。
+     记在 po.refunds：{ id, date, at, out:[{k, t, qty, line}], amt, kind: "refund"（付过钱，要退回来）/ "cancel"（还没付 / 代销，直接不要了）, got, got_date, payment… }。
+     付过钱的：现在就退了（选怎么退的）或者「还没退，先记着」→ 订货单上「等 X 退 $ · 收到了」，订货单一直算进行中，现金流在收到那天算回来 */
+  const poRefunds = (po) => (Array.isArray(po && po.refunds) ? po.refunds : []);
+  const poRefWait = (po) => r2(poRefunds(po).filter((r) => r.kind === "refund" && !r.got).reduce((a, r) => a + (Number(r.amt) || 0), 0));
+  function refundForm(pid) {
+    const po = S.purchases.find((p) => p.id === pid); if (!po) return;
+    const recv = poRecv(pid), out = (po.lines || []).map((l) => ({ l, left: Math.max(0, l.qty - (recv[lineKey(l)] || 0)) })).filter((x) => x.left > 0);
+    if (!out.length) { toast("这张订货单都到齐了，没有缺的。"); return; }
+    const lab = (l) => (isSerLine(l) ? l.series + "（口味到货再分）" : nm(l.sku, l.name)), paidNow = !po.consign && !poUnpaid(po), who = poWho(po);
+    const html =
+      '<span class="flabel">没到、不会来了的</span>' +
+      '<div class="alloc">' + out.map((x, k) => '<div class="al-row rcv-al"><span class="al-name">' + esc(lab(x.l)) + "<small>还没到 " + x.left + " 根" + (x.l.unit_cost != null ? " · " + money(x.l.unit_cost) + "/根" : " · 没填单价") + "</small></span>" +
+        rcvStep("f-rf-" + k, lab(x.l), '<input type="number" min="0" step="1" inputmode="numeric" placeholder="0" class="rf-out" id="f-rf-' + k + '" data-k="' + k + '" data-max="' + x.left + '" aria-label="' + esc(lab(x.l)) + ' 退几根">') + "</div>").join("") + "</div>" +
+      '<div class="actions"><button type="button" class="btn ghost small" id="f-rfall">没到的全退</button></div>' +
+      '<p class="total" id="f-rfsum">退 0 根</p>' +
+      (paidNow ? '<div class="field"><span class="lbl">钱退了没有</span><div class="chips seg" id="f-rfgot" role="group" aria-label="钱退了没有"><button type="button" class="chip" data-rfgot="1" aria-pressed="true">已经退了</button><button type="button" class="chip" data-rfgot="0" aria-pressed="false">还没退，先记着</button></div></div>' +
+        '<div id="f-rfpay">' + payPick(null, "怎么退给你的（可以不选）") + '<div class="field"><label for="f-date">哪天退的</label><input id="f-date" type="date" value="' + today() + '"></div></div>' +
+        '<p class="hint" id="f-rfwait" hidden>订货单上会写「等 ' + esc(who) + " 退」，收到了点一下「收到了」。</p>"
+        : '<p class="hint">' + (po.consign ? "代销的货：没到的直接不要了，不用退钱。" : "这张订货单还没付钱：没到的直接不要了，不用退钱" + (po.supplier ? "，你欠 " + esc(who) + " 的跟着少。" : "。")) + "</p>");
+    const rd = () => Array.from(document.querySelectorAll("#sheet-form .rf-out")).map((x) => ({ x, q: Number(x.value) || 0 })).filter((a) => a.q !== 0);
+    const val = (A) => r2(A.reduce((a, x) => a + (Number(out[x.x.dataset.k].l.unit_cost) || 0) * x.q, 0));
+    const gotOn = () => !$("f-rfgot") || $("f-rfgot").querySelector('[data-rfgot="1"]').getAttribute("aria-pressed") === "true";
+    openSheet((paidNow ? "缺货退款 · " : "没到的不要了 · ") + who, html, async () => {
+      needDb();
+      const A = rd();
+      if (A.some((a) => !Number.isInteger(a.q) || a.q < 0 || a.q > Number(a.x.dataset.max))) throw userError("退的根数只能是 0 到还没到的根数。");
+      const n = A.reduce((a, x) => a + x.q, 0); if (!n) throw userError("先填哪个没到、退几根（或者点「没到的全退」）。");
+      const amt = val(A), got = paidNow && gotOn(), P = got ? readPay(false, amt) : {};
+      const lines = (po.lines || []).map((l) => Object.assign({}, l));
+      for (const a of A) { const key = lineKey(out[a.x.dataset.k].l), l = lines.find((x) => lineKey(x) === key); l.qty -= a.q; }
+      const keep = lines.filter((l) => l.qty > 0 || (recv[lineKey(l)] || 0) > 0);
+      const total = r2(keep.reduce((a, l) => a + (l.unit_cost == null ? 0 : l.unit_cost * l.qty), 0));
+      const rf = Object.assign({ id: rid("rf"), date: today(), at: new Date().toISOString(),
+        out: A.map((a) => { const l = out[a.x.dataset.k].l; return { k: lineKey(l), t: lab(l), qty: a.q, line: Object.assign({}, l) }; }), amt, kind: paidNow ? "refund" : "cancel" },
+        paidNow ? { got, got_date: got ? $("f-date").value || today() : null } : {}, got ? P : {});
+      await db.doc("purchases/" + pid).update({ lines: keep, total, refunds: poRefunds(po).concat([rf]) });
+      await poExpSync(po, keep, total);
+      return (paidNow ? "已记缺货退款：" : "已去掉没到的：") + rf.out.map((x) => x.t + " ×" + x.qty).join("、") + "（" + n + " 根）" +
+        (paidNow ? (got ? "，" + who + " 退了 " + money(amt) + (P.payment ? "（" + payWords(P, amt) + "）" : "") : "，等 " + who + " 退 " + money(amt)) : "，订货单少 " + money(amt)) + "。";
+    }, () => {
+      const upd = () => {
+        const A = rd(), n = A.reduce((a, x) => a + x.q, 0), noC = A.some((a) => out[a.x.dataset.k].l.unit_cost == null);
+        document.querySelectorAll("#sheet-form .rf-out").forEach((x) => x.closest(".al-row").classList.toggle("has", Number(x.value) > 0));
+        $("f-rfsum").innerHTML = "退 <b>" + n + "</b> 根" + (n >= PO_BOX ? "（" + boxTxt(n) + "）" : "") + (n ? (paidNow ? " → 退款 <b>" + money(val(A)) + "</b>" : " → 订货单少 <b>" + money(val(A)) + "</b>") : "") +
+          (noC ? '<br><small class="sw-warn">有的没填单价，按 $0 算：先「编辑」订货单填上</small>' : "");
+        if ($("f-rfgot")) { $("f-rfpay").hidden = !gotOn(); $("f-rfwait").hidden = gotOn(); }
+      };
+      $("f-rfall").addEventListener("click", () => { document.querySelectorAll("#sheet-form .rf-out").forEach((x) => { x.value = x.dataset.max; }); upd(); });
+      sheetOn("click", (e) => {
+        const b = e.target.closest("[data-rstep]");
+        if (b) { const x = document.getElementById(b.dataset.for); if (!x) return; x.value = Math.max(0, Math.min(Number(x.dataset.max), (Number(x.value) || 0) + Number(b.dataset.rstep))) || ""; upd(); return; }
+        const g = e.target.closest("[data-rfgot]");
+        if (g) { $("f-rfgot").querySelectorAll("[data-rfgot]").forEach((c) => c.setAttribute("aria-pressed", String(c === g))); upd(); }
+      });
+      sheetOn("input", upd); wirePay(() => val(rd())); upd();
+    }, { focus: false });
+  }
+  /* 订货单的进货成本支出跟着订货单金额（换货、缺货退款、撤销退款都用） */
+  async function poExpSync(po, keep, total) {
+    const pid = po.id, ex = S.expenses.find((x) => x.po_id === pid), enote = "订货 " + keep.map((l) => (isSerLine(l) ? l.series : nm(l.sku, l.name)) + " ×" + l.qty).join("、");
+    if (ex && total > 0) await db.doc("expenses/" + ex.id).update({ amount: total, note: enote });
+    else if (ex) await db.doc("expenses/" + ex.id).delete();
+    else if (total > 0 && !po.consign) await db.collection("expenses").doc(pid + "-pay").set({ date: po.date, at: po.at || new Date().toISOString(), amount: total, category: "进货成本", note: enote, po_id: pid });
+  }
+  /* 收到退款：「还没退，先记着」的那一笔 */
+  function refundGotForm(pid, rfid) {
+    const po = S.purchases.find((p) => p.id === pid), rf = poRefunds(po).find((r) => r.id === rfid); if (!rf) return;
+    openSheet("收到退款 · " + poWho(po), '<p class="hint">' + esc(fmtD(rf.date)) + " 记的缺货退款：" + esc(rf.out.map((x) => x.t + " ×" + x.qty).join("、")) + " · <b>" + money(rf.amt) + "</b></p>" +
+      payPick(null, "怎么退给你的（可以不选）") + '<div class="field"><label for="f-date">哪天收到的</label><input id="f-date" type="date" value="' + today() + '"></div>', async () => {
+      needDb(); const P = readPay(false, rf.amt);
+      await db.doc("purchases/" + pid).update({ refunds: poRefunds(po).map((r) => (r.id === rfid ? Object.assign({}, r, { got: true, got_date: $("f-date").value || today() }, P) : r)) });
+      return "收到 " + poWho(po) + " 退的 " + money(rf.amt) + (P.payment ? "（" + payWords(P, rf.amt) + "）" : "") + "。";
+    }, () => { $("sheet-save").textContent = "收到了"; wirePay(() => rf.amt); }, { focus: false });
+  }
+  /* 撤销一笔退款（记错了）：退掉的根数加回订货单 */
+  async function voidRefund(pid, rfid) {
+    try {
+      needDb();
+      const po = S.purchases.find((p) => p.id === pid), rf = poRefunds(po).find((r) => r.id === rfid); if (!rf) return;
+      const lines = (po.lines || []).map((l) => Object.assign({}, l));
+      for (const x of rf.out) { const l = lines.find((y) => lineKey(y) === x.k); if (l) l.qty += x.qty; else lines.push(Object.assign({}, x.line, { qty: x.qty })); }
+      const total = r2(lines.reduce((a, l) => a + (l.unit_cost == null ? 0 : l.unit_cost * l.qty), 0));
+      await db.doc("purchases/" + pid).update({ lines, total, refunds: poRefunds(po).filter((r) => r.id !== rfid) });
+      await poExpSync(po, lines, total);
+      toast("已撤销这笔" + (rf.kind === "refund" ? "退款" : "") + "，" + rf.out.map((x) => x.t + " ×" + x.qty).join("、") + " 又算回还没到。");
+    } catch (e) { toast(e.userMsg || errText(e)); }
+  }
   async function voidReceipt(pid, rc) {
     try {
       needDb();
@@ -4190,7 +4282,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const st = Object.fromEntries(all.map((p) => [p.id, poStatus(p)]));
     const transit = inTransit();
     const ym = today().slice(0, 7);
-    const isOpen = (p) => st[p.id] !== "done" || poUnpaid(p) || (p.consign && !!consOf(p) && consOf(p).nLeft > 0);
+    const isOpen = (p) => st[p.id] !== "done" || poUnpaid(p) || (p.consign && !!consOf(p) && consOf(p).nLeft > 0) || poRefWait(p) > 0;
     const openN = all.filter(isOpen).length, owe = r2(all.filter(poUnpaid).reduce((a, p) => a + poOweAmt(p), 0));
     $("p-open").textContent = S.loaded ? openN : "–"; $("p-open").className = "v" + (openN ? " warn" : "");
     $("p-transit").textContent = S.loaded ? Object.values(transit).reduce((a, q) => a + q, 0) : "–";
@@ -4228,6 +4320,10 @@ details.restock > summary::-webkit-details-marker { display: none; }
           : '<div class="po-amt"><span>' + money(poPaid(po)) + '</span><span class="pill ' + (poUnpaid(po) ? "bad" : "") + '">' + (poUnpaid(po) ? "未付" : "已付") + '</span><span class="pill ' + lab[1] + '">' + lab[0] + "</span></div></div>") +
         '<details class="po-items"' + (s !== "done" || (C && (C.nLeft > 0 || C.owed > 0.004)) ? " open" : "") + '><summary>'  + ((n) => (n ? n + " 种口味" : "口味到货再分"))((po.lines || []).filter((l) => !isSerLine(l)).length) + " · " + boxTxt(allQ) + (gotQ && gotQ < allQ ? " · 已到 " + gotQ + " 根" : "") + "</summary>" + items +
           '<div class="po-tot">合计　' + esc(serSum) + (gks.length > 1 ? "　共 " + boxTxt(allQ) : "") + "（" + allQ + " 根）</div></details>" +
+        (poRefunds(po).length ? '<ul class="hist sw-hist rf-hist">' + poRefunds(po).map((r) => "<li><span>" + fmtD(r.date) + (r.kind === "refund" ? " 缺货退款：" : " 没到的不要了：") + esc(r.out.map((x) => x.t + " ×" + x.qty).join("、")) +
+          (r.kind === "refund" ? (r.got ? " · 退回 " + money(r.amt) + (r.payment ? "（" + esc(payWords(r, r.amt)) + "）" : "") + (r.got_date && r.got_date !== r.date ? " " + fmtD(r.got_date) + " 收到" : "") : ' · <b class="bad">等 ' + esc(poWho(po)) + " 退 " + money(r.amt) + "</b>") : " · 订货单少 " + money(r.amt)) + "</span>" +
+          (r.kind === "refund" && !r.got ? '<button class="btn small" type="button" data-rf-got="' + esc(r.id) + '" data-po="' + esc(po.id) + '">收到了</button>' : "") +
+          '<button class="btn small ghost danger" type="button" data-void-rf="' + esc(r.id) + '" data-po="' + esc(po.id) + '">撤销</button></li>').join("") + "</ul>" : "") +
         ((po.swaps || []).length ? '<ul class="hist sw-hist">' + po.swaps.map((w) => "<li><span>" + fmtD(w.date) + " 换货：" + esc(w.out.map((x) => x.t + " ×" + x.qty).join("、")) + " → " + esc(w.in.map((x) => x.t + " ×" + x.qty).join("、")) + "</span></li>").join("") + "</ul>" : "") +
         /* 到货记录一笔一行（每种到没到齐上面已经写了）；点日期展开看这次到了哪些 */
         (rlist.length ? '<ul class="hist po-rc">' + rlist.map(([rc, r]) => { const q = r.items.reduce((a, m) => a + (Number(m.qty) || 0), 0);
@@ -4236,7 +4332,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
           return '<li><details><summary>' + fmtD(r.date) + " 退回给 " + esc(poWho(po)) + " " + boxTxt(q) + "</summary><small>" + esc(r.items.map((m) => nm(m.sku, m.name) + " ×" + -m.qty).join("、")) + '</small></details><button class="btn small ghost danger" type="button" data-void-ret="' + esc(rk) + '">撤销</button></li>'; }).join("") + "</ul>" : "") +
         '<div class="row-actions">' +
           (s !== "done" ? '<button class="btn small primary" type="button" data-rcv="' + esc(po.id) + '">' + (hasSer ? "到货 · 分配口味" : "登记到货") + "</button>" : "") +
-          (s !== "done" ? '<button class="btn small" type="button" data-swap-po="' + esc(po.id) + '">换货</button>' : "") +
+          (s !== "done" ? '<button class="btn small" type="button" data-swap-po="' + esc(po.id) + '">换货</button><button class="btn small" type="button" data-refund-po="' + esc(po.id) + '">' + (po.consign || poUnpaid(po) ? "没到的不要了" : "缺货退款") + "</button>" : "") +
           (C ? (C.owed > 0.004 ? '<button class="btn small" type="button" data-cs-settle="' + esc(poWho(po)) + '">去对账单结</button>' : "") + (C.nLeft > 0 ? '<button class="btn small" type="button" data-cs-ret="' + esc(po.id) + '">退回给他</button>' : "")
             : poUnpaid(po) ? '<button class="btn small" type="button" data-pay-po="' + esc(po.id) + '">结款</button>' : "") +
           '<button class="btn small" type="button" data-edit-po="' + esc(po.id) + '">编辑</button>' +
@@ -4248,6 +4344,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.rcv) receiveForm(t.dataset.rcv);
     else if (t.dataset.swapPo) swapForm(t.dataset.swapPo);
+    else if (t.dataset.refundPo) refundForm(t.dataset.refundPo);
+    else if (t.dataset.rfGot) refundGotForm(t.dataset.po, t.dataset.rfGot);
+    else if (t.dataset.voidRf) arm(t, "确认撤销？", () => voidRefund(t.dataset.po, t.dataset.voidRf));
     else if (t.dataset.editPo) poForm(t.dataset.editPo);
     else if (t.dataset.payPo) poPayForm(t.dataset.payPo);
     else if (t.dataset.csSettle) ledgerSheet(t.dataset.csSettle);

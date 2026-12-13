@@ -51,6 +51,7 @@ run python3 tests/test_item_del.py
 run python3 tests/test_fruit_group.py
 run python3 tests/test_settle_pick.py
 run python3 tests/test_disc_bal_copy.py
+run python3 tests/test_po_refund.py
 run python3 tests/test_stock_zero.py
 run python3 tests/test_rcv_stepper.py
 run python3 tests/test_picker.py
