@@ -145,7 +145,7 @@ with sync_playwright() as p:
         go(pg, "settings"); pg.wait_for_timeout(300)
         check("设置那一行写「系列介绍（5 个系列写了）」，没有「复制介绍」那块了", "系列介绍（5 个系列写了）" in pg.inner_text("#cf-sum") and pg.locator("#gd-sum").count() == 0 and pg.locator("#gd-edit").count() == 0, pg.inner_text("#cf-sum"))
         pg.click("#set-promo"); pg.wait_for_timeout(300)
-        check("活动照旧在设置里打得开", pg.inner_text("#sheet-title") == "活动" and "Storm is new" in pg.inner_text("#sheet-form"))
+        check("通知（以前叫活动，v63 改名）照旧在设置里打得开", pg.inner_text("#sheet-title") == "通知" and "Storm is new" in pg.inner_text("#sheet-form"))
         pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
         check("没有报错", not errs, errs)
         pg.close()
