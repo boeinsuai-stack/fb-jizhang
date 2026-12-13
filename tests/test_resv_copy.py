@@ -23,7 +23,10 @@ V1 = {"items": {"XF-01": IT("XF-01", "Bar Pro", "Grape Ice", "葡萄冰", 70), "
       "orders": {"o-1": resv("Sam Lee", [L("XF-03", "樱桃", 1, 90), L("XF-01", "葡萄冰", 2, 70), L("XF-02", "薄荷", 1, 60), L("XF-01", "葡萄冰", 1, 70)], meet_time="16:45", place="IGA"),
                  "o-2": resv("", [L("XF-04", "蜜桃冰", 3, 70)], delivery_fee=10, suburb="Como", payment="PayID", meet_date=None),
                  # 口味行最多、但没选地点 / 没付 / 不是配送的一单（v63：以前预览挑它，最后一行「📍 {地点}…」整行不出来，模板里多出来的东西看不到）
-                 "o-4": resv("Ann Wu", [L("XF-04", "蜜桃冰", 1, 70)] * 5, at=D + "T03:00:00Z")},
+                 "o-4": resv("Ann Wu", [L("XF-04", "蜜桃冰", 1, 70)] * 5, at=D + "T03:00:00Z"),
+                 # 没约好几点、写了他说的时间段（预定表「还没定」那栏，call_win）：v63 复制给客人也写出来
+                 "o-5": resv("Bea", [L("XF-02", "薄荷", 1, 60)], call_win="-18:00"), "o-6": resv("Cal", [L("XF-02", "薄荷", 1, 60)], call_win="15:00-16:30"),
+                 "o-7": resv("Dot", [L("XF-02", "薄荷", 1, 60)], call_win="10:30-"), "o-8": resv("Eli", [L("XF-02", "薄荷", 1, 60)], call_win="11:00-13:00")},
       "expenses": {}, "purchases": {}, "transfers": {}, "settlements": {}, "customers": {}, "followups": {}}
 META = {"places": {"list": [{"name": "IGA", "text": "45 George Street, Kensington WA\n\nJust park in the IGA Express car park."}], "at": D + "T00:00:00Z"},
         "copyfmt": {"head": "📦In Stock:", "foot": "📍Pickup in Kensington", "series": True, "price": True, "fruits": True, "cn": False, "alias": {"One": "IGET One"}, "order": ["Ali", "Bar Pro", "One"], "at": D + "T00:00:00Z"}}
@@ -62,6 +65,11 @@ with sync_playwright() as p:
         check("点「复制给客人」一下就复制，不弹出东西", pg.locator("#sheet:not([hidden])").count() == 0 and "Sam Lee" in pg.inner_text("#toast"), pg.inner_text("#toast"))
         check("Sam：按复制口味的系列顺序分组、One 叫 IGET One、括号说明、同口味两行合成 ×3、总价、4:45pm、地点那段话", t1 == WANT1, "\n" + t1 + "\n--- 应该 ---\n" + WANT1)
         check("不写成本、合伙人、备注、中文名", "30" not in t1.replace("$360", "") and "合伙人" not in t1 and "葡萄" not in t1, t1)
+        tw = {k: next((x for x in copy(k).splitlines() if x.startswith("📅")), "") for k in ("o-5", "o-6", "o-7", "o-8")}
+        check("只写了几点之前：「📅 日子, before 6pm」", tw["o-5"] == "📅 " + EN + ", before 6pm", tw)
+        check("几点到几点：「📅 日子, 3–4:30pm」", tw["o-6"] == "📅 " + EN + ", 3–4:30pm", tw)
+        check("几点以后：「📅 日子, after 10:30am」", tw["o-7"] == "📅 " + EN + ", after 10:30am", tw)
+        check("跨中午：「📅 日子, 11am–1pm」", tw["o-8"] == "📅 " + EN + ", 11am–1pm", tw)
         t2 = copy("o-2")
         check("没写名字、配送、付过、没定日子：没有 Hi、含配送费、Paid、Delivery to Como", t2 == WANT2, "\n" + t2 + "\n--- 应该 ---\n" + WANT2)
         # 2026-12-08：格式能改（设置 →「复制给客人的格式」）：模板里 {名字}{口味}{总价}{已付}{时间}{配送}{地点}；这一单没有的那一行整行不要

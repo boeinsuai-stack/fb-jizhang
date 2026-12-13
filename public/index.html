@@ -6167,12 +6167,16 @@ details.restock > summary::-webkit-details-marker { display: none; }
     ord.sort((a, b) => pos(a) - pos(b));
     const body = ord.map((sr) => (f.series && sr ? "【" + copySer(sr, f) + "】\n" : "") + g[sr].map((x) => x.t + " ×" + x.q).join("\n")).join("\n");
     const fee = Number(o.delivery_fee) || 0, t = orderTotal(o);
+    /* 时间（v63，2026-12-13 Bowen：选了几点之前 / 几点到几点，复制给客人也要写出来）：约好几点 = 「, 3pm」；没约好但写了他说的时间段 =
+       「, 3–4pm」「, before 6pm」「, after 10:30am」（预定表里「还没定」那栏，存在 call_win）；以前只写日子 */
+    const ap = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ""); if (!m) return null; const h = Number(m[1]); return { n: (h % 12 || 12) + (m[2] === "00" ? "" : ":" + m[2]), p: h < 12 ? "am" : "pm" }; };
+    const tm = ap(o.meet_time), cw = /^([^-]*)-(.*)$/.exec(o.call_win || ""), c1 = cw && ap(cw[1]), c2 = cw && ap(cw[2]);
+    const hour = tm ? tm.n + tm.p : c1 && c2 ? (c1.p === c2.p ? c1.n + "–" + c2.n + c2.p : c1.n + c1.p + "–" + c2.n + c2.p) : c2 ? "before " + c2.n + c2.p : c1 ? "after " + c1.n + c1.p : "";
     let when = "";
     if (o.meet_date) {
       const d = new Date(o.meet_date + "T12:00:00"), DW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-      const tm = /^(\d{1,2}):(\d{2})$/.exec(o.meet_time || ""), h = tm ? Number(tm[1]) : 0;
-      when = DW[d.getDay()] + " " + d.getDate() + " " + MN[d.getMonth()] + (tm ? ", " + (h % 12 || 12) + (tm[2] === "00" ? "" : ":" + tm[2]) + (h < 12 ? "am" : "pm") : "");
-    }
+      when = DW[d.getDay()] + " " + d.getDate() + " " + MN[d.getMonth()] + (hour ? ", " + hour : "");
+    } else if (hour) when = hour.charAt(0).toUpperCase() + hour.slice(1);
     /* v63：优惠写「$10 off」；预定上说好这单收回 / 抵掉上次的，总价写到时候收的数 */
     const bk = balBack(o), tn = [];
     if (fee && (o.lines || []).length) tn.push("incl. " + money(fee) + " delivery");
