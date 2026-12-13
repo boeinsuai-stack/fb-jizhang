@@ -1389,6 +1389,9 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const first = (tab) => { for (const t of texts) { let best = null; for (const [g, rx] of tab) { const m = rx.exec(t); if (m && (!best || m.index < best[0])) best = [m.index, g]; } if (best) return best[1]; } return null; };
     const g = first(FRUIT_G) || first(REST_G) || "其他"; FGC.set(key, g); return g;
   }
+  /* 跟「复制口味」清单同一个排法（v63，2026-12-13 Bowen：快速下单按复制列表那样按字母排，水果小圆点留着）：售价低的在前（没填售价的最后），同价按英文名字母 */
+  const cpKey = (i) => { const v = numOrNull(i && i.price_aud); return v != null && v > 0 ? v : Infinity; };
+  const byCopy = (a, b) => cpKey(a) - cpKey(b) || enOf(a).localeCompare(enOf(b)) || bySku(a, b);
   const byFruit = (a, b) => FG_ORDER.indexOf(fruitGroup(a)) - FG_ORDER.indexOf(fruitGroup(b)) || enOf(a).localeCompare(enOf(b), "en", { sensitivity: "base" }) || bySku(a, b);
   /* 格子按组画：格子照样连着排（组名单独占一行会把 Ali 有货的 3 行拉成 7 行，试过）；同组中文名前一个同色小圆点（fgCls；12-09 以前是左边彩色细条，Bowen 嫌丑）。
      sec(i) 变了的地方（有货 → 没货 → 停售）画一行分段 */
@@ -5358,7 +5361,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     let list = ql ? all.filter((i) => hit(i) && (!inTab || seriesOf(i) === qoTab))
       : qoTab === "live" ? live : all.filter((i) => seriesOf(i) === qoTab);
     const rank = (i) => (st(i) > 0 ? 0 : i.status === "停售" ? 2 : 1);
-    list = list.slice().sort((a, b) => rank(a) - rank(b) || byFruit(a, b)); // 有货在前，然后按水果分组、字母（以前有货的按剩几根排，位置老在变）
+    list = list.slice().sort((a, b) => rank(a) - rank(b) || byCopy(a, b)); // 有货在前，然后跟复制口味一样按售价、字母（v59–v62 按水果分组；更早按剩几根排，位置老在变）
     const showSer = qoTab === "live";
     const tile = (i) => {
       const q = st(i), n = cart[i.sku] || 0, r = RV[i.sku] || 0;
@@ -5830,7 +5833,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const pr = (i) => { const v = numOrNull(i.price_aud); return v != null && v > 0 ? v : null; };
     const key = (v) => (v == null ? Infinity : v), $p = (v) => "$" + (Math.round(v * 100) / 100);
     const blocks = order.map((sr) => {
-      const list = items.filter((i) => seriesOf(i) === sr).sort((a, b) => key(pr(a)) - key(pr(b)) || enOf(a).localeCompare(enOf(b)));
+      const list = items.filter((i) => seriesOf(i) === sr).sort(byCopy); // 快速下单也用这个排法
       const ps = [...new Set(list.map(pr).filter((v) => v != null))], oneP = f.price && ps.length === 1 && list.every((i) => pr(i) != null), one = f.series && oneP;
       const line = (i) => enOf(i) + (f.cn && i.name && i.name !== enOf(i) ? " " + i.name : "") + (f.fruits && i.fruits && String(i.fruits).trim() ? " (" + String(i.fruits).trim() + ")" : "") + (f.price && !one && pr(i) != null ? " " + $p(pr(i)) : "");
       return { sr, low: list.length ? key(pr(list[0])) : Infinity, rank: order.indexOf(sr), head: serHead(sr, f, oneP ? $p(ps[0]) : "", pm),

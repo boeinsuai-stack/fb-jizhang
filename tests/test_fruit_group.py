@@ -40,8 +40,9 @@ results = []
 def check(name, ok, extra=""):
     results.append(ok); print(("✅ " if ok else "❌ ") + name + (("  " + str(extra)) if extra and not ok else ""))
 GRID = """(sel) => [...document.querySelectorAll(sel + ' > div')].map((d) => d.classList.contains('t-sec') ? '|' + d.textContent : ((d.querySelector('.t-en') || {}).textContent || '') + ':' + ((d.className.match(/fg(\\d+)/) || [])[1] || ''))"""
-IN = ["Chupa Chups Strawberry:0", "Strawberry Kiwi:0", "Blueberry Ice:1", "Mango Ice:6", "Grapefruit Lemon:7", "Dynamic Mint:8", "Fruity Skittles:9"]
-OUT = ["Strawberry Watermelon:0", "Grape Ice:3"]
+# v63（2026-12-13 Bowen）：快速下单改成跟复制口味清单一样按售价、字母排（这里都是 $70 = 按字母），水果小圆点（fgN）照旧
+IN = ["Blueberry Ice:1", "Chupa Chups Strawberry:0", "Dynamic Mint:8", "Fruity Skittles:9", "Grapefruit Lemon:7", "Mango Ice:6", "Strawberry Kiwi:0"]
+OUT = ["Grape Ice:3", "Strawberry Watermelon:0"]
 
 with sync_playwright() as p:
     br = p.chromium.launch(executable_path=os.environ.get("CHROME", "/usr/bin/google-chrome"), args=["--no-sandbox"])
@@ -55,8 +56,8 @@ with sync_playwright() as p:
         for x in ("**/firebase-auth-compat.js", "**/firebase-firestore-compat.js"): pg.route(x, lambda r: r.fulfill(body="", content_type="text/javascript"))
         pg.goto(URL + "#inventory"); pg.wait_for_selector("#qo-tiles .tile", timeout=15000); pg.wait_for_timeout(500)
         g = pg.evaluate(GRID, "#qo-tiles")
-        check("快速下单：有货的按水果分组（草莓 → 莓果 → 热带 → 柑橘 → 薄荷 → 糖果）、组内按字母，再「没货」一行，没货的同样分组", g == IN + ["|没货 · 点了找合伙人拿"] + OUT, g)
-        check("Chupa Chups Strawberry 算草莓（牌子词不算）、Grapefruit Lemon 算柑橘（不算葡萄）、Fruity Skittles 算糖果", g[0].startswith("Chupa") and "Grapefruit Lemon:7" in g and "Fruity Skittles:9" in g, g)
+        check("快速下单：有货的跟复制口味一样按字母排，再「没货」一行，没货的同样按字母", g == IN + ["|没货 · 点了找合伙人拿"] + OUT, g)
+        check("小圆点照旧按水果：Chupa Chups Strawberry 算草莓（牌子词不算）、Grapefruit Lemon 算柑橘（不算葡萄）、Fruity Skittles 算糖果", "Chupa Chups Strawberry:0" in g and "Grapefruit Lemon:7" in g and "Fruity Skittles:9" in g, g)
         # 样子（12-09 Bowen：彩色边条太丑）：没有边条；中文名前一个小圆点；格子里按钮的字是正常文字色（以前 --fg 重名，被染成水果色）
         st = pg.evaluate("""() => { const t = document.querySelector('#qo-tiles .tile.fg0:not(.out)'), m = t.querySelector('.t-main'), b = getComputedStyle(t.querySelector('.t-cn'), '::before');
           return { shadow: getComputedStyle(m).boxShadow, w: b.width, bg: b.backgroundColor }; }""")
