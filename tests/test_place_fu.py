@@ -138,17 +138,17 @@ with sync_playwright() as p:
         tab(pg, "later"); br_ = row(pg, "Ben").first
         check("约好以后里 Ben 也写着地点和「下午 4–6 点联系」", "Coles 停车场" in br_.inner_text() and "下午 4–6 点联系" in br_.inner_text(), br_.inner_text())
 
-        # 记预定：写了 Ben 自动带上
+        # 记预定：写了 Ben 自动带上地点；时间不带（12-20 Bowen：一写老客人名字就冒出默认时间，不要）
         resv(pg, "Ben")
         got = (pg.evaluate("(document.querySelector('input[name=f-plr]:checked') || {}).value"), pg.input_value("#f-cfrom"), pg.input_value("#f-cto"))
-        check("记预定写 Ben：地点、联系时间自动带上", got == ("Coles 停车场", "16:00", "18:00"), got)
+        check("记预定写 Ben：地点自动带上，联系时间空着", got == ("Coles 停车场", "", ""), got)
         save(pg)
         ob = next(o for o in S(pg, "orders") if o.get("customer") == "Ben" and o.get("status") == "reserved")
-        check("预定上存了地点、联系时间，没有几点", ob.get("place") == "Coles 停车场" and ob.get("call_win") == "16:00-18:00" and not ob.get("meet_time"), ob)
+        check("预定上存了地点，没有联系时间、没有几点", ob.get("place") == "Coles 停车场" and not ob.get("call_win") and not ob.get("meet_time"), ob)
         go(pg, "reserve")
         card = pg.locator("#resv details.rv").filter(has=pg.locator('b:text-is("Ben")')).first
         ct = card.inner_text()
-        check("预定卡片：「今天 · 暂未确定时间」「下午 4–6 点联系」「Coles 停车场」", "今天 · 暂未确定时间" in ct and "下午 4–6 点联系" in ct and "Coles 停车场" in ct, ct)
+        check("预定卡片：「今天 · 暂未确定时间」「Coles 停车场」，不拿资料里的「下午 4–6 点联系」", "今天 · 暂未确定时间" in ct and "下午 4–6 点联系" not in ct and "Coles 停车场" in ct, ct)
         card.locator("summary").click(); pg.wait_for_timeout(150)
         pg.evaluate("navigator.clipboard.writeText('')")
         card.locator("[data-copy-place]").click(); pg.wait_for_timeout(300)

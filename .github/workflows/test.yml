@@ -68,6 +68,8 @@ jobs:
         run: python tests/test_settle_date.py
       - name: 预定交货时间、按时间排
         run: python tests/test_meet.py
+      - name: 预定的时间、地点默认值
+        run: python tests/test_meet_default.py
       - name: 客人多给：原因、送我的不用还
         run: python tests/test_gift.py
       - name: 合伙人名字按钮不重复

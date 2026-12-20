@@ -26,7 +26,7 @@
   **不要改回 CDN**：<script> 跨域加载是不透明响应，Service Worker 存不住，没网时 App 会空白
 - `public/sw.js`：安装时预存 App + vendor；**SHELL 里的文件（App 本身）先用存的**（2026-11-16，以前网络优先 3 秒超时，信号差白屏 3 秒 × 2）；带 `cache:"reload"/"no-store"` 的照旧走网络；其他本站文件网络优先 3 秒；vendor 缓存优先；字体先用缓存。
   新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版。**装新版时 App 本身的文件带 `?v=版本号` 找服务器要、核对 index.html 的版本号（v55 起，见下面「换新版」）**
-- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-14 线上 fb-app-v63）
+- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-20 线上 fb-app-v64）
 
 ## v2 数据结构：每件事只记一次（分支 v2，2026-11-10；上线 = 店主在设置页迁移后 meta/schema.version = 2）
 - `public/v2.js`：`migrate(旧各集合)` → v2；`project(v2)` → App 原来的样子（流水、支出、结账反向指针），**内存里现算，不存**；`createStore(db, getItems, onChange)` = 读写翻译层
@@ -715,6 +715,18 @@
   入口：**客户页最上面 `#cx-note`**（`renderNotice()`，renderCustomers 和 meta/promos 监听里都画）：在用的每条一行「📢 标题 + 第一行字」+「复制」（有字有图 = promoCopyAll 一起复制，只有字 = 复制文字），点标题打开全部通知；
   一条都没在用 → 一行小字「📢 通知：节日、放假要告诉大家的话…」。设置里那块也改叫「通知」。test_promo 74
 - 测试 `tests/test_disc_bal_copy.py` 92（编的数据，旧/新结构；旧代码第一项就不过）；test_cust_bal、test_stock_zero 各改了一项（预定上现在能勾 / 标题多了「复制」）；test_fruit_group 快速下单那项改成按字母
+
+## v64：记预定不带默认时间、老客人地点带上次交易的、点时间框从整点开始（fix-meet-default，2026-12-20 Bowen）
+- Bowen：记账时一写客人名字就有一个默认的时间，不要；老客人的地址可以是上次交易的地址；时间取现在的整数比较方便
+- 原因：`wireMeetCust` 把客户资料里的 `call`（几点方便联系）填进「还没定」的从几点 / 到几点；这个 `call` 是 `afterMeet` 每次存预定时自动记进去的 → 每次都是上次的时间。
+  真实数据（12-19）220 个客人里 46 个有 call（13:06、09:11 这种）。预定卡片在这单没写时间时也拿 cc.call 显示
+- 现在：
+  - 写了客人名字 → 只带地点：`lastPlace(name)` = 他的单里按 date、at 最新、写了地点的那一单；没有才用资料里的 place。换成没地点的客人，自动选的取消；自己点过地点不动；
+    **编辑已有的预定打开时不动地点**（以前配送单没写地点，点编辑再保存会被悄悄填上地点和上次的时间）
+  - 时间一律不带；`afterMeet` 不再把这单的 call_win 写进客户资料（资料里的「一般几点方便联系」只在编辑资料时自己填，以前存的照旧留着）；预定卡片这单没写联系时间就不写
+  - 空的时间框手指点开（pointerup；滑动页面是 pointercancel 不填）先填下一个整点：14:49 → 15:00，整点不变，最晚 23:00；到几点 = 从几点 + 1 小时，只写了到几点时从几点 = 到几点 − 1 小时。
+    打开表单时照旧空着。iPhone 上空时间框一点开本来就会自己填现在几点（真实数据约好几点的 141 单 65 单是零碎分钟），现在从整点开始滚。**还没在真 iPhone 上验证 pointerup 在滚轮弹出之前**
+- 测试 `tests/test_meet_default.py` 54/54（编的数据，旧/新结构；旧代码 19 项不过）；test_place_fu「记预定写 Ben」改成联系时间空着、卡片不写资料里的时间
 
 ## 已知问题
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超

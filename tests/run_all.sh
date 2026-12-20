@@ -28,6 +28,7 @@ run python3 tests/test_followup.py
 run python3 tests/test_handoff.py
 run python3 tests/test_settle_date.py
 run python3 tests/test_meet.py
+run python3 tests/test_meet_default.py
 run python3 tests/test_gift.py
 run python3 tests/test_pnames.py
 run python3 tests/test_po_swap.py

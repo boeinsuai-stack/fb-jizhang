@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v63"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v64"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
 <script>/* 窗口没到屏幕底（iOS 26 主屏幕 App）就不再垫底部安全区，见 :root 那段说明 */(function(){function f(){var d=document.documentElement,sa=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),full=Math.max(screen.width,screen.height),port=innerHeight>=innerWidth;d.classList.toggle("ios-app",navigator.standalone===true);d.classList.toggle("vp-short",!!(sa&&port&&innerHeight<full-8));}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);addEventListener("load",function(){f();setTimeout(f,600);});if(window.visualViewport)visualViewport.addEventListener("resize",f);})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1505,31 +1505,37 @@ details.restock > summary::-webkit-details-marker { display: none; }
     return { meet_date: $("f-mdate").value || today(), meet_time: set ? $("f-mtime").value || null : null, place: nw || (document.querySelector('input[name="f-plr"]:checked') || {}).value || null, call_win: set ? null : readCall() };
   }
   const custByName = (n) => { const k = normName(n); return k ? customerBook().find((c) => normName(c.name) === k) || null : null; };
-  /* 写了客人名字：他一般在哪见面、几点方便联系自动带上（自己点过地点就不动） */
-  function wireMeetCust() {
-    if (!$("f-pl") || !$("f-cust")) return; let touched = !!document.querySelector('input[name="f-plr"]:checked');
+  /* 老客人上次交易在哪：他的单里按日期、记单时间最新、写了地点的那一单 */
+  function lastPlace(name) { const k = normName(name); if (!k) return ""; let best = "", bk = "";
+    for (const o of S.orders) { if (!o.place || normName(o.customer || "") !== k) continue; const key = (o.date || "") + "|" + (o.at || ""); if (key > bk) { bk = key; best = o.place; } }
+    return best; }
+  /* 写了客人名字：地点自动选他上次交易的那个（没有就用客户资料里的「一般在哪见面」）；自己点过地点就不动。
+     时间不带（2026-12-20 Bowen：一写老客人的名字就冒出一个默认时间，不要）——以前把客户资料里的「几点方便联系」填进「从几点 / 到几点」，
+     那个值是上次预定自动记进去的（真实数据 46 个客人有，13:06、09:11 这种），所以每次都是上次的时间。
+     编辑已有的预定：打开时不动它原来的地点，改了名字才换 */
+  function wireMeetCust(isEdit) {
+    if (!$("f-pl") || !$("f-cust")) return; let touched = !!document.querySelector('input[name="f-plr"]:checked'), auto = null;
     $("f-pl").addEventListener("click", () => { touched = true; });
     const fill = () => {
-      const c = custByName($("f-cust").value); if (!c) return;
-      if (!touched && c.place) {
-        let r = [...document.querySelectorAll('input[name="f-plr"]')].find((x) => x.value === c.place);
-        if (!r) { $("f-pladd").insertAdjacentHTML("beforebegin", '<label class="chip"><input type="radio" name="f-plr" value="' + esc(c.place) + '"> ' + esc(c.place) + "</label>"); r = [...document.querySelectorAll('input[name="f-plr"]')].find((x) => x.value === c.place); }
-        r.checked = true; $("f-pl").__was = c.place;
-      }
-      if (c.call && !$("f-cfrom").value && !$("f-cto").value) { const m = /^([^-]*)-(.*)$/.exec(c.call) || []; $("f-cfrom").value = m[1] || ""; $("f-cto").value = m[2] || ""; }
+      if (touched) return;
+      const v = $("f-cust").value, c = custByName(v), pl = lastPlace(v) || (c && c.place) || "";
+      const cur = document.querySelector('input[name="f-plr"]:checked');
+      if (!pl) { if (auto && cur && cur.value === auto) { cur.checked = false; $("f-pl").__was = null; } auto = null; return; }
+      let r = [...document.querySelectorAll('input[name="f-plr"]')].find((x) => x.value === pl);
+      if (!r) { $("f-pladd").insertAdjacentHTML("beforebegin", '<label class="chip"><input type="radio" name="f-plr" value="' + esc(pl) + '"> ' + esc(pl) + "</label>"); r = [...document.querySelectorAll('input[name="f-plr"]')].find((x) => x.value === pl); }
+      r.checked = true; $("f-pl").__was = pl; auto = pl;
     };
     $("f-cust").addEventListener("change", fill); $("f-cust").addEventListener("input", fill);
     const sug = $("f-cust-sug"); if (sug) sug.addEventListener("click", () => setTimeout(fill, 0));
-    fill();
+    if (!isEdit) fill();
   }
-  /* 存预定以后：新地点进地点库；客人还没有地点标签就打上这个；他说的联系时间记到客户资料 */
+  /* 存预定以后：新地点进地点库；客人还没有地点标签就打上这个。
+     这单的联系时间不再记进客户资料（2026-12-20：记进去下次就成了默认时间）；客户资料里的「一般几点方便联系」只在编辑资料时自己填 */
   async function afterMeet(name, m) {
     if (!m) return; await ensurePlace(m.place);
-    if (!name || (!m.place && !m.call_win)) return;
-    const c = custByName(name) || { id: custId(name), name: name.trim(), p: {} }, patch = {};
-    if (m.place && !c.p.place) patch.place = m.place;
-    if (m.call_win && c.p.call !== m.call_win) patch.call = m.call_win;
-    if (Object.keys(patch).length) await custPatch(c, patch);
+    if (!name || !m.place) return;
+    const c = custByName(name) || { id: custId(name), name: name.trim(), p: {} };
+    if (!c.p.place) await custPatch(c, { place: m.place });
   }
   function wireMeet() {
     const box = $("f-pl"); if (!box) return; let was = (document.querySelector('input[name="f-plr"]:checked') || {}).value;
@@ -1593,6 +1599,20 @@ details.restock > summary::-webkit-details-marker { display: none; }
   let pickOk = null, pickAt = 0;
   const allowPick = (el) => { pickOk = el; pickAt = Date.now(); };
   document.addEventListener("pointerdown", (e) => { const t = e.target && e.target.closest ? e.target.closest("input") : null; if (isPick(t)) allowPick(t); }, true);
+  /* 空的时间框，手指点开时先填一个整点（2026-12-20 Bowen：时间就取现在的整数，好选）。iPhone 上空框一点开会自己填现在几点（14:49 这种），
+     滚轮从那里开始，真实数据里约好几点的 141 单有 65 单是 10:47、13:59 这种零碎分钟。现在：下一个整点（14:49 → 15:00，正好 15:00 就是 15:00）；
+     「到几点」在「从几点」写了以后 = 从几点 + 1 小时，「从几点」在只写了「到几点」时 = 到几点 − 1 小时。
+     只在手指点（pointerup；手指一滑是在滚页面，浏览器发 pointercancel，不会填），打开表单时照旧空着、不存 */
+  const hhmm = (m) => { m = Math.max(0, Math.min(23 * 60 + 59, m)); return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+  const toMin = (v) => { const m = /^(\d\d):(\d\d)/.exec(v || ""); return m ? +m[1] * 60 + +m[2] : null; };
+  function roundStart(t) {
+    const pair = { "f-cto": "f-cfrom", "f-cfrom": "f-cto" }[t.id], o = pair && $(pair) && toMin($(pair).value);
+    if (o != null) return hhmm(t.id === "f-cto" ? o + 60 : o - 60);
+    const d = new Date(), h = d.getHours() + (d.getMinutes() ? 1 : 0); return hhmm(Math.min(23, h) * 60);
+  }
+  document.addEventListener("pointerup", (e) => { const t = e.target && e.target.closest ? e.target.closest("input") : null;
+    if (!t || t.type !== "time" || t.value || t.disabled || t.readOnly) return;
+    t.value = roundStart(t); t.dispatchEvent(new Event("input", { bubbles: true })); t.dispatchEvent(new Event("change", { bubbles: true })); }, true);
   document.addEventListener("focusin", (e) => {
     const t = e.target; if (!isPick(t) || (pickOk === t && Date.now() - pickAt < 3000)) return;
     // 在 focusin 里直接 blur 不生效（焦点还在换）：这一步走完马上放掉；点标签那种（还在处理点击）下一拍再放一次
@@ -2182,7 +2202,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
       $("f-payshow").addEventListener("click", () => { payShown = true; layout(); });
       layout();
       $("f-resv").addEventListener("change", () => { $("sheet-title").textContent = $("f-resv").checked ? "记一笔预定" : "记一笔卖出"; $("f-meet").hidden = !$("f-resv").checked; layout(); bal.paint(); recalc(); });
-      wireMeet(); wireMeetCust();
+      wireMeet(); wireMeetCust(!!edit);
       /* 再点一下已选的付款方式 = 取消（预定可以先不选） */
       let payWas = curPay();
       $("f-paychips").addEventListener("click", (e) => { const r = e.target.closest('input[name="f-payr"]'); if (!r) return; if (r.value === payWas) { r.checked = false; payWas = ""; recalc(); } else payWas = r.value; });
@@ -7045,7 +7065,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     $("td-strip").innerHTML = (dueN ? '<a href="#reserve"><b>交货</b> ' + dueN + ' 单<span class="pt-more">›</span></a>' : "") + (fN ? '<a href="#customers"><b>要找</b> ' + fN + ' 个人<span class="pt-more">›</span></a>' : "");
     const CB = {}; for (const c of customerBook()) CB[normName(c.name)] = c;
     $("resv").innerHTML = resv.map((o) => { const t = orderTotal(o), n = (o.lines || []).reduce((a, l) => a + (Number(l.qty) || 0), 0);
-      const cc = CB[normName(o.customer || "")] || null, pl = o.place || (cc && cc.place) || "", call = !o.meet_time ? callTxt(o.call_win || (cc && cc.call) || "") : "";
+      const cc = CB[normName(o.customer || "")] || null, pl = o.place || (cc && cc.place) || "", call = !o.meet_time ? callTxt(o.call_win || "") : ""; // 这单自己没写联系时间就不写（12-20：以前拿客户资料里的，等于上次的时间）
       const who = o.customer || (o.note || "").split(/[（(，,·]/)[0].trim().slice(0, 18);
       /* 备注（见面时间、地点……）直接写在没点开的卡片上（2026-11-17 Bowen：写了备注，概览上看不到）；以前只在点开后显示 */
       const rvNote = o.note && o.note.trim() !== who ? '<span class="rv-note">' + esc(o.note) + "</span>" : "";
