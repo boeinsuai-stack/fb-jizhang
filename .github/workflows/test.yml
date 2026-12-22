@@ -70,6 +70,8 @@ jobs:
         run: python tests/test_meet.py
       - name: 预定的时间、地点默认值
         run: python tests/test_meet_default.py
+      - name: 合伙人手上的货（复制口味带上、默认找他拿）
+        run: python tests/test_pstock.py
       - name: 客人多给：原因、送我的不用还
         run: python tests/test_gift.py
       - name: 合伙人名字按钮不重复

@@ -142,11 +142,14 @@
       /* 系列资料（meta/series，2026-12-05：口数）也抄 */
       const mse = relay.data.meta && relay.data.meta.series;
       if (mse && fp(mse) !== (meta && meta.series_fp)) { await put("set", "meta/series", mse).catch(() => { failed++; }); }
+      /* 合伙人手上的货（meta/pstock，v65）：复制口味会带上，也抄 */
+      const mps = relay.data.meta && relay.data.meta.pstock;
+      if (mps && fp(mps) !== (meta && meta.pstock_fp)) { await put("set", "meta/pstock", mps).catch(() => { failed++; }); }
       const mpr = relay.data.meta && relay.data.meta.promos;
       if (mpr && fp(mpr) !== (meta && meta.promos_fp)) { await put("set", "meta/promos", mpr).catch(() => { failed++; }); }
       for (const c of COLS) if (fps[c]) await put("set", "meta/fp_" + c, { fp: fps[c] });
       const counts = {}; for (const c of COLS) if (relay.data[c]) counts[c] = Object.keys(relay.data[c]).length;
-      meta = { file_id: f.id, file_modified: f.modifiedTime, uploaded_at: relay.uploaded_at || null, last_record: relay.last_record || null, counts, places_fp: mpl ? fp(mpl) : null, pprice_fp: mpp ? fp(mpp) : null, promos_fp: mpr ? fp(mpr) : null, series_fp: mse ? fp(mse) : null, mirrored_at: new Date().toISOString(), result: { written: plan.length - failed, failed } };
+      meta = { file_id: f.id, file_modified: f.modifiedTime, uploaded_at: relay.uploaded_at || null, last_record: relay.last_record || null, counts, places_fp: mpl ? fp(mpl) : null, pprice_fp: mpp ? fp(mpp) : null, promos_fp: mpr ? fp(mpr) : null, series_fp: mse ? fp(mse) : null, pstock_fp: mps ? fp(mps) : null, mirrored_at: new Date().toISOString(), result: { written: plan.length - failed, failed } };
       await put("set", "meta/mirror", meta);
       if (failed) show("warn", failed + " 条没写进去，点「重新读取」补上", true);
       else show("ok", asof(meta) + (plan.length ? " · 刚更新 " + plan.length + " 条" : ""), true);

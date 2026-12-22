@@ -534,7 +534,7 @@
      写入前把每条记录原来的样子存进 relay_undo/<清单id>，可以一键撤销。只认最新一份清单。 */
   const INBOX_COLLS = ["items", "movements", "orders", "expenses", "purchases", "settlements", "transfers", "customers", "followups", "meta"];
   /* meta 只放开这两份设置（2026-12-05：Claude 帮 Bowen 记系列口数、复制口味的顺序）。schema、relay_applied 这些绝对不能让改动文件碰 */
-  const INBOX_META = ["series", "copyfmt"];
+  const INBOX_META = ["series", "copyfmt", "pstock"]; // pstock：合伙人手上的货（v65），Bowen 在对话里发合伙人的清单时 Claude 能帮他记
   const INBOX_LABEL = { items: "香型", movements: "库存流水", orders: "订单", expenses: "支出", purchases: "订货单", settlements: "结账", transfers: "合伙人往来", customers: "客户资料", followups: "跟进", meta: "设置" };
   const ID_OK = /^[A-Za-z0-9_\-.~:@+]{1,200}$/;
   let inbox = null, inboxBusy = false, inboxBar = null, inboxDone = null;
