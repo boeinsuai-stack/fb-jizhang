@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v65"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name="app-version" content="fb-app-v66"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="FB 记账"><meta name="theme-color" content="#2f6b5a"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><script src="https://accounts.google.com/gsi/client" async></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:min(env(safe-area-inset-bottom,0px),34px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>FB 记账</title>
 <script>/* 窗口没到屏幕底（iOS 26 主屏幕 App）就不再垫底部安全区，见 :root 那段说明 */(function(){function f(){var d=document.documentElement,sa=navigator.standalone===true||!!(window.matchMedia&&matchMedia("(display-mode: standalone)").matches),full=Math.max(screen.width,screen.height),port=innerHeight>=innerWidth;d.classList.toggle("ios-app",navigator.standalone===true);d.classList.toggle("vp-short",!!(sa&&port&&innerHeight<full-8));}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,300);});addEventListener("pageshow",f);addEventListener("load",function(){f();setTimeout(f,600);});if(window.visualViewport)visualViewport.addEventListener("resize",f);})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2740,15 +2740,15 @@ details.restock > summary::-webkit-details-marker { display: none; }
   function renderStockBox(D, RV) {
     /* 2026-11-29 Bowen：零库存的口味在库存页也要看得到 → 每个系列有货的在上面，没货的（不含停售）灰着排在下面写 0；「能卖 N 根」照旧只算有货的 */
     const ON = S.items.filter((i) => !isGeneric(i) && (D.st[i.sku] || 0) > 0), av = (i) => Math.max(0, D.st[i.sku] || 0) - (RV[i.sku] || 0);
-    const OFF = S.items.filter((i) => !isGeneric(i) && (D.st[i.sku] || 0) <= 0 && i.status !== "停售");
+    const OFF = S.items.filter((i) => !isGeneric(i) && (D.st[i.sku] || 0) <= 0 && (i.status !== "停售" || psN(i.sku))); // 停售的合伙人有也列（v66：有货比停售优先）
     const sers = SERIES.concat([...new Set(ON.concat(OFF).map(seriesOf))].filter((x) => !SERIES.includes(x)));
     const tot = {}; let all = 0;
     const cols = sers.map((sr) => {
       const byNm = (a, b) => nm(a.sku).localeCompare(nm(b.sku)), on = ON.filter((i) => seriesOf(i) === sr).sort(byNm), zero = OFF.filter((i) => seriesOf(i) === sr).sort(byNm), its = on.concat(zero);
       const n = on.reduce((a, i) => a + av(i), 0); tot[sr] = n; all += n;
       if (!its.length && !SERIES.includes(sr)) return "";
-      return '<div class="sb-col"><h3><span>' + esc(sr) + '</span><span class="sb-hr"><b>' + n + " 根</b>" + (n > 0 || its.some((i) => i.status !== "停售" && av(i) <= 0 && psN(i.sku)) ? '<button type="button" class="sb-cp" data-sbcp="' + esc(sr) + '" aria-label="复制 ' + esc(sr) + ' 的库存">复制</button>' : "") + "</span></h3>" + (its.length ? "<ul>" + its.map((i) => { const z = !on.includes(i), q = z ? 0 : av(i), r = RV[i.sku] || 0;
-        return "<li" + (z ? ' class="zero"' : q <= 1 ? ' class="low"' : "") + ' data-sbe="' + esc(i.sku) + '"><span title="' + esc(nm(i.sku)) + '">' + esc(nm(i.sku)) + "</span><b>" + q + (r ? "<i>订" + r + "</i>" : "") + (q <= 0 && i.status !== "停售" && psN(i.sku) ? '<i class="sb-ps">' + esc(psTxt(i.sku)) + "</i>" : "") + "</b></li>"; }).join("") + "</ul>" : '<p class="sb-empty">没货</p>') + "</div>";
+      return '<div class="sb-col"><h3><span>' + esc(sr) + '</span><span class="sb-hr"><b>' + n + " 根</b>" + (n > 0 || its.some((i) => av(i) <= 0 && psN(i.sku)) ? '<button type="button" class="sb-cp" data-sbcp="' + esc(sr) + '" aria-label="复制 ' + esc(sr) + ' 的库存">复制</button>' : "") + "</span></h3>" + (its.length ? "<ul>" + its.map((i) => { const z = !on.includes(i), q = z ? 0 : av(i), r = RV[i.sku] || 0;
+        return "<li" + (z ? ' class="zero"' : q <= 1 ? ' class="low"' : "") + ' data-sbe="' + esc(i.sku) + '"><span title="' + esc(nm(i.sku)) + '">' + esc(nm(i.sku)) + "</span><b>" + q + (r ? "<i>订" + r + "</i>" : "") + (q <= 0 && psN(i.sku) ? '<i class="sb-ps">' + esc(psTxt(i.sku)) + "</i>" : "") + "</b></li>"; }).join("") + "</ul>" : '<p class="sb-empty">没货</p>') + "</div>";
     }).join("");
     $("sb-total").textContent = S.loaded ? all : "–";
     $("sb-sers").textContent = S.loaded ? sers.filter((x) => tot[x]).map((x) => x + " " + tot[x]).join(" · ") : "";
@@ -2768,7 +2768,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   /* v65：手上没货、合伙人有的口味也列；他的根数知道就写 ×N，不知道几根的只写名字（Total 只加写了数的） */
   function stockListText(sr) {
     const D = derive(), RV = reservedQty();
-    const its = S.items.filter((i) => !isGeneric(i) && seriesOf(i) === sr).map((i) => { const q = (D.st[i.sku] || 0) - (RV[i.sku] || 0); return { i, q: Math.max(0, q), p: q > 0 || i.status === "停售" ? 0 : psN(i.sku) }; })
+    const its = S.items.filter((i) => !isGeneric(i) && seriesOf(i) === sr).map((i) => { const q = (D.st[i.sku] || 0) - (RV[i.sku] || 0); return { i, q: Math.max(0, q), p: q > 0 ? 0 : psN(i.sku) }; })
       .filter((x) => x.q > 0 || x.p > 0).sort((a, b) => nm(a.i.sku).localeCompare(nm(b.i.sku)));
     const num = (x) => (x.q > 0 ? x.q : x.p === Infinity ? null : x.p);
     const head = [noCJK(copySer(sr)) || noCJK(sr) || sr, noCJK(puffsOf(sr))].filter(Boolean).join(" "), tot = its.reduce((a, x) => a + (num(x) || 0), 0);
@@ -5501,7 +5501,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     if (qoTab !== "live" && !sers.includes(qoTab)) qoTab = sers[0] || "live";
     if (qoTab === "live" && !ql0) qoTab = sers.includes(qoLast) ? qoLast : sers[0] || "live";
     if (qoTab !== "live") qoLast = qoTab;
-    const live = all.filter((i) => st(i) > 0 || (i.status !== "停售" && pStock()[i.sku]));
+    const live = all.filter((i) => st(i) > 0 || pStock()[i.sku]);
     $("qo-tabs").querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.qt === qoTab && (qoTab !== "live" || !qoQuery.trim()))));
     const ql = qoQuery.trim().toLowerCase();
     $("qo-q").placeholder = qoTab === "live" ? "在全部系列里搜" : "在 " + qoTab + " 里搜口味（英文、中文都行）";
@@ -5509,14 +5509,14 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const inTab = qoTab !== "live" && ql; // 选了某个系列再搜：只在这个系列里找
     let list = ql ? all.filter((i) => hit(i) && (!inTab || seriesOf(i) === qoTab))
       : qoTab === "live" ? live : all.filter((i) => seriesOf(i) === qoTab);
-    const PS = pStock(), psOk = (i) => st(i) <= 0 && i.status !== "停售" && !!PS[i.sku]; // 合伙人手上有（v65）：跟有货的排在一起，跟复制口味一样
+    const PS = pStock(), psOk = (i) => st(i) <= 0 && !!PS[i.sku]; // 合伙人手上有（v65）：跟有货的排在一起，跟复制口味一样；停售的也算（v66：停售只是因为自己没货）
     const rank = (i) => (st(i) > 0 || psOk(i) ? 0 : i.status === "停售" ? 2 : 1);
     list = list.slice().sort((a, b) => rank(a) - rank(b) || byCopy(a, b)); // 有货在前，然后跟复制口味一样按售价、字母（v59–v62 按水果分组；更早按剩几根排，位置老在变）
     const showSer = qoTab === "live";
     const tile = (i) => {
       const q = st(i), n = cart[i.sku] || 0, r = RV[i.sku] || 0;
       const ps = psOk(i);
-      return '<div class="tile' + fgCls(i) + (n ? " on" : "") + (q > 0 || ps ? "" : " out") + (ps ? " ps" : "") + (i.status === "停售" && q <= 0 ? " off" : "") + '">' +
+      return '<div class="tile' + fgCls(i) + (n ? " on" : "") + (q > 0 || ps ? "" : " out") + (ps ? " ps" : "") + (i.status === "停售" && q <= 0 && !ps ? " off" : "") + '">' +
         '<button type="button" class="t-main" data-add="' + esc(i.sku) + '" aria-label="' + esc(seriesOf(i) + " " + enOf(i)) + '，加一根' + (n ? "，已选 " + n + " 根" : "") + '">' +
           '<span class="t-en">' + esc(enOf(i)) + "</span>" + (i.variant ? '<span class="t-cn">' + esc(i.name) + "</span>" : "") +
           '<span class="t-meta">' + (showSer ? serTag(seriesOf(i)) : "") + (q > 0 ? '<span class="t-stock">剩 ' + q + "</span>" : ps ? '<span class="t-ps">' + esc(psTxt(i.sku)) + "</span>" : '<span class="t-pick">' + (r ? "剩 0" : "合伙人拿") + "</span>") + (r ? '<span class="t-resv">订 ' + r + "</span>" : "") + "</span>" +
@@ -5681,7 +5681,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   /* 合伙人手上的货（v65，2026-12-22 Bowen：我手上卖完了、合伙人手上有的口味，复制口味照样列出来；客人下单就当场找他拿）。
      meta/pstock = { list: [{ who, at, have: { sku: 根数 | null } }] }：null = 他有，不知道几根。只是「他手上有什么」，不进账、不算我的库存。
      他现在还有几根 = 记的根数 − 记了以后从他那拿的（随单拿的流水、往来里他给我的）− 预定里要找他拿、还没拿的（没写找谁的每个人都扣，宁可少报）。
-     复制口味、库存一览每个系列的复制、快速下单都把「我手上没货、他有」的口味当成能卖的（停售的不算）；下单缺货时默认找有这个口味的合伙人 */
+     复制口味、库存一览每个系列的复制、快速下单都把「我手上没货、他有」的口味当成能卖的（停售的也算：v66 Bowen「有货比停售优先，停售只是因为我没货」）；下单缺货时默认找有这个口味的合伙人 */
   const psList = () => (Array.isArray(S.pstock) ? S.pstock.filter((e) => e && e.who && e.have && typeof e.have === "object") : []);
   let PSC = null;
   function pStock() { // → { sku: [{ who, n }] }，n = Infinity 表示不知道几根；只列还有的
@@ -5733,7 +5733,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const L = psList(), P = pStock(), D = derive(), RV = reservedQty(), td = today();
     const rows = L.map((e) => {
       const live = Object.keys(e.have).filter((sku) => (P[sku] || []).some((x) => x.who === e.who));
-      const out = live.filter((sku) => { const i = itemBy(sku); return i && i.status !== "停售" && (D.st[sku] || 0) - (RV[sku] || 0) <= 0; }).length;
+      const out = live.filter((sku) => { const i = itemBy(sku); return i && (D.st[sku] || 0) - (RV[sku] || 0) <= 0; }).length;
       const d = e.at ? ymd(new Date(e.at)) : "", g = d ? dayGap(d, td) : 0;
       return '<button type="button" class="ps-row" data-ps-edit="' + esc(e.who) + '"><span class="ps-t"><b>' + esc(e.who) + "</b> 手上有 " + live.length + " 种" +
         '<small>' + (out ? "你没货的 " + out + " 种会一起复制" + (d ? " · " : "") : "") + (d ? '<span class="ps-d' + (g >= 3 ? " old" : "") + '">' + fmtD(d) + " 记" + (g >= 3 ? " · " + g + " 天前，记得更新" : "") + "</span>" : "") + "</small></span>" +
@@ -5763,7 +5763,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
     const paintTiles = () => {
       $("f-pss").innerHTML = sers.map((sr) => { const c = Object.keys(sel).filter((k) => seriesOf(itemBy(k)) === sr).length; return '<button type="button" class="chip" data-pss="' + esc(sr) + '" aria-pressed="' + (sr === ser && !q.trim()) + '">' + esc(sr) + (c ? " · " + c : "") + "</button>"; }).join("");
       const ql = q.trim().toLowerCase();
-      const list = items().filter((i) => (ql ? ql.split(/\s+/).every((t) => [i.sku, i.variant, i.name, i.series].join(" ").toLowerCase().includes(t)) : seriesOf(i) === ser) && (i.status !== "停售" || i.sku in sel)).sort(byCopy);
+      const list = items().filter((i) => (ql ? ql.split(/\s+/).every((t) => [i.sku, i.variant, i.name, i.series].join(" ").toLowerCase().includes(t)) : seriesOf(i) === ser)).sort(byCopy); // 停售的也列（v66：停售只是因为自己没货，合伙人可能有）
       $("f-pst").innerHTML = list.length ? list.map((i) => { const on = i.sku in sel, o = own(i.sku);
         return '<div class="tile' + fgCls(i) + (on ? " on" : "") + '"><button type="button" class="t-main" data-pst="' + esc(i.sku) + '" aria-pressed="' + on + '" aria-label="' + esc(seriesOf(i) + " " + enOf(i)) + (on ? "，记着他有，点一下取消" : "，点一下记成他有") + '">' +
           '<span class="t-en">' + esc(enOf(i)) + "</span>" + (i.variant ? '<span class="t-cn">' + esc(i.name) + "</span>" : "") +
@@ -6100,7 +6100,7 @@ details.restock > summary::-webkit-details-marker { display: none; }
   function plainFlavours(f, pm, dm) {
     f = f || copyFmt(); dm = dm || (S.series && S.series.desc) || {};
     const D = derive(), RV = reservedQty(), PS = pStock(), own = (i) => (D.st[i.sku] || 0) - (RV[i.sku] || 0);
-    const items = S.items.filter((i) => !isGeneric(i) && (own(i) > 0 || (i.status !== "停售" && PS[i.sku]))); // 手上没货、合伙人有的也列（v65）
+    const items = S.items.filter((i) => !isGeneric(i) && (own(i) > 0 || PS[i.sku])); // 手上没货、合伙人有的也列（v65）；停售的也列（v66：有货比停售优先，停售只是因为自己没货）
     const order = SERIES.concat([...new Set(items.map(seriesOf))].filter((x) => !SERIES.includes(x)));
     const pr = (i) => { const v = numOrNull(i.price_aud); return v != null && v > 0 ? v : null; };
     const key = (v) => (v == null ? Infinity : v), $p = (v) => "$" + (Math.round(v * 100) / 100);

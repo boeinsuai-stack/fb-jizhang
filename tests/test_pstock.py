@@ -1,6 +1,6 @@
 """合伙人手上的货（v65，2026-12-22 Bowen：我手上卖完了、合伙人手上有的口味，复制口味照样列出来，客人下单就当场找他拿）
 - 合伙人页「合伙人手上的货」：记 / 改（点口味 = 他有，知道几根就填；也能粘贴他发来的清单，写了几根 / 几盒的记上根数）；存 meta/pstock
-- 复制口味：手上没货、他有的口味照样列（整个系列只有他有也列出这个系列）；停售的不列；提示写「其中 N 个是合伙人手上的」
+- 复制口味：手上没货、他有的口味照样列（整个系列只有他有也列出这个系列）；停售的他有也列（v66：有货比停售优先）；提示写「其中 N 个是合伙人手上的」
 - 库存一览每个系列的「复制」：他有的也列，知道几根写 ×N
 - 快速下单：他有的跟有货的排在一起，格子写「X有 3」；下单缺货时默认找有这个口味的合伙人（不是最近一次找的那个）
 - 他还有几根 = 记的 − 之后从他那拿的（随单拿、往来我拿他的）− 预定里要找他拿还没拿的
@@ -88,11 +88,11 @@ with sync_playwright() as p:
         # 只记了合伙人乙（青柠不知道几根、停售的猕猴桃）
         t = copy(pg)
         check("复制口味：手上的香蕉 + 合伙人乙有的青柠（Ali 整个系列只有他有，也列出来）", "Banana Ice" in t and "Lime Ice" in t and "【Ali】" in t, t)
-        check("停售的猕猴桃就算他有也不列；他没有、我也没货的葡萄不列", "Kiwi" not in t and "Grape" not in t, t)
-        check("提示写其中几个是合伙人手上的", "其中 1 个是合伙人手上的" in pg.inner_text("#toast"), pg.inner_text("#toast"))
+        check("停售的猕猴桃他有也列（v66：停售只是因为自己没货）；他没有、我也没货的葡萄不列", "Kiwi Ice" in t and "Grape" not in t, t)
+        check("提示写其中几个是合伙人手上的", "其中 2 个是合伙人手上的" in pg.inner_text("#toast"), pg.inner_text("#toast"))
         go(pg, "partner")
         row = pg.inner_text("#ps-list")
-        check("合伙人页：合伙人乙 手上有 2 种（含停售的）· 你没货的 1 种会一起复制 · 4 天前（标出来）", "合伙人乙 手上有 2 种" in row and "你没货的 1 种会一起复制" in row and "4 天前" in row and pg.locator("#ps-list .ps-d.old").count() == 1 and "记得更新" in row, row)
+        check("合伙人页：合伙人乙 手上有 2 种 · 你没货的 2 种会一起复制 · 4 天前（标出来）", "合伙人乙 手上有 2 种" in row and "你没货的 2 种会一起复制" in row and "4 天前" in row and pg.locator("#ps-list .ps-d.old").count() == 1 and "记得更新" in row, row)
 
         # 记合伙人甲：粘贴他发来的清单
         pg.click('#ps-list [data-ps-edit=""]'); pg.wait_for_selector("#f-pst")
@@ -103,7 +103,7 @@ with sync_playwright() as p:
         vals = pg.evaluate("Object.fromEntries([...document.querySelectorAll('#f-psl [data-psn]')].map((i) => [i.dataset.psn, i.value]))")
         check("下面列出来：葡萄冰 3、芒果冰（空着 = 不知道几根）、桃子冰 2 盒 = 20", vals == {"XF-02": "3", "XF-03": "", "XF-11": "20"}, vals)
         pg.click('#sheet [data-pss="Bar Pro"]'); pg.wait_for_timeout(100)
-        check("口味格子：选了的写「他有 3」，没选的写你剩几根；停售的不出来", "他有 3" in pg.locator('#f-pst .tile:has([data-pst="XF-02"])').inner_text() and "你剩 4" in pg.locator('#f-pst .tile:has([data-pst="XF-01"])').inner_text() and pg.locator('#f-pst [data-pst="XF-04"]').count() == 0)
+        check("口味格子：选了的写「他有 3」，没选的写你剩几根；停售的也列（能点）", "他有 3" in pg.locator('#f-pst .tile:has([data-pst="XF-02"])').inner_text() and "你剩 4" in pg.locator('#f-pst .tile:has([data-pst="XF-01"])').inner_text() and pg.locator('#f-pst [data-pst="XF-04"]').count() == 1)
         pg.click('#f-pst [data-pst="XF-01"]'); pg.wait_for_timeout(100); pg.click('#f-pst [data-pst="XF-01"]'); pg.wait_for_timeout(100)
         check("点一下记成他有，再点取消", pg.locator('#f-psl [data-psn="XF-01"]').count() == 0)
         save(pg)
@@ -111,15 +111,20 @@ with sync_playwright() as p:
         check("存进 meta/pstock：合伙人甲 葡萄 3、芒果 不知道几根、桃子 20；合伙人乙的还在", st.get("have") == {"XF-02": 3, "XF-03": None, "XF-11": 20} and any(e["who"] == "合伙人乙" for e in S(pg, "pstock")), S(pg, "pstock"))
 
         t = copy(pg)
-        check("复制口味多了葡萄、芒果、桃子", all(x in t for x in ("Grape Ice", "Mango Ice", "Peach Ice", "Lime Ice", "Banana Ice")), t)
-        check("提示：其中 4 个是合伙人手上的", "其中 4 个是合伙人手上的" in pg.inner_text("#toast"), pg.inner_text("#toast"))
+        check("复制口味多了葡萄、芒果、桃子", all(x in t for x in ("Grape Ice", "Mango Ice", "Peach Ice", "Lime Ice", "Banana Ice", "Kiwi Ice")), t)
+        check("提示：其中 5 个是合伙人手上的", "其中 5 个是合伙人手上的" in pg.inner_text("#toast"), pg.inner_text("#toast"))
         sl = pg.evaluate("window.__GM.stockListText('Bar Pro').text")
-        check("库存一览 Bar Pro 的复制：Banana ×4、Grape ×3、Mango（不知道几根不写数）、Total 7", sl.split("\n") == ["Bar Pro", "Banana Ice ×4", "Grape Ice ×3", "Mango Ice", "Total: 7"], sl)
+        check("库存一览 Bar Pro 的复制：Banana ×4、Grape ×3、Kiwi ×5（停售、乙有 5）、Mango（不知道几根不写数）、Total 12", sl.split("\n") == ["Bar Pro", "Banana Ice ×4", "Grape Ice ×3", "Kiwi Ice ×5", "Mango Ice", "Total: 12"], sl)
+        go(pg, "inventory"); pg.evaluate("document.querySelector('[data-im=\"stock\"]') && document.querySelector('[data-im=\"stock\"]').click()"); pg.wait_for_timeout(300)
+        kw = pg.locator('#sb-cols li[data-sbe="XF-04"]')
+        check("库存一览：停售的猕猴桃也列在零库存那几行，写「合伙人乙有 5」", kw.count() == 1 and "合伙人乙有 5" in kw.inner_text(), kw.count() and kw.inner_text())
+        pg.click('#inv-seg [data-im="order"]'); pg.wait_for_timeout(200)
 
         # 快速下单
         qo_tab(pg, "Bar Pro")
         order = pg.evaluate("[...document.querySelectorAll('#qo-tiles > *')].map((x) => x.classList.contains('t-sec') ? '|' + x.innerText : x.querySelector('[data-add]').dataset.add)")
-        check("快速下单：他有的跟有货的排在一起（按复制口味的顺序），后面才是「没货」", order[:3] == ["XF-01", "XF-02", "XF-03"] and all(not str(x).startswith("|") for x in order[:3]), order)
+        check("快速下单：他有的（停售的也算）跟有货的排在一起（按复制口味的顺序），后面没有「停售」一段", order == ["XF-01", "XF-02", "XF-04", "XF-03"], order)
+        check("停售的猕猴桃格子不是灰的，写「合伙人乙有 5」", "off" not in (tile(pg, "XF-04").get_attribute("class") or "") and "合伙人乙有 5" in tile(pg, "XF-04").inner_text(), (tile(pg, "XF-04").get_attribute("class"), tile(pg, "XF-04").inner_text()))
         check("葡萄冰格子写「合伙人甲有 3」，芒果写「合伙人甲有」", "合伙人甲有 3" in tile(pg, "XF-02").inner_text() and "合伙人甲有" in tile(pg, "XF-03").inner_text(), (tile(pg, "XF-02").inner_text(), tile(pg, "XF-03").inner_text()))
 
         # 卖 2 根葡萄冰：默认找合伙人甲（最近一次找的是合伙人乙）
