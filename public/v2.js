@@ -110,8 +110,18 @@
     for (const o of orders) oBy[o.id] = o;
     for (const t of transfers) tBy[t.id] = t;
     for (const p of purchases) pBy[p.id] = p;
+    /* 一单的货找了几个人拿（每根货上的 who，没写的算 pick_from；pick_split 里的人也算）。
+       2026-12-30 修：以前只看 pick_split —— 一单 Ali 找甲拿、Storm 找乙拿但订单上没有 pick_split 时，跟乙结账算成整单结了，
+       甲那几根从甲的对账单里消失、乙那根反而还挂着。App 写结账记号的规矩（index.html settle：几个人 = 按人记 partner_settlements）跟这里一致 */
+    const pickW = {}, byP = {};
+    for (const z of v2.orders || []) { const ws = new Set(); for (const p of z.picks || []) ws.add(p.who || z.pick_from || "合伙人"); for (const v of Object.values(z.pick_split || {})) for (const w of Object.keys(v || {})) ws.add(w); pickW[z.id] = ws; byP[z.id] = !!(z.v2 && z.v2.pss); }
     for (const s of settles) {
-      for (const oid of s.order_ids || []) { const o = oBy[oid]; if (!o) continue; if (o.pick_split || o.partner_settlements) { (o.partner_settlements = o.partner_settlements || {})[s.partner] = s.id; } else o.partner_settlement_id = s.id; }
+      const sw = String(s.partner || "").split("、").filter(Boolean); // 几个人一起结：partner 写成「甲、乙」
+      for (const oid of s.order_ids || []) { const o = oBy[oid]; if (!o) continue; const ws = pickW[oid] || new Set();
+        // 按人记：分开拿（pick_split）/ 旧数据就是按人记的（v2.pss，之后拿货变成一个人也照旧）/ 货不是只来自订单上写的那个人（几个人，或者那根货记的是别人）
+        const one = !ws.size || (ws.size === 1 && ws.has(o.pick_from || "合伙人"));
+        if (o.pick_split || o.partner_settlements || byP[oid] || !one) { const mp = (o.partner_settlements = o.partner_settlements || {}), hit = sw.filter((w) => ws.has(w)); for (const w of hit.length ? hit : [s.partner]) mp[w] = s.id; }
+        else o.partner_settlement_id = s.id; }
       for (const tid of s.transfer_ids || []) if (tBy[tid]) tBy[tid].partner_settlement_id = s.id;
       for (const pid of s.po_ids || []) if (pBy[pid]) pBy[pid].settlement_id = s.id;
     }
@@ -140,7 +150,8 @@
     const used = new Set(), usedE = new Set();
     const orders = L("orders").map((o) => {
       const n = clone(o); delete n.partner_settlement_id; delete n.partner_settlements; n.v2 = {};
-      if (!o.partner_settlements) delete n.partner_settlements;
+      // 结账记号不存（按结账单现算），只记「这单是按人记的」：App 在一单的货来自几个人时写 partner_settlements（2026-12-30）
+      if (o.partner_settlements && typeof o.partner_settlements === "object" && Object.keys(o.partner_settlements).length) n.v2.pss = true;
       const picks = [];
       for (const m of M) if (m.order_id === o.id && isPickId(m.id) && m.type === "in") {
         const key = m.id.slice((o.id + "-pick-" + m.sku).length);

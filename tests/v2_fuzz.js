@@ -81,7 +81,9 @@ const ACTIONS = {
   },
   // 改拿货：成本、找谁拿、数量；或者把拿到的货从订单上拿下来（留作库存）
   async editPick() {
-    const ms = ids("movements").filter((m) => /-pick-/.test(m) && V1.movements[m].order_id); if (!ms.length) return;
+    // 跟 App 一样：已经跟那个人结过账的拿货是锁住的（编辑拿货那一行灰着、不能改成用自己的货），只改没结的
+    const sidOf = (m) => { const o = V1.orders[m.order_id] || {}, wh = m.partner || o.pick_from || "合伙人"; return (o.partner_settlements || {})[wh] || (wh === (o.pick_from || "合伙人") ? o.partner_settlement_id : null); };
+    const ms = ids("movements").filter((m) => /-pick-/.test(m) && V1.movements[m].order_id && !sidOf(V1.movements[m])); if (!ms.length) return;
     const id = pick(ms); await w("movements", id, "update", pick([{ cost: 25 }, { partner: pick(partners) }, { qty: 2 }, { order_id: null, note: "预定改了，拿到的货留作库存" }, { date: day() }]));
     const bid = V1.movements[id] && V1.movements[id].batch_id; if (bid && V1.expenses[bid + "-cost"] && rnd() < 0.5) await w("expenses", bid + "-cost", "update", { amount: 99 });
   },
@@ -117,11 +119,19 @@ const ACTIONS = {
   // 结账：结账单 + 每张单上的反向指针；撤销结账
   async settle() {
     const who = pick(partners), sid = nid("s");
-    const os = ids("orders").filter((o) => V1.orders[o].pick_from && !V1.orders[o].partner_settlement_id && !V1.orders[o].pick_split).slice(0, 3);
+    // 跟 App 的结账一样（index.html settle）：只结这个人的货（App 的对账单里只有找他拿的那几组）；这单的货找了几个人拿（或已经按人记过）→ 按人记 partner_settlements，
+    // 不然记 partner_settlement_id（2026-12-30 以前这里一律记后者、也不管这单是不是找他拿的，测不出新结构把几个人的单当成整单结了）
+    const pw = (o) => new Set(ids("movements").filter((m) => V1.movements[m].order_id === o && V1.movements[m].type === "in" && /-pick$/.test(V1.movements[m].batch_id || "")).map((m) => V1.movements[m].partner || V1.orders[o].pick_from || "合伙人"));
+    const sidFor = (o, wh) => (o.partner_settlements || {})[wh] || (wh === (o.pick_from || "合伙人") ? o.partner_settlement_id : null);
+    const os = ids("orders").filter((o) => V1.orders[o].pick_from && !V1.orders[o].pick_split && pw(o).has(who) && !sidFor(V1.orders[o], who)).slice(0, 3);
     const ts = ids("transfers").filter((t) => !V1.transfers[t].partner_settlement_id).slice(0, 2);
     if (!os.length && !ts.length) return;
     await w("settlements", sid, "set", { date: day(), partner: who, order_ids: os, transfer_ids: ts, amount: 50, paid: 50, payment: "现金", qty: {}, note: "" });
-    for (const o of os) await w("orders", o, "update", { partner_settlement_id: sid });
+    for (const o of os) {
+      const ws = pw(o), one = !ws.size || (ws.size === 1 && ws.has(V1.orders[o].pick_from || "合伙人"));
+      if (!one || V1.orders[o].partner_settlements) await w("orders", o, "update", { partner_settlements: Object.assign({}, V1.orders[o].partner_settlements || {}, { [who]: sid }) });
+      else await w("orders", o, "update", { partner_settlement_id: sid });
+    }
     for (const t of ts) await w("transfers", t, "update", { partner_settlement_id: sid });
   },
   async unsettle() {

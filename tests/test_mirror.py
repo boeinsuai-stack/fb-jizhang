@@ -107,6 +107,7 @@ with sync_playwright() as p:
     want = json.loads(ref.read_text(encoding="utf8"))
     want["counts"]["log"] = got["counts"].get("log")  # 镜像多了中转站里的操作记录，手机那边测试数据里没有
     want["counts"]["places"] = got["counts"].get("places")  # 见面地点也是（上面单独查过）
+    want["counts"]["pstock"] = got["counts"].get("pstock")  # 合伙人手上的货（meta/pstock，v65）也是镜像从中转站抄的
     diff = [k for k in want if json.dumps(want[k], sort_keys=True, ensure_ascii=False) != json.dumps(got.get(k), sort_keys=True, ensure_ascii=False)]
     check("② 镜像算出的数字 == 手机 App 算出的（库存、每天、合伙人、结账状态、客户…）", not diff, diff)
     check("   库存总根数一样", sum(got["st"].values()) == sum(want["st"].values()), (sum(got["st"].values()), sum(want["st"].values())))

@@ -26,7 +26,7 @@
   **不要改回 CDN**：<script> 跨域加载是不透明响应，Service Worker 存不住，没网时 App 会空白
 - `public/sw.js`：安装时预存 App + vendor；**SHELL 里的文件（App 本身）先用存的**（2026-11-16，以前网络优先 3 秒超时，信号差白屏 3 秒 × 2）；带 `cache:"reload"/"no-store"` 的照旧走网络；其他本站文件网络优先 3 秒；vendor 缓存优先；字体先用缓存。
   新版只靠 CACHE 版本号：不加一，手机就一直用存的旧版。**装新版时 App 本身的文件带 `?v=版本号` 找服务器要、核对 index.html 的版本号（v55 起，见下面「换新版」）**
-- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-22 线上 fb-app-v66）
+- 推送到 main 自动发布到 GitHub Pages；改动后把 `public/sw.js` 的 CACHE 版本号加一，**`public/index.html` 开头的 `<meta name="app-version">` 改成一样的**（test_update 会查；2026-12-30 线上 fb-app-v67）
 
 ## v2 数据结构：每件事只记一次（分支 v2，2026-11-10；上线 = 店主在设置页迁移后 meta/schema.version = 2）
 - `public/v2.js`：`migrate(旧各集合)` → v2；`project(v2)` → App 原来的样子（流水、支出、结账反向指针），**内存里现算，不存**；`createStore(db, getItems, onChange)` = 读写翻译层
@@ -745,7 +745,22 @@
 - 测试 `tests/test_pstock.py` 58（编的数据，旧/新结构：复制口味、停售的他有也列、粘贴、默认找谁、卖了扣、预定扣、往来扣、改、清掉、再打开 Firebase 慢 4 秒照样带上）
 - 12-22 Bowen 说 v65「App 里看不到」：服务器是 v65、全套测试绿；手机多半是一直开在后台没重新加载。让他看 设置 →「版本」那一行，点「检查新版」
 
+## v67：一单找两个合伙人拿，跟一个人结账不会把另一个人的也结掉（fix-split-settle，2026-12-30）
+- Bowen：复制给合伙人甲的对账单 Ali 46 根，过了一会儿只剩 44 根。真实数据：一单客人的货 Ali 两根找甲拿、Storm 一根找乙拿（订单 pick_from = 甲，**没有 pick_split**，每条拿货流水记了 partner）；
+  晚上跟乙结账 → 新结构把整单记成「结过了」（partner_settlement_id）→ 甲那两根 Ali 从对账单消失，乙那根 Storm 反而还挂着欠款
+- 原因：v2.js `project()` 现算结账反向指针时只看订单有没有 pick_split / partner_settlements，没有就整单记 partner_settlement_id。旧结构 App 写的是按人记（partner_settlements），所以只有新结构错
+- 现在一个规则（App 写入、v2 现算两边一样）：这单的拿货流水（picks 的 who，没写用 pick_from）+ pick_split 里的人 = 这单找过谁；
+  只找过一个人、而且就是 pick_from → partner_settlement_id；别的情况（几个人、或者只找了一个但不是 pick_from 写的那个人）→ partner_settlements {人: 结账id}，只记这次结账的人
+  - migrate() 存 `v2.pss: true`：原来是按人记的单，现算时照样按人记（不然只找一个人的按人记单会被改成整单记）
+  - 顺手修的少见情况：订单上 pick_from 写甲、货记的是乙拿的 → 以前两种结构结完乙都还显示没结
+- 不用改数据：新结构是现算的，换上新版自动对。真实数据（12-30）：甲 Ali 46 根、合计跟他发出去的那份一字不差，乙两清
+- 测试 `tests/test_split_settle.py` 22/22（编的数据，旧/新结构；旧代码两种结构各有不过的）；v2_fuzz 的结账模型改成跟 App 一样（只结这个人的、按人记、已结的拿货不改）；
+  真实数据往返、3 个种子 × 2000 步、test_v2_diff 18、test_v2_migrate 12、test_v2_relay 10 都过
+- **test_v2_migrate 用真实数据要去掉 log**：假 Firebase 刷新前把数据存 sessionStorage（约 5 MB 上限），12-30 的真实数据存不下，迁移后刷新丢一半 → 卡在「确认迁移后自动刷新」。去掉操作记录（迁移不碰它）就过
+- test_mirror：镜像抄 meta/pstock（v65），条数比对给它开例外（以前只有 log、places），不然用真实数据不过
+
 ## 已知问题
+- 撤销**已卖出**的单（voidOrder）会把这单找合伙人拿的流水和拿货支出一起删掉 → 欠合伙人的钱跟着没了；撤销**预定**走 releasePicks（改记成「他给我货」的往来），已卖出的单没有。还没改（12-30 查账时发现，当天的问题不是它）
 - （已修，feat12）以前每个集合 `limit(1000)` 没有 orderBy，按文档 ID 取前 1000 条：超过后先丢 t- 开头的合伙人往来流水，再丢最新的。库存流水 2026-11 每天约 18 条，原本 12 月中旬就会超
 - 一单的几条写入还不是一个 batch（中途关掉 App 理论上可能只存一半）—— v2 下一单只写一条源头，基本解决
 - （已查，2026-11-10）约 60 处 catch：大部分是记住界面设置（localStorage）、删照片、复制文字的退路，吞掉没事；
